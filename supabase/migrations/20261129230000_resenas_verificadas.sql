@@ -197,6 +197,6 @@ $function$;
 revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
 revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
 revoke all on function public.responder_resena(uuid, text) from public, anon;
-grant execute on function public.crear_resena_compra(uuid, smallint, text) to authenticated;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
 grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
 grant execute on function public.responder_resena(uuid, text) to authenticated;
