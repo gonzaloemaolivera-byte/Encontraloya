@@ -49,6 +49,13 @@ begin
      or not has_column_privilege('anon', 'public.resenas_publicas', 'nombre_publico', 'SELECT') then
     raise exception 'FALLO: falta la vista pública con nombre abreviado';
   end if;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'resenas_publicas'
+      and column_name in ('id', 'comercio_id', 'comprador_id', 'pedido_id', 'solicitud_servicio_id')
+  ) then
+    raise exception 'FALLO: la vista pública expone identificadores internos innecesarios';
+  end if;
 
   -- Los usuarios autenticados sólo pueden leer nombres completos de reseñas
   -- pertenecientes a comercios de los que son propietarios.
