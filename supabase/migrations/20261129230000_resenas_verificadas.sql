@@ -69,24 +69,98 @@ grant select on public.resumen_resenas_comercios to anon, authenticated;
 
 -- La ficha pública recibe sólo un nombre abreviado; el nombre completo queda
 -- disponible únicamente para el comercio autenticado en su panel privado.
-create or replace view public.resenas_publicas
-with (security_invoker = false)
-as
-select
-  case
-    when nullif(btrim(nombre_cliente), '') is null then 'Cliente'
-    when position(' ' in btrim(nombre_cliente)) = 0
-      then left(btrim(nombre_cliente), 1) || '.'
-    else split_part(btrim(nombre_cliente), ' ', 1) || ' ' ||
-      upper(left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(btrim(nombre_cliente)), ' ', 1)), 1)) || '.'
-  end as nombre_publico,
-  calificacion,
-  comentario,
-  respuesta_comercio,
-  creada_at
-from public.resenas;
+-- Proyección pública separada: nunca contiene IDs de pedidos, servicios ni clientes.
+-- El identificador técnico de reseña existe sólo para sincronización y no se concede por API.
+create table public.resenas_publicas (
+  resena_id uuid primary key,
+  comercio_id uuid not null,
+  nombre_publico text not null,
+  calificacion smallint not null check (calificacion between 1 and 5),
+  comentario text not null default '',
+  respuesta_comercio text,
+  creada_at timestamptz not null
+);
 
-grant select on public.resenas_publicas to anon, authenticated;
+create index resenas_publicas_comercio_creada_idx
+  on public.resenas_publicas (comercio_id, creada_at desc);
+
+alter table public.resenas_publicas enable row level security;
+revoke all on table public.resenas_publicas from anon, authenticated;
+grant select (comercio_id, nombre_publico, calificacion, comentario, respuesta_comercio, creada_at)
+  on public.resenas_publicas to anon, authenticated;
+
+create policy "Reseñas públicas anonimas visibles"
+  on public.resenas_publicas for select to anon using (true);
+create policy "Reseñas públicas autenticadas visibles"
+  on public.resenas_publicas for select to authenticated using (true);
+
+create or replace function public.sincronizar_resena_publica()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+declare
+  v_nombre text := pg_catalog.btrim(coalesce(new.nombre_cliente, ''));
+begin
+  if tg_op = 'DELETE' then
+    delete from public.resenas_publicas where resena_id = old.id;
+    return old;
+  end if;
+
+  insert into public.resenas_publicas (
+    resena_id, comercio_id, nombre_publico, calificacion,
+    comentario, respuesta_comercio, creada_at
+  ) values (
+    new.id,
+    new.comercio_id,
+    case
+      when v_nombre = '' then 'Cliente'
+      when pg_catalog.position(' ' in v_nombre) = 0 then pg_catalog.left(v_nombre, 1) || '.'
+      else pg_catalog.split_part(v_nombre, ' ', 1) || ' ' ||
+        pg_catalog.upper(pg_catalog.left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(v_nombre), ' ', 1)), 1)) || '.'
+    end,
+    new.calificacion,
+    new.comentario,
+    new.respuesta_comercio,
+    new.creada_at
+  )
+  on conflict (resena_id) do update set
+    comercio_id = excluded.comercio_id,
+    nombre_publico = excluded.nombre_publico,
+    calificacion = excluded.calificacion,
+    comentario = excluded.comentario,
+    respuesta_comercio = excluded.respuesta_comercio,
+    creada_at = excluded.creada_at;
+
+  return new;
+end;
+$function$;
+
+revoke all on function public.sincronizar_resena_publica() from public, anon, authenticated;
+
+create trigger trg_sincronizar_resena_publica
+after insert or update or delete on public.resenas
+for each row execute function public.sincronizar_resena_publica();
+
+insert into public.resenas_publicas (
+  resena_id, comercio_id, nombre_publico, calificacion,
+  comentario, respuesta_comercio, creada_at
+)
+select
+  r.id,
+  r.comercio_id,
+  case
+    when nullif(pg_catalog.btrim(r.nombre_cliente), '') is null then 'Cliente'
+    when pg_catalog.position(' ' in pg_catalog.btrim(r.nombre_cliente)) = 0
+      then pg_catalog.left(pg_catalog.btrim(r.nombre_cliente), 1) || '.'
+    else pg_catalog.split_part(pg_catalog.btrim(r.nombre_cliente), ' ', 1) || ' ' ||
+      pg_catalog.upper(pg_catalog.left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(pg_catalog.btrim(r.nombre_cliente)), ' ', 1)), 1)) || '.'
+  end,
+  r.calificacion,
+  r.comentario,
+  r.respuesta_comercio,
+  r.creada_at
+from public.resenas r;
 
 -- Extiende el acceso de seguimiento sólo después de completar el pedido,
 -- para que el comprador pueda volver a dejar una reseña durante 90 días.
