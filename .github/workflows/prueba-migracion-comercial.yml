@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/migracion-comercial-para-revision.sql"
+      - "supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql"
       - "supabase/tests/**"
       - "panel-comercio.html"
       - ".github/workflows/prueba-migracion-comercial.yml"
@@ -46,6 +47,9 @@ jobs:
 
       - name: Ejecutar migración en la base descartable
         run: psql -v ON_ERROR_STOP=1 -f supabase/migracion-comercial-para-revision.sql
+
+      - name: Aplicar puerta de emisión administrativa en la base descartable
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql
 
       - name: Verificar permisos y flujos del panel
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-migracion-comercial.sql
