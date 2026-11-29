@@ -50,6 +50,29 @@ begin
     raise exception 'FALLO: falta la vista pública con nombre abreviado';
   end if;
 
+  -- Los usuarios autenticados sólo pueden leer nombres completos de reseñas
+  -- pertenecientes a comercios de los que son propietarios.
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename = 'resenas'
+      and policyname = 'Reseñas públicas visibles'
+      and roles @> array['anon']::name[]
+      and not (roles @> array['authenticated']::name[])
+  ) then
+    raise exception 'FALLO: la política pública también concede lectura directa a usuarios autenticados';
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_policies
+    where schemaname = 'public'
+      and tablename = 'resenas'
+      and policyname = 'Comercio consulta sus propias reseñas'
+      and roles @> array['authenticated']::name[]
+      and qual ilike '%propietario_id%'
+  ) then
+    raise exception 'FALLO: falta la política que limita el nombre completo al comercio propietario';
+  end if;
+
 
   if not has_column_privilege('anon', 'public.resenas', 'comercio_id', 'SELECT')
      or not has_column_privilege('authenticated', 'public.resenas', 'comercio_id', 'SELECT') then
