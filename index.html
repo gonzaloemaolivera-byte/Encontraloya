@@ -481,6 +481,11 @@ footer strong{color:white}
   <h2 id="orderStatusTitle">Estado de tu pedido</h2>
   <p id="orderStatusMessage" class="sub" role="status">Consultando el estado real de tu pago con Mercado Pago…</p>
   <p id="orderStatusDetail" class="sub"></p>
+  <div id="orderReviewBox" class="card hidden" style="margin-top:16px">
+    <h3>¿Cómo fue tu experiencia?</h3>
+    <p class="sub">Tu opinión ayuda a otras personas a elegir con más confianza. Sólo se habilita cuando el pedido está completado.</p>
+    <div id="orderReviewContent"></div>
+  </div>
   <div class="form-foot" id="orderStatusActions">
     <button class="primary" id="orderStatusRefresh" type="button">Consultar de nuevo</button>
     <button class="ghost" id="orderStatusCancel" type="button">Cerrar</button>
@@ -1166,17 +1171,16 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error(result.mensaje || "No pudimos registrar el pedido.");
     const selectedPayment = document.getElementById("buyerPaymentMethod").value;
+    const seguimientoNuevo = {
+      pedido_id: result.pedido_id,
+      checkout_token: result.checkout_token,
+      numero_pedido: result.numero_pedido
+    };
+    try {
+      sessionStorage.setItem("ey_pedido_seguimiento", JSON.stringify(seguimientoNuevo));
+    } catch { /* si el navegador no permite guardar, seguimos igual */ }
     if (selectedPayment === "mercado_pago") {
       message.textContent = "Pedido registrado. Preparando el checkout seguro de Mercado Pago…";
-      // Guardamos el seguimiento del pedido para que, al volver de Mercado Pago,
-      // el comprador pueda consultar el estado real sin crear otro pedido.
-      try {
-        sessionStorage.setItem("ey_pedido_seguimiento", JSON.stringify({
-          pedido_id: result.pedido_id,
-          checkout_token: result.checkout_token,
-          numero_pedido: result.numero_pedido
-        }));
-      } catch { /* si el navegador no permite guardar, seguimos igual */ }
       const paymentResponse = await fetch(`${SUPABASE_URL}/functions/v1/mp-create-preference`, {
         method:"POST",
         headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
@@ -1204,8 +1208,9 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
     const confirmation = document.getElementById("orderConfirmation");
     confirmation.classList.remove("hidden");
     confirmation.textContent = `¡Pedido ${result.numero_pedido} registrado! Total: ${money(result.total,"ARS")}. Medio de pago: efectivo al retirar o recibir. El comercio deberá confirmar el pedido y, cuando reciba el dinero, confirmar el cobro. Comisión estimada de la plataforma: ${money(result.comision_estimativa,"ARS")} (${result.comision_porcentaje}%). El pago todavía está pendiente.`;
-    message.textContent = "Pedido guardado correctamente.";
+    message.textContent = "Pedido guardado correctamente. Podés consultar su estado y dejar una reseña cuando se complete.";
     message.className = "form-message ok";
+    abrirEstadoPedido(seguimientoNuevo);
   } catch (error) {
     message.textContent = error.message || "No se pudo enviar el pedido.";
     message.className = "form-message error";
@@ -1644,7 +1649,7 @@ let orderStatusIntentos = 0;
 function abrirEstadoPedido(seguimiento) {
   orderStatusPanel.classList.remove("hidden");
   orderStatusPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-  orderStatusMessage.textContent = "Consultando el estado real de tu pago con Mercado Pago…";
+  orderStatusMessage.textContent = "Consultando el estado real de tu pedido…";
   orderStatusMessage.className = "sub";
   orderStatusDetail.textContent = seguimiento.numero_pedido ? `Pedido #${seguimiento.numero_pedido}` : "";
   orderStatusRefresh.disabled = true;
@@ -1653,6 +1658,7 @@ function abrirEstadoPedido(seguimiento) {
 }
 
 function mostrarEstadoPedido(seguimiento, data) {
+  void cargarResenaPedido(seguimiento, data);
   const estadoPago = data?.pago?.estado || "";
   const estadoPedido = data?.estado || "";
   const resultado = clasificarPago(estadoPedido, estadoPago);
@@ -1690,6 +1696,85 @@ function mostrarEstadoPedido(seguimiento, data) {
   orderStatusMessage.className = "sub";
   programarAutoEstado(seguimiento);
 }
+
+async function cargarResenaPedido(seguimiento, data) {
+  const box = document.getElementById("orderReviewBox");
+  const content = document.getElementById("orderReviewContent");
+  if (!box || !content) return;
+  if (data?.estado !== "completado") {
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+  content.textContent = "Verificando si ya dejaste una reseña…";
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/resenas?select=calificacion,comentario,respuesta_comercio&pedido_id=eq.${encodeURIComponent(seguimiento.pedido_id)}&limit=1`;
+    const response = await fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!response.ok) throw new Error("No pudimos consultar las reseñas.");
+    const rows = await response.json();
+    if (rows.length) {
+      const row = rows[0];
+      content.innerHTML = `<p class="sub ok">¡Gracias! Ya recibimos tu reseña de ${Number(row.calificacion)} de 5 estrellas.</p>
+        <p style="white-space:pre-wrap">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>Respuesta del comercio</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}`;
+      return;
+    }
+    content.innerHTML = `<form id="orderReviewForm">
+      <div class="field"><label for="orderReviewRating">Calificación *</label>
+        <select id="orderReviewRating" required>
+          <option value="">Elegí una calificación</option>
+          <option value="5">★★★★★ — Excelente</option>
+          <option value="4">★★★★☆ — Muy buena</option>
+          <option value="3">★★★☆☆ — Buena</option>
+          <option value="2">★★☆☆☆ — Regular</option>
+          <option value="1">★☆☆☆☆ — Mala</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:10px"><label for="orderReviewComment">Contanos cómo fue (opcional)</label>
+        <textarea id="orderReviewComment" maxlength="1000" rows="3" placeholder="Tu experiencia puede ayudar a otros compradores."></textarea>
+      </div>
+      <button class="primary" type="submit">Enviar reseña verificada</button>
+      <p class="sub" id="orderReviewMessage" role="status"></p>
+    </form>`;
+  } catch (error) {
+    content.textContent = error.message || "No pudimos cargar el formulario de reseña.";
+  }
+}
+
+document.getElementById("orderReviewBox").addEventListener("submit", async event => {
+  if (event.target.id !== "orderReviewForm") return;
+  event.preventDefault();
+  const seguimiento = leerSeguimiento();
+  const message = document.getElementById("orderReviewMessage");
+  const button = event.target.querySelector('button[type="submit"]');
+  const rating = Number(document.getElementById("orderReviewRating").value);
+  const comment = document.getElementById("orderReviewComment").value.trim();
+  if (!seguimiento?.pedido_id || !seguimiento?.checkout_token || !rating) {
+    message.textContent = "No encontramos el código de seguimiento de este pedido. Volvé a consultar con tu código.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Enviando tu reseña…";
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_resena_compra`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_pedido_id: seguimiento.pedido_id,
+        p_checkout_token: seguimiento.checkout_token,
+        p_calificacion: rating,
+        p_comentario: comment
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.message || result.msg || "No pudimos guardar la reseña.");
+    message.textContent = "¡Gracias! Tu reseña verificada fue enviada.";
+    await cargarResenaPedido(seguimiento, { estado: "completado" });
+  } catch (error) {
+    message.textContent = error.message || "No pudimos enviar la reseña.";
+    button.disabled = false;
+  }
+});
 
 function fallarEstadoPedido(seguimiento, mensaje) {
   orderStatusRefresh.disabled = false;
