@@ -1475,7 +1475,7 @@ async function loadMisResenas() {
   status.textContent = "Cargando reseñas verificadas…";
   list.innerHTML = "";
   try {
-    const url = `${SUPABASE_URL}/rest/v1/resenas?select=id,nombre_cliente,calificacion,comentario,respuesta_comercio,respondida_at,creada_at&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=creada_at.desc&limit=100`;
+    const url = `${SUPABASE_URL}/rest/v1/resenas?select=id,nombre_cliente,calificacion,comentario,respuesta_comercio,respondida_at,creada_at&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=creada_at.desc&limit=1000`;
     const response = await authenticatedGet(url);
     const rows = await response.json().catch(() => []);
     if (!response.ok || !Array.isArray(rows)) throw new Error("No pudimos cargar las reseñas.");
