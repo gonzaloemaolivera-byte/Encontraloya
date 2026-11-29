@@ -44,6 +44,17 @@ begin
     raise exception 'FALLO: falta permiso de lectura de comercio_id para resumen y panel comercio';
   end if;
 
+  -- Una reseña ya publicada debe seguir siendo consultable después de 90 días,
+  -- siempre que el cliente presente el mismo token privado.
+  if position('r.pedido_id = p.id' in pg_catalog.pg_get_functiondef(
+       'public.obtener_resena_compra(uuid,text)'::regprocedure
+     )) = 0
+     or position('r.solicitud_servicio_id = s.id' in pg_catalog.pg_get_functiondef(
+       'public.obtener_resena_servicio(uuid)'::regprocedure
+     )) = 0 then
+    raise exception 'FALLO: las consultas no contemplan reseñas existentes fuera de la ventana de 90 días';
+  end if;
+
   -- Las consultas privadas de reseña deben validar token y no depender de SELECT sobre IDs internos.
   if not has_function_privilege('anon', 'public.obtener_resena_compra(uuid,text)', 'EXECUTE')
      or not has_function_privilege('anon', 'public.obtener_resena_servicio(uuid)', 'EXECUTE') then
