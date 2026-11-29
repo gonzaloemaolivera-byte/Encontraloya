@@ -43,7 +43,7 @@ as $function$
 begin
   if new.estado = 'completado' and old.estado is distinct from new.estado then
     update public.checkout_tokens_privado
-    set expira_at = pg_catalog.greatest(expira_at, pg_catalog.now() + interval '90 days')
+    set expira_at = case when expira_at > pg_catalog.now() + interval '90 days' then expira_at else pg_catalog.now() + interval '90 days' end
     where pedido_id = new.id;
   end if;
   return new;
