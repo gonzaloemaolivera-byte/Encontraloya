@@ -30,8 +30,9 @@ create index resenas_comprador_id_idx
 alter table public.resenas enable row level security;
 
 revoke all on table public.resenas from anon, authenticated;
-revoke select (nombre_cliente) on table public.resenas from anon;
-grant select (id, comercio_id, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon;
+-- Revocar también permisos por columna heredados: REVOKE ALL de tabla no los elimina.
+revoke select (id, nombre_cliente, comentario, respondida_at, creada_at) on table public.resenas from anon;
+grant select (comercio_id, calificacion, respuesta_comercio) on table public.resenas to anon;
 grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to authenticated;
 
 -- El acceso anónimo se limita a columnas públicas mediante grants.
