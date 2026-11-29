@@ -541,6 +541,11 @@ footer strong{color:white}
     <button class="ghost" id="reportServiceProblem" type="button">Reportar un problema</button>
   </div>
   <p id="serviceCustomerChatStatus" class="form-message" role="status"></p>
+  <div id="serviceReviewBox" class="card hidden" style="margin-top:16px">
+    <h3>Calificá el servicio recibido</h3>
+    <p class="sub">Sólo se habilita cuando vos y el profesional confirmaron que el trabajo terminó y se pagó.</p>
+    <div id="serviceReviewContent"></div>
+  </div>
 </section>
 
 <section class="panel" id="serviceResumePanel">
@@ -1474,6 +1479,58 @@ document.getElementById("copyServiceToken").addEventListener("click", async () =
     document.getElementById("serviceResumePanel").scrollIntoView({behavior:"smooth"});
   }
 });
+async function loadServiceReview(job, state) {
+ const box=document.getElementById("serviceReviewBox");
+ const content=document.getElementById("serviceReviewContent");
+ if(!box||!content)return;
+ if(state?.estado!=="completado"){box.classList.add("hidden");return;}
+ box.classList.remove("hidden");
+ if(box.dataset.solicitudId===job.id&&box.dataset.loaded==="true")return;
+ box.dataset.solicitudId=job.id;
+ content.textContent="Verificando si ya calificaste este servicio…";
+ try{
+  const url=`${SUPABASE_URL}/rest/v1/resenas?select=calificacion,comentario,respuesta_comercio&solicitud_servicio_id=eq.${encodeURIComponent(job.id)}&limit=1`;
+  const response=await fetch(url,{headers:{apikey:SUPABASE_ANON_KEY}});
+  if(!response.ok)throw new Error("No pudimos consultar la reseña.");
+  const rows=await response.json();
+  if(rows.length){
+   const row=rows[0];
+   content.innerHTML=`<p class="sub ok">¡Gracias! Ya calificaste este servicio con ${Number(row.calificacion)} de 5 estrellas.</p>
+    <p style="white-space:pre-wrap">${escapeHTML(row.comentario||"Sin comentario escrito.")}</p>
+    ${row.respuesta_comercio?`<div class="publication-tip"><strong>Respuesta del profesional</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>`:""}`;
+  }else{
+   content.innerHTML=`<form id="serviceReviewForm">
+    <div class="field"><label for="serviceReviewRating">Calificación *</label><select id="serviceReviewRating" required>
+     <option value="">Elegí una calificación</option><option value="5">★★★★★ — Excelente</option><option value="4">★★★★☆ — Muy bueno</option><option value="3">★★★☆☆ — Bueno</option><option value="2">★★☆☆☆ — Regular</option><option value="1">★☆☆☆☆ — Malo</option>
+    </select></div>
+    <div class="field" style="margin-top:10px"><label for="serviceReviewComment">Contanos cómo fue (opcional)</label><textarea id="serviceReviewComment" maxlength="1000" rows="3" placeholder="Tu experiencia puede ayudar a otras personas."></textarea></div>
+    <button class="primary" type="submit">Enviar reseña verificada</button><p id="serviceReviewMessage" class="sub" role="status"></p>
+   </form>`;
+  }
+  box.dataset.loaded="true";
+ }catch(error){content.textContent=error.message||"No pudimos cargar la reseña.";box.dataset.loaded="false";}
+}
+document.getElementById("serviceReviewBox").addEventListener("submit",async event=>{
+ if(event.target.id!=="serviceReviewForm")return;
+ event.preventDefault();
+ const job=window.__eyService;
+ const message=document.getElementById("serviceReviewMessage");
+ const button=event.target.querySelector('button[type="submit"]');
+ const rating=Number(document.getElementById("serviceReviewRating").value);
+ const comment=document.getElementById("serviceReviewComment").value.trim();
+ if(!job?.token||!rating){message.textContent="No encontramos el código privado o la calificación.";return;}
+ button.disabled=true;message.textContent="Enviando tu reseña…";
+ try{
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_resena_servicio`,{
+   method:"POST",headers,body:JSON.stringify({p_token_confirmacion:job.token,p_calificacion:rating,p_comentario:comment})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.message||result.msg||"No pudimos guardar la reseña.");
+  const box=document.getElementById("serviceReviewBox");box.dataset.loaded="false";
+  await loadServiceReview(job,{estado:"completado"});
+ }catch(error){message.textContent=error.message||"No pudimos enviar la reseña.";button.disabled=false;}
+});
+
 async function loadCustomerServiceChat() {
  const job=window.__eyService;if(!job?.id||!job?.token)return;
  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
@@ -1490,6 +1547,8 @@ async function loadCustomerServiceChat() {
  document.getElementById("confirmServicePaid").disabled=!s.trabajo_terminado_prestador_at||!!s.pago_cliente_confirmado_at||["cancelado","en_revision","completado"].includes(s.estado);
  document.getElementById("cancelServiceRequest").disabled=!!s.llegada_prestador_at||["cancelado","en_revision","completado"].includes(s.estado);
  document.getElementById("reportServiceProblem").disabled=["cancelado","completado"].includes(s.estado);
+ if(s.estado==="completado") await loadServiceReview(job,s);
+ else {const reviewBox=document.getElementById("serviceReviewBox");reviewBox.classList.add("hidden");reviewBox.dataset.loaded="false";}
 }
 document.getElementById("openServiceChat").addEventListener("click",()=>{
  document.getElementById("serviceCustomerChatPanel").classList.remove("hidden");
