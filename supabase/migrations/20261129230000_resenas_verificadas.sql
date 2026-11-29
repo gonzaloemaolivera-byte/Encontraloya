@@ -73,8 +73,6 @@ create or replace view public.resenas_publicas
 with (security_invoker = false)
 as
 select
-  id,
-  comercio_id,
   case
     when nullif(btrim(nombre_cliente), '') is null then 'Cliente'
     when position(' ' in btrim(nombre_cliente)) = 0
