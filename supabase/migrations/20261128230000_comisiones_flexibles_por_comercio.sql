@@ -331,7 +331,7 @@ BEGIN
     RAISE EXCEPTION 'Comercio inválido' USING errcode = '22023';
   END IF;
   IF p_porcentaje IS NOT NULL AND (p_porcentaje < 0 OR p_porcentaje > 50) THEN
-    RAISE EXCEPTION 'La comisión debe estar entre 0% y 50%.' USING errcode = '22023';
+    RAISE EXCEPTION 'La comisión debe estar entre 0%% y 50%%.' USING errcode = '22023';
   END IF;
   UPDATE public.comercios
      SET porcentaje_comision = p_porcentaje
