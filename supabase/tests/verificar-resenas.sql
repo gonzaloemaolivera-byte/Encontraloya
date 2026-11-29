@@ -107,6 +107,18 @@ begin
     raise exception 'FALLO: una función SECURITY DEFINER no fija search_path vacío';
   end if;
 
+  if not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = 'public.obtener_resena_compra(uuid,text)'::regprocedure
+      and coalesce(p.proconfig, array[]::text[]) && array['search_path=', 'search_path=""']
+  ) or not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = 'public.obtener_resena_servicio(uuid)'::regprocedure
+      and coalesce(p.proconfig, array[]::text[]) && array['search_path=', 'search_path=""']
+  ) then
+    raise exception 'FALLO: una función de consulta privada no fija search_path vacío';
+  end if;
+
   -- El trigger sólo debe existir y estar habilitado; la prueba funcional
   -- de extensión de token se realiza con pedidos de fixture en staging.
   if not exists (
