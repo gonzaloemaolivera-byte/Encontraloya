@@ -7,6 +7,7 @@ on:
       - "supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql"
       - "supabase/tests/**"
       - "panel-comercio.html"
+      - "panel-administracion.html"
       - ".github/workflows/prueba-migracion-comercial.yml"
   workflow_dispatch:
 
@@ -54,15 +55,17 @@ jobs:
       - name: Verificar permisos y flujos del panel
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-migracion-comercial.sql
 
-      - name: Validar sintaxis JavaScript del panel
+      - name: Validar sintaxis JavaScript de los paneles
         run: |
           python3 - <<'PY'
           import re
           from pathlib import Path
-          html = Path("panel-comercio.html").read_text()
-          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
-          if not scripts:
-              raise SystemExit("No se encontró el JavaScript del panel")
-          Path("/tmp/panel-comercio.js").write_text(scripts[-1])
+          for page in ("panel-comercio.html", "panel-administracion.html"):
+              html = Path(page).read_text()
+              scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+              if not scripts:
+                  raise SystemExit(f"No se encontró JavaScript inline en {page}")
+              Path(f"/tmp/{page}.js").write_text(scripts[-1])
           PY
-          node --check /tmp/panel-comercio.js
+          node --check /tmp/panel-comercio.html.js
+          node --check /tmp/panel-administracion.html.js
