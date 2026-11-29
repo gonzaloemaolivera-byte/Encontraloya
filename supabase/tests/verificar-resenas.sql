@@ -52,8 +52,8 @@ begin
     'public.crear_resena_servicio(uuid,smallint,text)'::regprocedure
   ) into v_service_review_definition;
 
-  if position("s.completado_at > pg_catalog.now() - interval '90 days'" in v_service_review_definition) = 0
-     or position("s.completado_at <= pg_catalog.now()" in v_service_review_definition) = 0 then
+  if position('s.completado_at > pg_catalog.now() - interval ''90 days''' in v_service_review_definition) = 0
+     or position('s.completado_at <= pg_catalog.now()' in v_service_review_definition) = 0 then
     raise exception 'FALLO: la reseña de servicio no limita su validez a 90 días desde la finalización';
   end if;
 
