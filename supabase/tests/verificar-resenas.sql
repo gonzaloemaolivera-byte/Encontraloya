@@ -1,0 +1,89 @@
+-- Verificaciones estructurales de reseñas.
+-- Ejecutar ÚNICAMENTE en una base de pruebas después de aplicar
+-- 20261129230000_resenas_verificadas.sql. No crea ni modifica datos.
+-- Cada fallo genera una excepción y detiene la prueba.
+
+do $tests$
+declare
+  v_options text[];
+  v_config text[];
+begin
+  -- Tabla, RLS y restricción de una reseña por operación.
+  if to_regclass('public.resenas') is null then
+    raise exception 'FALLO: falta public.resenas';
+  end if;
+
+  if not (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = 'public.resenas'::regclass) then
+    raise exception 'FALLO: RLS no está habilitado en public.resenas';
+  end if;
+
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.resenas'::regclass
+      and conname = 'resenas_una_operacion'
+  ) then
+    raise exception 'FALLO: falta la restricción de operación única';
+  end if;
+
+  -- La lectura pública no debe revelar identificadores internos ni comprador.
+  if has_column_privilege('anon', 'public.resenas', 'comprador_id', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'pedido_id', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'solicitud_servicio_id', 'SELECT') then
+    raise exception 'FALLO: anon puede leer identificadores privados de reseñas';
+  end if;
+
+  if not has_column_privilege('anon', 'public.resenas', 'calificacion', 'SELECT')
+     or not has_column_privilege('anon', 'public.resenas', 'respuesta_comercio', 'SELECT') then
+    raise exception 'FALLO: faltan permisos públicos para mostrar reseñas';
+  end if;
+
+  -- La vista debe respetar los permisos/RLS del rol que consulta.
+  select c.reloptions into v_options
+  from pg_catalog.pg_class c
+  where c.oid = 'public.resumen_resenas_comercios'::regclass;
+
+  if v_options is null or not ('security_invoker=true' = any(v_options)) then
+    raise exception 'FALLO: la vista resumen no está configurada como security_invoker';
+  end if;
+
+  -- Permisos deliberados: comprador por token, respuesta sólo autenticados.
+  if not has_function_privilege('anon', 'public.crear_resena_compra(uuid,text,smallint,text)', 'EXECUTE') then
+    raise exception 'FALLO: anon no puede enviar reseñas de compra con token';
+  end if;
+  if not has_function_privilege('anon', 'public.crear_resena_servicio(uuid,smallint,text)', 'EXECUTE') then
+    raise exception 'FALLO: anon no puede enviar reseñas de servicio con token';
+  end if;
+  if has_function_privilege('anon', 'public.responder_resena(uuid,text)', 'EXECUTE') then
+    raise exception 'FALLO: anon puede responder reseñas';
+  end if;
+  if not has_function_privilege('authenticated', 'public.responder_resena(uuid,text)', 'EXECUTE') then
+    raise exception 'FALLO: el comercio autenticado no puede responder reseñas';
+  end if;
+
+  -- Las funciones SECURITY DEFINER deben fijar search_path vacío.
+  foreach v_config in array array[
+    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.crear_resena_compra(uuid,text,smallint,text)'::regprocedure),
+    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.crear_resena_servicio(uuid,smallint,text)'::regprocedure),
+    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.responder_resena(uuid,text)'::regprocedure)
+  ] loop
+    if v_config is null or not ('search_path=' = any(v_config)) then
+      raise exception 'FALLO: una función SECURITY DEFINER no fija search_path vacío';
+    end if;
+  end loop;
+
+  -- El trigger sólo debe existir y estar habilitado; la prueba funcional
+  -- de extensión de token se realiza con pedidos de fixture en staging.
+  if not exists (
+    select 1
+    from pg_catalog.pg_trigger t
+    where t.tgrelid = 'public.pedidos'::regclass
+      and t.tgname = 'trg_extender_token_seguimiento_para_resena'
+      and not t.tgisinternal
+      and t.tgenabled <> 'D'
+  ) then
+    raise exception 'FALLO: falta el trigger habilitado de extensión del token';
+  end if;
+
+  raise notice 'OK: estructura, RLS, privacidad, permisos, vista y trigger de reseñas verificados.';
+end;
+$tests$;
