@@ -236,7 +236,7 @@ declare
   v_resena jsonb;
 begin
   if p_pedido_id is null or p_checkout_token is null
-     or p_checkout_token !~ '^[0-9a-fA-F]{64}
+     or p_checkout_token !~ '^[0-9a-fA-F]{64}$' then
 
   v_token_hash := pg_catalog.encode(
     pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
