@@ -17,7 +17,8 @@ CREATE TABLE auth.users (
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
 ('00000000-0000-4000-8000-000000000001', 'titular1@example.test', now()),
 ('00000000-0000-4000-8000-000000000002', 'titular2@example.test', now()),
-('00000000-0000-4000-8000-000000000003', 'sinconfirmar@example.test', NULL);
+('00000000-0000-4000-8000-000000000003', 'sinconfirmar@example.test', NULL),
+('00000000-0000-4000-8000-000000000004', 'administracionencontraloya@gmail.com', now());
 
 CREATE FUNCTION auth.uid()
 RETURNS uuid
