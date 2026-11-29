@@ -30,6 +30,7 @@ create index resenas_comprador_id_idx
 alter table public.resenas enable row level security;
 
 revoke all on table public.resenas from anon, authenticated;
+revoke select (nombre_cliente) on table public.resenas from anon;
 grant select (id, comercio_id, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon;
 grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to authenticated;
 
