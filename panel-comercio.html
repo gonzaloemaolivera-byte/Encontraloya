@@ -1479,10 +1479,10 @@ async function loadMisResenas() {
     const response = await authenticatedGet(url);
     const rows = await response.json().catch(() => []);
     if (!response.ok || !Array.isArray(rows)) throw new Error("No pudimos cargar las reseñas.");
-    const summaryResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/resumen_resenas_comercios?select=cantidad_resenas,promedio_estrellas&comercio_id=eq.${encodeURIComponent(comercio.id)}`);
+    const summaryResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/resumen_resenas_comercios?select=cantidad_resenas,promedio_estrellas,pendientes_respuesta&comercio_id=eq.${encodeURIComponent(comercio.id)}`);
     const summaries = await summaryResponse.json().catch(() => []);
     if (!summaryResponse.ok) throw new Error("No pudimos cargar el resumen de reseñas.");
-    const pending = rows.filter(row => !row.respuesta_comercio).length;
+    const pending = Number(summaries?.[0]?.pendientes_respuesta || 0);
     const total = Number(summaries?.[0]?.cantidad_resenas || 0);
     const average = summaries?.[0]?.promedio_estrellas !== undefined
       ? Number(summaries[0].promedio_estrellas).toFixed(1) : "—";
