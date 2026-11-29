@@ -64,7 +64,7 @@ select
     when position(' ' in btrim(nombre_cliente)) = 0
       then left(btrim(nombre_cliente), 1) || '.'
     else split_part(btrim(nombre_cliente), ' ', 1) || ' ' ||
-      upper(left(split_part(btrim(nombre_cliente), ' ', 2), 1)) || '.'
+      upper(left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(btrim(nombre_cliente)), ' ', 1)), 1)) || '.'
   end as nombre_publico,
   calificacion,
   comentario,
