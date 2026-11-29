@@ -1479,10 +1479,15 @@ async function loadMisResenas() {
     const response = await authenticatedGet(url);
     const rows = await response.json().catch(() => []);
     if (!response.ok || !Array.isArray(rows)) throw new Error("No pudimos cargar las reseñas.");
+    const summaryResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/resumen_resenas_comercios?select=cantidad_resenas,promedio_estrellas&comercio_id=eq.${encodeURIComponent(comercio.id)}`);
+    const summaries = await summaryResponse.json().catch(() => []);
+    if (!summaryResponse.ok) throw new Error("No pudimos cargar el resumen de reseñas.");
     const pending = rows.filter(row => !row.respuesta_comercio).length;
-    const average = rows.length ? (rows.reduce((sum,row) => sum + Number(row.calificacion || 0), 0) / rows.length).toFixed(1) : "—";
-    status.textContent = rows.length
-      ? `${rows.length} reseña(s) · Promedio ${average}/5 · ${pending} pendiente(s) de respuesta.`
+    const total = Number(summaries?.[0]?.cantidad_resenas || 0);
+    const average = summaries?.[0]?.promedio_estrellas !== undefined
+      ? Number(summaries[0].promedio_estrellas).toFixed(1) : "—";
+    status.textContent = total
+      ? `${total} reseña(s) · Promedio ${average}/5 · ${pending} pendiente(s) de respuesta.`
       : "Todavía no recibiste reseñas verificadas. Cuando un cliente complete una compra o servicio y deje su opinión, aparecerá acá.";
     list.innerHTML = rows.map(row => {
       const stars = "★".repeat(Number(row.calificacion)) + "☆".repeat(5 - Number(row.calificacion));
