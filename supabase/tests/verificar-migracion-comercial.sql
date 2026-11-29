@@ -345,6 +345,76 @@ END;
 $$;
 DROP TABLE pg_temp.admin_issue_test;
 
+-- La nueva puerta de emisión solo admite una sesión administrativa confirmada.
+DO $$
+BEGIN
+  IF NOT has_function_privilege('authenticated', 'public.emitir_codigo_reclamo_administracion(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.emitir_codigo_reclamo_administracion(uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.emitir_codigo_reclamo_administracion(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Los permisos de emisión administrativa no son correctos';
+  END IF;
+END;
+$$;
+
+-- Una cuenta común no puede emitir aunque tenga sesión autenticada.
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+SET ROLE authenticated;
+DO $$
+DECLARE
+  v_comercio uuid;
+BEGIN
+  SELECT id INTO v_comercio FROM public.comercios WHERE nombre = 'Comercio 7';
+  BEGIN
+    PERFORM public.emitir_codigo_reclamo_administracion(v_comercio);
+    RAISE EXCEPTION 'Una cuenta no administradora pudo emitir un código';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+END;
+$$;
+RESET ROLE;
+
+-- La cuenta administradora confirmada puede emitir; el token se guarda
+-- temporalmente para comprobar el hash fuera del rol cliente.
+CREATE TEMP TABLE admin_issue_test (comercio_id uuid, token text);
+GRANT INSERT ON admin_issue_test TO authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+SET ROLE authenticated;
+DO $$
+DECLARE
+  v_comercio uuid;
+  v_resultado jsonb;
+  v_token text;
+BEGIN
+  SELECT id INTO v_comercio FROM public.comercios WHERE nombre = 'Comercio 7';
+  v_resultado := public.emitir_codigo_reclamo_administracion(v_comercio);
+  v_token := v_resultado->>'codigo';
+  IF v_resultado->>'ok' <> 'true' OR v_token !~ '^[0-9a-f]{64}$' THEN
+    RAISE EXCEPTION 'La emisión administrativa no devolvió un token válido';
+  END IF;
+  INSERT INTO pg_temp.admin_issue_test VALUES (v_comercio, v_token);
+END;
+$$;
+RESET ROLE;
+
+DO $$
+DECLARE
+  v_comercio uuid;
+  v_token text;
+  v_hash bytea;
+BEGIN
+  SELECT comercio_id, token INTO v_comercio, v_token FROM pg_temp.admin_issue_test;
+  SELECT codigo_hash INTO v_hash
+    FROM private.comercio_codigos_reclamo
+    WHERE comercio_id = v_comercio;
+  IF v_hash IS DISTINCT FROM pg_catalog.sha256(pg_catalog.convert_to(v_token, 'UTF8')) THEN
+    RAISE EXCEPTION 'La puerta administrativa no guardó únicamente el hash correcto';
+  END IF;
+  DELETE FROM private.comercio_codigos_reclamo WHERE comercio_id = v_comercio;
+END;
+$$;
+DROP TABLE pg_temp.admin_issue_test;
+
 -- La emisión administrativa genera 32 bytes aleatorios, devuelve el token
 -- una sola vez y almacena solo su SHA-256. La reemisión invalida el anterior.
 CREATE TEMP TABLE token_emitido AS
