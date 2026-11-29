@@ -76,8 +76,8 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
     </div>
   </div>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Comercio y contacto</th><th>Ubicación</th><th>Publicaciones</th><th>Estado</th><th>Acción</th></tr></thead>
-    <tbody id="shopsAdminRows"><tr><td colspan="5" class="empty">Cargando comercios…</td></tr></tbody>
+    <thead><tr><th>Comercio y contacto</th><th>Ubicación</th><th>Publicaciones</th><th>Comisión</th><th>Estado</th><th>Acción</th></tr></thead>
+    <tbody id="shopsAdminRows"><tr><td colspan="6" class="empty">Cargando comercios…</td></tr></tbody>
   </table></div>
   <p class="msg" id="shopsAdminMessage" role="status"></p>
 </section>
@@ -111,19 +111,41 @@ function renderAdminBusinesses(){
  $("shopsAdminRows").innerHTML=filtered.map(x=>{
   const status=x.estado_publicacion||"activo";
   const owner=x.propietario_id?"Cuenta vinculada":"Sin cuenta vinculada";
-  return "<tr><td><strong>"+safe(x.nombre)+"</strong><br><span class='muted'>"+safe(x.rubro||"Sin rubro")+"</span><br><span class='muted'>"+safe(x.contacto||"Sin contacto")+" · "+safe(x.telefono||"Sin teléfono")+"</span><br><span class='muted'>"+owner+"</span></td><td>"+safe([x.localidad,x.provincia].filter(Boolean).join(", ")||"—")+"</td><td>"+number(x.productos_total)+"</td><td><span class='pill'>"+safe(status)+"</span></td><td><div style='display:grid;gap:6px;min-width:145px'><select data-shop-state='"+safe(x.id)+"' aria-label='Estado de "+safe(x.nombre)+"' style='padding:7px;border:1px solid #bcccdc;border-radius:8px'><option value='activo' "+(status==="activo"?"selected":"")+">Activo</option><option value='pausado' "+(status==="pausado"?"selected":"")+">Pausado</option><option value='suspendido' "+(status==="suspendido"?"selected":"")+">Suspendido</option></select><button class='secondary' type='button' data-save-shop='"+safe(x.id)+"'>Guardar estado</button></div></td></tr>";
- }).join("")||"<tr><td colspan='5' class='empty'>No hay comercios que coincidan con la búsqueda.</td></tr>";
+  return "<tr><td><strong>"+safe(x.nombre)+"</strong><br><span class='muted'>"+safe(x.rubro||"Sin rubro")+"</span><br><span class='muted'>"+safe(x.contacto||"Sin contacto")+" · "+safe(x.telefono||"Sin teléfono")+"</span><br><span class='muted'>"+owner+"</span></td><td>"+safe([x.localidad,x.provincia].filter(Boolean).join(", ")||"—")+"</td><td>"+number(x.productos_total)+"</td><td><div style='display:grid;gap:6px;min-width:165px'><input type='number' min='0' max='50' step='0.01' data-shop-commission='"+safe(x.id)+"' value='"+(x.porcentaje_comision===null||x.porcentaje_comision===undefined?"":safe(x.porcentaje_comision))+"' placeholder='General "+safe(x.comision_general)+"%' aria-label='Comisión de "+safe(x.nombre)+"' style='padding:7px;border:1px solid #bcccdc;border-radius:8px'><small class='muted'>"+(x.porcentaje_comision===null||x.porcentaje_comision===undefined?"Usa tarifa general: "+safe(x.comision_efectiva):"Personalizada: "+safe(x.porcentaje_comision))+"%</small><button class='secondary' type='button' data-save-commission='"+safe(x.id)+"'>Guardar comisión</button></div></td><td><span class='pill'>"+safe(status)+"</span></td><td><div style='display:grid;gap:6px;min-width:145px'><select data-shop-state='"+safe(x.id)+"' aria-label='Estado de "+safe(x.nombre)+"' style='padding:7px;border:1px solid #bcccdc;border-radius:8px'><option value='activo' "+(status==="activo"?"selected":"")+">Activo</option><option value='pausado' "+(status==="pausado"?"selected":"")+">Pausado</option><option value='suspendido' "+(status==="suspendido"?"selected":"")+">Suspendido</option></select><button class='secondary' type='button' data-save-shop='"+safe(x.id)+"'>Guardar estado</button></div></td></tr>";
+ }).join("")||"<tr><td colspan='6' class='empty'>No hay comercios que coincidan con la búsqueda.</td></tr>";
 }
 async function loadCommerceManagement(){
- $("shopsAdminRows").innerHTML="<tr><td colspan='5' class='empty'>Cargando comercios…</td></tr>";
+ $("shopsAdminRows").innerHTML="<tr><td colspan='6' class='empty'>Cargando comercios…</td></tr>";
  const {data,error}=await client.rpc("listar_comercios_administracion");
- if(error){$("shopsAdminRows").innerHTML="<tr><td colspan='5' class='empty'>No se pudieron cargar los comercios: "+safe(error.message)+"</td></tr>";return;}
+ if(error){$("shopsAdminRows").innerHTML="<tr><td colspan='6' class='empty'>No se pudieron cargar los comercios: "+safe(error.message)+"</td></tr>";return;}
  adminBusinesses=Array.isArray(data)?data:[];
  renderAdminBusinesses();
 }
 $("shopSearch").addEventListener("input",renderAdminBusinesses);
 $("shopStateFilter").addEventListener("change",renderAdminBusinesses);
 $("shopsAdminRows").addEventListener("click",async event=>{
+ const commissionButton=event.target.closest("[data-save-commission]");
+ if(commissionButton){
+  const id=commissionButton.getAttribute("data-save-commission");
+  const input=$("shopsAdminRows").querySelector("[data-shop-commission='"+CSS.escape(id)+"']");
+  const shop=adminBusinesses.find(x=>x.id===id);
+  if(!input||!shop)return;
+  const raw=input.value.trim();
+  const percentage=raw===""?null:Number(raw);
+  if(percentage!==null&&(!Number.isFinite(percentage)||percentage<0||percentage>50)){
+   $("shopsAdminMessage").textContent="Ingresá una comisión entre 0% y 50%, o dejá el campo vacío para usar la tarifa general.";
+   return;
+  }
+  const label=percentage===null?"la tarifa general ("+shop.comision_general+"%)":percentage+"%";
+  if(!window.confirm("¿Confirmás aplicar "+label+" a “"+shop.nombre+"”?"))return;
+  commissionButton.disabled=true;commissionButton.textContent="Guardando…";
+  const {data,error}=await client.rpc("administrar_comision_comercio",{p_comercio_id:id,p_porcentaje:percentage});
+  commissionButton.disabled=false;commissionButton.textContent="Guardar comisión";
+  if(error||!data?.ok){$("shopsAdminMessage").textContent="No se pudo actualizar la comisión: "+(error?.message||"respuesta no válida");return;}
+  $("shopsAdminMessage").textContent="Comisión actualizada para "+data.nombre+": "+data.porcentaje_efectivo+"%.";
+  await loadCommerceManagement();
+  return;
+ }
  const button=event.target.closest("[data-save-shop]");
  if(!button)return;
  const id=button.getAttribute("data-save-shop");
