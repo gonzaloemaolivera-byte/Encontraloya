@@ -5,6 +5,40 @@ BEGIN;
 ALTER TABLE public.comercios
   ADD COLUMN IF NOT EXISTS porcentaje_comision numeric(5,2);
 
+-- Impide que un comercio se asigne o modifique su propia comisión.
+-- La única vía autorizada es la función administrativa que valida el email admin.
+CREATE OR REPLACE FUNCTION private.proteger_porcentaje_comision_comercio()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.porcentaje_comision IS NOT NULL
+       AND NOT private.usuario_es_admin_encontralo_ya() THEN
+      RAISE EXCEPTION 'Solo administración puede asignar una comisión personalizada'
+        USING ERRCODE = '42501';
+    END IF;
+  ELSIF NEW.porcentaje_comision IS DISTINCT FROM OLD.porcentaje_comision THEN
+    IF NOT private.usuario_es_admin_encontralo_ya() THEN
+      RAISE EXCEPTION 'Solo administración puede modificar la comisión del comercio'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.proteger_porcentaje_comision_comercio() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_proteger_porcentaje_comision_comercio ON public.comercios;
+CREATE TRIGGER trg_proteger_porcentaje_comision_comercio
+BEFORE INSERT OR UPDATE OF porcentaje_comision ON public.comercios
+FOR EACH ROW
+EXECUTE FUNCTION private.proteger_porcentaje_comision_comercio();
+
 DO $$
 BEGIN
   IF NOT EXISTS (
