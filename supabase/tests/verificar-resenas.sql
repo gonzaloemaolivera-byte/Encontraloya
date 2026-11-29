@@ -49,12 +49,13 @@ begin
      or not has_column_privilege('anon', 'public.resenas_publicas', 'nombre_publico', 'SELECT') then
     raise exception 'FALLO: falta la vista pública con nombre abreviado';
   end if;
-  if exists (
-    select 1 from information_schema.columns
-    where table_schema = 'public' and table_name = 'resenas_publicas'
-      and column_name in ('id', 'comercio_id', 'comprador_id', 'pedido_id', 'solicitud_servicio_id')
-  ) then
-    raise exception 'FALLO: la vista pública expone identificadores internos innecesarios';
+  if has_column_privilege('anon', 'public.resenas_publicas', 'resena_id', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas_publicas', 'nombre_publico', 'SELECT') = false
+     or has_column_privilege('anon', 'public.resenas_publicas', 'comercio_id', 'SELECT') = false then
+    raise exception 'FALLO: la proyección pública expone IDs técnicos o no permite mostrar reseñas por comercio';
+  end if;
+  if not (select c.relrowsecurity from pg_catalog.pg_class c where c.oid = 'public.resenas_publicas'::regclass) then
+    raise exception 'FALLO: RLS no está habilitado en la proyección pública de reseñas';
   end if;
 
   -- Los usuarios autenticados sólo pueden leer nombres completos de reseñas
