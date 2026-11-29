@@ -39,9 +39,7 @@ $function$;
 
 -- La comisión personalizada se determina directamente al crear cada pedido.
 
--- Devuelve al checkout el porcentaje real aplicado por el disparador.
--- Reemplaza el creador actual para devolver el porcentaje final realmente
--- aplicado por el trigger (incluida la tarifa personalizada del comercio).
+-- Reemplaza el creador actual para devolver la tarifa efectiva del comercio.
 CREATE OR REPLACE FUNCTION public.crear_pedido_marketplace(p_comercio_id uuid, p_items jsonb, p_comprador_nombre text, p_comprador_email text, p_comprador_telefono text, p_direccion_entrega text DEFAULT NULL::text, p_notas text DEFAULT NULL::text, p_huella text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -167,7 +165,7 @@ begin
   insert into comisiones(pedido_id, porcentaje, base_calculo, importe_comision, moneda, estado, importe_cobrado)
   values (v_pedido_id, v_comision_pct, v_subtotal, v_comision, 'ARS', 'pendiente', 0);
 
-  -- Lee la comisión ya ajustada por el trigger para devolver la tarifa real.
+  -- Lee el registro de comisión para devolver el importe exacto guardado.
   select porcentaje, importe_comision
     into v_comision_pct, v_comision
     from public.comisiones
