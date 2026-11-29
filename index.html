@@ -473,7 +473,7 @@ footer strong{color:white}
 <section class="business-profile-backdrop hidden" id="businessProfileModal" role="dialog" aria-modal="true" aria-labelledby="businessProfileTitle">
  <article class="business-profile">
   <div class="business-profile-head"><div class="business-profile-top"><div style="display:flex;align-items:center;gap:14px"><img id="businessProfileLogo" class="hidden" alt="Logo del comercio" style="width:76px;height:76px;object-fit:contain;border-radius:16px;background:#fff;padding:5px"><div><span class="business-profile-kicker">Conocé quién está detrás</span><h2 id="businessProfileTitle">Comercio</h2><p class="sub" id="businessProfileSubtitle"></p></div></div><button class="business-profile-close" id="closeBusinessProfile" type="button" aria-label="Cerrar ficha">Cerrar ✕</button></div></div>
-  <div class="business-profile-body"><h3 style="margin:0 0 8px;color:var(--navy)">Sobre este comercio</h3><p id="businessProfilePresentation" style="margin:0 0 18px;color:#486581;white-space:pre-wrap"></p><div class="business-profile-facts" id="businessProfileFacts"></div><h3 style="margin:0;color:var(--navy)">Publicaciones de este comercio</h3><div class="business-profile-list" id="businessProfilePublications"></div><div class="business-profile-actions" id="businessProfileActions"></div><p class="sub" style="margin:16px 0 0">La disponibilidad, los precios y las condiciones deben confirmarse directamente con el comercio.</p></div>
+  <div class="business-profile-body"><h3 style="margin:0 0 8px;color:var(--navy)">Sobre este comercio</h3><p id="businessProfilePresentation" style="margin:0 0 18px;color:#486581;white-space:pre-wrap"></p><div class="business-profile-facts" id="businessProfileFacts"></div><section id="businessProfileReviews" style="margin:18px 0"><h3 style="margin:0 0 8px;color:var(--navy)">Opiniones de clientes</h3><div id="businessProfileReviewsContent" class="sub">Cargando reseñas verificadas…</div></section><h3 style="margin:0;color:var(--navy)">Publicaciones de este comercio</h3><div class="business-profile-list" id="businessProfilePublications"></div><div class="business-profile-actions" id="businessProfileActions"></div><p class="sub" style="margin:16px 0 0">La disponibilidad, los precios y las condiciones deben confirmarse directamente con el comercio.</p></div>
  </article>
 </section>
 
@@ -481,6 +481,11 @@ footer strong{color:white}
   <h2 id="orderStatusTitle">Estado de tu pedido</h2>
   <p id="orderStatusMessage" class="sub" role="status">Consultando el estado real de tu pago con Mercado Pago…</p>
   <p id="orderStatusDetail" class="sub"></p>
+  <div id="orderReviewBox" class="card hidden" style="margin-top:16px">
+    <h3>¿Cómo fue tu experiencia?</h3>
+    <p class="sub">Tu opinión ayuda a otras personas a elegir con más confianza. Sólo se habilita cuando el pedido está completado.</p>
+    <div id="orderReviewContent"></div>
+  </div>
   <div class="form-foot" id="orderStatusActions">
     <button class="primary" id="orderStatusRefresh" type="button">Consultar de nuevo</button>
     <button class="ghost" id="orderStatusCancel" type="button">Cerrar</button>
@@ -536,6 +541,11 @@ footer strong{color:white}
     <button class="ghost" id="reportServiceProblem" type="button">Reportar un problema</button>
   </div>
   <p id="serviceCustomerChatStatus" class="form-message" role="status"></p>
+  <div id="serviceReviewBox" class="card hidden" style="margin-top:16px">
+    <h3>Calificá el servicio recibido</h3>
+    <p class="sub">Sólo se habilita cuando vos y el profesional confirmaron que el trabajo terminó y se pagó.</p>
+    <div id="serviceReviewContent"></div>
+  </div>
 </section>
 
 <section class="panel" id="serviceResumePanel">
@@ -960,10 +970,48 @@ function resetBusinessSeo() {
   if (canonical) canonical.href = baseUrl;
 }
 
+async function loadPublicReviews(businessId) {
+  const content = document.getElementById("businessProfileReviewsContent");
+  if (!content) return;
+  content.textContent = "Cargando reseñas verificadas…";
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/resenas_publicas?select=nombre_publico,calificacion,comentario,respuesta_comercio,creada_at&comercio_id=eq.${encodeURIComponent(businessId)}&order=creada_at.desc&limit=20`;
+    const summaryUrl = `${SUPABASE_URL}/rest/v1/resumen_resenas_comercios?select=cantidad_resenas,promedio_estrellas&comercio_id=eq.${encodeURIComponent(businessId)}`;
+    const [response, summaryResponse] = await Promise.all([
+      fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } }),
+      fetch(summaryUrl, { headers: { apikey: SUPABASE_ANON_KEY } })
+    ]);
+    if (!response.ok || !summaryResponse.ok) throw new Error("No pudimos cargar las opiniones.");
+    const rows = await response.json();
+    const summaries = await summaryResponse.json();
+    if (!rows.length) {
+      content.textContent = "Todavía no hay reseñas verificadas para este comercio.";
+      return;
+    }
+    const average = Number(summaries?.[0]?.promedio_estrellas || 0).toFixed(1);
+    const total = Number(summaries?.[0]?.cantidad_resenas || rows.length);
+    const summary = `<p><strong>${average}/5 estrellas</strong> · ${total} reseña(s) verificadas</p>`;
+    const items = rows.map(row => {
+      const stars = "★".repeat(Number(row.calificacion)) + "☆".repeat(5 - Number(row.calificacion));
+      const date = row.creada_at ? new Date(row.creada_at).toLocaleDateString("es-AR") : "";
+      return `<article style="border-top:1px solid var(--line,#d9e2ec);padding:12px 0">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>${escapeHTML(row.nombre_publico)}</strong><span style="color:#b7791f;letter-spacing:1px">${stars}</span></div>
+        <small style="color:var(--muted)">${escapeHTML(date)} · Reseña verificada</small>
+        <p style="white-space:pre-wrap;margin:8px 0">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>¡El comercio respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}
+      </article>`;
+    }).join("");
+    content.innerHTML = summary + items;
+  } catch (error) {
+    content.textContent = error.message || "No pudimos cargar las opiniones.";
+  }
+}
+
 function openBusinessProfile(businessId) {
   const business = allBusinesses.find(item => String(item.id) === String(businessId));
   if (!business) return;
   updateBusinessSeo(business);
+  loadPublicReviews(business.id);
   const modal = document.getElementById('businessProfileModal');
   const location = [business.localidad, business.provincia].filter(Boolean).join(', ');
   const phone = String(business.telefono || '').trim();
@@ -1166,17 +1214,16 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) throw new Error(result.mensaje || "No pudimos registrar el pedido.");
     const selectedPayment = document.getElementById("buyerPaymentMethod").value;
+    const seguimientoNuevo = {
+      pedido_id: result.pedido_id,
+      checkout_token: result.checkout_token,
+      numero_pedido: result.numero_pedido
+    };
+    try {
+      sessionStorage.setItem("ey_pedido_seguimiento", JSON.stringify(seguimientoNuevo));
+    } catch { /* si el navegador no permite guardar, seguimos igual */ }
     if (selectedPayment === "mercado_pago") {
       message.textContent = "Pedido registrado. Preparando el checkout seguro de Mercado Pago…";
-      // Guardamos el seguimiento del pedido para que, al volver de Mercado Pago,
-      // el comprador pueda consultar el estado real sin crear otro pedido.
-      try {
-        sessionStorage.setItem("ey_pedido_seguimiento", JSON.stringify({
-          pedido_id: result.pedido_id,
-          checkout_token: result.checkout_token,
-          numero_pedido: result.numero_pedido
-        }));
-      } catch { /* si el navegador no permite guardar, seguimos igual */ }
       const paymentResponse = await fetch(`${SUPABASE_URL}/functions/v1/mp-create-preference`, {
         method:"POST",
         headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
@@ -1204,8 +1251,9 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
     const confirmation = document.getElementById("orderConfirmation");
     confirmation.classList.remove("hidden");
     confirmation.textContent = `¡Pedido ${result.numero_pedido} registrado! Total: ${money(result.total,"ARS")}. Medio de pago: efectivo al retirar o recibir. El comercio deberá confirmar el pedido y, cuando reciba el dinero, confirmar el cobro. Comisión estimada de la plataforma: ${money(result.comision_estimativa,"ARS")} (${result.comision_porcentaje}%). El pago todavía está pendiente.`;
-    message.textContent = "Pedido guardado correctamente.";
+    message.textContent = "Pedido guardado correctamente. Podés consultar su estado y dejar una reseña cuando se complete.";
     message.className = "form-message ok";
+    abrirEstadoPedido(seguimientoNuevo);
   } catch (error) {
     message.textContent = error.message || "No se pudo enviar el pedido.";
     message.className = "form-message error";
@@ -1431,6 +1479,60 @@ document.getElementById("copyServiceToken").addEventListener("click", async () =
     document.getElementById("serviceResumePanel").scrollIntoView({behavior:"smooth"});
   }
 });
+async function loadServiceReview(job, state) {
+ const box=document.getElementById("serviceReviewBox");
+ const content=document.getElementById("serviceReviewContent");
+ if(!box||!content)return;
+ if(state?.estado!=="completado"){box.classList.add("hidden");return;}
+ box.classList.remove("hidden");
+ if(box.dataset.solicitudId===job.id&&box.dataset.loaded==="true")return;
+ box.dataset.solicitudId=job.id;
+ content.textContent="Verificando si ya calificaste este servicio…";
+ try{
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_resena_servicio`,{
+   method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify({p_token_confirmacion:job.token})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.message||"No pudimos validar el código para consultar la reseña.");
+  if(result.resena){
+   const row=result.resena;
+   content.innerHTML=`<p class="sub ok">¡Gracias! Ya calificaste este servicio con ${Number(row.calificacion)} de 5 estrellas.</p>
+    <p style="white-space:pre-wrap">${escapeHTML(row.comentario||"Sin comentario escrito.")}</p>
+    ${row.respuesta_comercio?`<div class="publication-tip"><strong>¡El profesional respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>`:""}`;
+  }else{
+   content.innerHTML=`<form id="serviceReviewForm">
+    <div class="field"><label for="serviceReviewRating">Calificación *</label><select id="serviceReviewRating" required>
+     <option value="">Elegí una calificación</option><option value="5">★★★★★ — Excelente</option><option value="4">★★★★☆ — Muy bueno</option><option value="3">★★★☆☆ — Bueno</option><option value="2">★★☆☆☆ — Regular</option><option value="1">★☆☆☆☆ — Malo</option>
+    </select></div>
+    <div class="field" style="margin-top:10px"><label for="serviceReviewComment">Contanos cómo fue (opcional)</label><textarea id="serviceReviewComment" maxlength="1000" rows="3" placeholder="Tu experiencia puede ayudar a otras personas."></textarea></div>
+    <button class="primary" type="submit">Enviar reseña verificada</button><p id="serviceReviewMessage" class="sub" role="status"></p>
+   </form>`;
+  }
+  box.dataset.loaded="true";
+ }catch(error){content.textContent=error.message||"No pudimos cargar la reseña.";box.dataset.loaded="false";}
+}
+document.getElementById("serviceReviewBox").addEventListener("submit",async event=>{
+ if(event.target.id!=="serviceReviewForm")return;
+ event.preventDefault();
+ const job=window.__eyService;
+ const message=document.getElementById("serviceReviewMessage");
+ const button=event.target.querySelector('button[type="submit"]');
+ const rating=Number(document.getElementById("serviceReviewRating").value);
+ const comment=document.getElementById("serviceReviewComment").value.trim();
+ if(!job?.token||!rating){message.textContent="No encontramos el código privado o la calificación.";return;}
+ button.disabled=true;message.textContent="Enviando tu reseña…";
+ try{
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_resena_servicio`,{
+   method:"POST",headers,body:JSON.stringify({p_token_confirmacion:job.token,p_calificacion:rating,p_comentario:comment})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.message||result.msg||"No pudimos guardar la reseña.");
+  const box=document.getElementById("serviceReviewBox");box.dataset.loaded="false";
+  await loadServiceReview(job,{estado:"completado"});
+ }catch(error){message.textContent=error.message||"No pudimos enviar la reseña.";button.disabled=false;}
+});
+
 async function loadCustomerServiceChat() {
  const job=window.__eyService;if(!job?.id||!job?.token)return;
  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
@@ -1447,6 +1549,8 @@ async function loadCustomerServiceChat() {
  document.getElementById("confirmServicePaid").disabled=!s.trabajo_terminado_prestador_at||!!s.pago_cliente_confirmado_at||["cancelado","en_revision","completado"].includes(s.estado);
  document.getElementById("cancelServiceRequest").disabled=!!s.llegada_prestador_at||["cancelado","en_revision","completado"].includes(s.estado);
  document.getElementById("reportServiceProblem").disabled=["cancelado","completado"].includes(s.estado);
+ if(s.estado==="completado") await loadServiceReview(job,s);
+ else {const reviewBox=document.getElementById("serviceReviewBox");reviewBox.classList.add("hidden");reviewBox.dataset.loaded="false";}
 }
 document.getElementById("openServiceChat").addEventListener("click",()=>{
  document.getElementById("serviceCustomerChatPanel").classList.remove("hidden");
@@ -1644,7 +1748,7 @@ let orderStatusIntentos = 0;
 function abrirEstadoPedido(seguimiento) {
   orderStatusPanel.classList.remove("hidden");
   orderStatusPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-  orderStatusMessage.textContent = "Consultando el estado real de tu pago con Mercado Pago…";
+  orderStatusMessage.textContent = "Consultando el estado real de tu pedido…";
   orderStatusMessage.className = "sub";
   orderStatusDetail.textContent = seguimiento.numero_pedido ? `Pedido #${seguimiento.numero_pedido}` : "";
   orderStatusRefresh.disabled = true;
@@ -1653,6 +1757,7 @@ function abrirEstadoPedido(seguimiento) {
 }
 
 function mostrarEstadoPedido(seguimiento, data) {
+  void cargarResenaPedido(seguimiento, data);
   const estadoPago = data?.pago?.estado || "";
   const estadoPedido = data?.estado || "";
   const resultado = clasificarPago(estadoPedido, estadoPago);
@@ -1673,7 +1778,9 @@ function mostrarEstadoPedido(seguimiento, data) {
   }
 
   if (resultado === "pendiente") {
-    orderStatusMessage.textContent = "Tu pago está pendiente en Mercado Pago. En cuanto se acredite, el pedido se actualiza solo. Podés consultar de nuevo cuantas veces quieras: no se genera ningún cargo extra.";
+    orderStatusMessage.textContent = data?.pago?.medio_pago === "efectivo"
+      ? "El pedido está registrado. El comercio debe confirmar el cobro cuando recibas el producto o lo retires. Podés consultar de nuevo el estado."
+      : "Tu pago está pendiente en Mercado Pago. En cuanto se acredite, el pedido se actualiza solo. Podés consultar de nuevo cuantas veces quieras: no se genera ningún cargo extra.";
     orderStatusMessage.className = "sub";
     programarAutoEstado(seguimiento);
     return;
@@ -1690,6 +1797,91 @@ function mostrarEstadoPedido(seguimiento, data) {
   orderStatusMessage.className = "sub";
   programarAutoEstado(seguimiento);
 }
+
+async function cargarResenaPedido(seguimiento, data) {
+  const box = document.getElementById("orderReviewBox");
+  const content = document.getElementById("orderReviewContent");
+  if (!box || !content) return;
+  if (data?.estado !== "completado") {
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+  content.textContent = "Verificando si ya dejaste una reseña…";
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_resena_compra`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_pedido_id: seguimiento.pedido_id,
+        p_checkout_token: seguimiento.checkout_token
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.message || "No pudimos validar el seguimiento para consultar la reseña.");
+    if (result.resena) {
+      const row = result.resena;
+      content.innerHTML = `<p class="sub ok">¡Gracias! Ya recibimos tu reseña de ${Number(row.calificacion)} de 5 estrellas.</p>
+        <p style="white-space:pre-wrap">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>¡El comercio respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}`;
+      return;
+    }
+    content.innerHTML = `<form id="orderReviewForm">
+      <div class="field"><label for="orderReviewRating">Calificación *</label>
+        <select id="orderReviewRating" required>
+          <option value="">Elegí una calificación</option>
+          <option value="5">★★★★★ — Excelente</option>
+          <option value="4">★★★★☆ — Muy buena</option>
+          <option value="3">★★★☆☆ — Buena</option>
+          <option value="2">★★☆☆☆ — Regular</option>
+          <option value="1">★☆☆☆☆ — Mala</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:10px"><label for="orderReviewComment">Contanos cómo fue (opcional)</label>
+        <textarea id="orderReviewComment" maxlength="1000" rows="3" placeholder="Tu experiencia puede ayudar a otros compradores."></textarea>
+      </div>
+      <button class="primary" type="submit">Enviar reseña verificada</button>
+      <p class="sub" id="orderReviewMessage" role="status"></p>
+    </form>`;
+  } catch (error) {
+    content.textContent = error.message || "No pudimos cargar el formulario de reseña.";
+  }
+}
+
+document.getElementById("orderReviewBox").addEventListener("submit", async event => {
+  if (event.target.id !== "orderReviewForm") return;
+  event.preventDefault();
+  const seguimiento = leerSeguimiento();
+  const message = document.getElementById("orderReviewMessage");
+  const button = event.target.querySelector('button[type="submit"]');
+  const rating = Number(document.getElementById("orderReviewRating").value);
+  const comment = document.getElementById("orderReviewComment").value.trim();
+  if (!seguimiento?.pedido_id || !seguimiento?.checkout_token || !rating) {
+    message.textContent = "No encontramos el código de seguimiento de este pedido. Volvé a consultar con tu código.";
+    return;
+  }
+  button.disabled = true;
+  message.textContent = "Enviando tu reseña…";
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_resena_compra`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_pedido_id: seguimiento.pedido_id,
+        p_checkout_token: seguimiento.checkout_token,
+        p_calificacion: rating,
+        p_comentario: comment
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.message || result.msg || "No pudimos guardar la reseña.");
+    message.textContent = "¡Gracias! Tu reseña verificada fue enviada.";
+    await cargarResenaPedido(seguimiento, { estado: "completado" });
+  } catch (error) {
+    message.textContent = error.message || "No pudimos enviar la reseña.";
+    button.disabled = false;
+  }
+});
 
 function fallarEstadoPedido(seguimiento, mensaje) {
   orderStatusRefresh.disabled = false;

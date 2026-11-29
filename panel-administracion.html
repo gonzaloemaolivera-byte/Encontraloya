@@ -81,6 +81,22 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
   </table></div>
   <p class="msg" id="shopsAdminMessage" role="status"></p>
 </section>
+<section class="card" style="margin-top:15px">
+ <div class="toolbar">
+  <div><h2>Reseñas de toda la plataforma</h2><p class="sub" style="margin:4px 0 0">Vista general para administración. Las reseñas corresponden a compras o servicios verificados.</p></div>
+  <div class="actions">
+   <input id="reviewSearch" type="search" placeholder="Buscar comercio o comentario" aria-label="Buscar reseñas" style="max-width:240px">
+   <select id="reviewFilter" aria-label="Filtrar reseñas" style="padding:10px;border:1px solid #bcccdc;border-radius:9px"><option value="todas">Todas</option><option value="pendientes">Sin respuesta</option><option value="respondidas">Respondidas</option></select>
+  </div>
+ </div>
+ <div class="metrics" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px">
+  <div class="metric"><small>Reseñas recibidas</small><strong id="reviewsTotal">—</strong></div>
+  <div class="metric"><small>Promedio general</small><strong id="reviewsAverage">—</strong></div>
+  <div class="metric"><small>Pendientes de respuesta</small><strong id="reviewsPending">—</strong></div>
+ </div>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Comercio</th><th>Cliente</th><th>Calificación</th><th>Comentario</th><th>Respuesta del comercio</th><th>Fecha</th></tr></thead><tbody id="adminReviewsRows"><tr><td colspan="6" class="empty">Cargando reseñas…</td></tr></tbody></table></div>
+ <p class="msg" id="adminReviewsMessage" role="status"></p>
+</section>
 <p class="msg" id="dashboardMessage" role="status"></p>
 <p class="muted" style="font-size:.8rem">Los importes muestran operaciones que ya figuran en la base de datos. No representan cobros confirmados de Mercado Pago si la integración todavía no está conectada.</p>
 </section>
@@ -144,6 +160,7 @@ $("shopsAdminRows").addEventListener("click",async event=>{
   if(error||!data?.ok){$("shopsAdminMessage").textContent="No se pudo actualizar la comisión: "+(error?.message||"respuesta no válida");return;}
   $("shopsAdminMessage").textContent="Comisión actualizada para "+data.nombre+": "+data.porcentaje_efectivo+"%.";
   await loadCommerceManagement();
+ await loadAdminReviews();
   return;
  }
  const button=event.target.closest("[data-save-shop]");
@@ -164,6 +181,30 @@ $("shopsAdminRows").addEventListener("click",async event=>{
  $("shopsAdminMessage").textContent="Estado actualizado: "+data.nombre+" → "+state+".";
  await loadCommerceManagement();
 });
+let adminReviews=[];
+function renderAdminReviews(){
+ const q=$("reviewSearch").value.trim().toLocaleLowerCase("es-AR");
+ const filter=$("reviewFilter").value;
+ const rows=adminReviews.filter(x=>{
+  const hay=[x.comercio,x.localidad,x.nombre_publico,x.comentario,x.respuesta_comercio].filter(Boolean).join(" ").toLocaleLowerCase("es-AR");
+  return (!q||hay.includes(q))&&(filter==="todas"||(filter==="pendientes"&&!x.respuesta_comercio)||(filter==="respondidas"&&!!x.respuesta_comercio));
+ });
+ $("adminReviewsRows").innerHTML=rows.map(x=>"<tr><td><strong>"+safe(x.comercio||"Comercio")+"</strong><br><span class='muted'>"+safe(x.localidad||"")+"</span></td><td>"+safe(x.nombre_publico||"Cliente")+"</td><td><strong>"+number(x.calificacion)+" / 5 ★</strong></td><td style='min-width:180px;white-space:normal'>"+safe(x.comentario||"Sin comentario")+"</td><td style='min-width:180px;white-space:normal'>"+(x.respuesta_comercio?safe(x.respuesta_comercio):"<span class='pill'>Pendiente</span>")+"</td><td>"+date(x.creada_at)+"</td></tr>").join("")||"<tr><td colspan='6' class='empty'>No hay reseñas que coincidan con el filtro.</td></tr>";
+}
+async function loadAdminReviews(){
+ $("adminReviewsRows").innerHTML="<tr><td colspan='6' class='empty'>Cargando reseñas…</td></tr>";
+ const {data,error}=await client.rpc("listar_resenas_administracion");
+ if(error){$("adminReviewsRows").innerHTML="<tr><td colspan='6' class='empty'>No se pudieron cargar las reseñas: "+safe(error.message)+"</td></tr>";$("adminReviewsMessage").textContent="La sección quedará disponible cuando se aplique la migración de administración de reseñas.";return;}
+ const d=data||{};
+ adminReviews=Array.isArray(d.items)?d.items:[];
+ $("reviewsTotal").textContent=number(d.total);
+ $("reviewsAverage").textContent=Number(d.promedio||0).toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:2})+" ★";
+ $("reviewsPending").textContent=number(d.pendientes);
+ $("adminReviewsMessage").textContent="";
+ renderAdminReviews();
+}
+$("reviewSearch").addEventListener("input",renderAdminReviews);
+$("reviewFilter").addEventListener("change",renderAdminReviews);
 async function loadDashboard(){
  $("dashboardMessage").textContent="Cargando información…";
  const {data:{session}}=await client.auth.getSession();
@@ -180,6 +221,7 @@ async function loadDashboard(){
  $("ordersRows").innerHTML=(d.pedidos_recientes||[]).map(x=>"<tr><td>#"+safe(x.numero)+"<br><span class='muted'>"+date(x.fecha)+"</span></td><td>"+safe(x.comercio||"—")+"</td><td><span class='pill'>"+safe(x.estado)+"</span></td><td>"+ars(x.total)+"</td></tr>").join("")||"<tr><td colspan='4' class='empty'>Todavía no hay pedidos.</td></tr>";
  $("updatedAt").textContent="Actualizado: "+new Date().toLocaleString("es-AR");
  await loadCommerceManagement();
+ await loadAdminReviews();
  $("dashboardMessage").textContent="";
 }
 $("passwordLoginForm").addEventListener("submit",async e=>{
