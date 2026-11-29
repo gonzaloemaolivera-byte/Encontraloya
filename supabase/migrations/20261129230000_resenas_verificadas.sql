@@ -33,6 +33,18 @@ create policy "Reseñas publicadas visibles"
   to anon, authenticated
   using (true);
 
+create or replace view public.resumen_resenas_comercios
+with (security_invoker = true)
+as
+select
+  comercio_id,
+  count(*)::bigint as cantidad_resenas,
+  round(avg(calificacion)::numeric, 2) as promedio_estrellas
+from public.resenas
+group by comercio_id;
+
+grant select on public.resumen_resenas_comercios to anon, authenticated;
+
 -- Extiende el acceso de seguimiento sólo después de completar el pedido,
 -- para que el comprador pueda volver a dejar una reseña durante 90 días.
 create or replace function public.extender_token_seguimiento_para_resena()
