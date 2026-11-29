@@ -33,10 +33,25 @@ revoke all on table public.resenas from anon, authenticated;
 grant select (id, comercio_id, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon;
 grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to authenticated;
 
-create policy "Reseñas publicadas visibles"
+-- El acceso anónimo se limita a columnas públicas mediante grants.
+create policy "Reseñas públicas visibles"
   on public.resenas for select
-  to anon, authenticated
+  to anon
   using (true);
+
+-- El nombre completo sólo se puede consultar desde la sesión del dueño
+-- del comercio al que pertenece la reseña.
+create policy "Comercio consulta sus propias reseñas"
+  on public.resenas for select
+  to authenticated
+  using (
+    exists (
+      select 1
+      from public.comercios c
+      where c.id = resenas.comercio_id
+        and c.propietario_id = (select auth.uid())
+    )
+  );
 
 create or replace view public.resumen_resenas_comercios
 with (security_invoker = true)
