@@ -115,7 +115,7 @@ begin
     new.comercio_id,
     case
       when v_nombre = '' then 'Cliente'
-      when pg_catalog.position(' ' in v_nombre) = 0 then pg_catalog.left(v_nombre, 1) || '.'
+      when position(' ' in v_nombre) = 0 then pg_catalog.left(v_nombre, 1) || '.'
       else pg_catalog.split_part(v_nombre, ' ', 1) || ' ' ||
         pg_catalog.upper(pg_catalog.left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(v_nombre), ' ', 1)), 1)) || '.'
     end,
@@ -151,7 +151,7 @@ select
   r.comercio_id,
   case
     when nullif(pg_catalog.btrim(r.nombre_cliente), '') is null then 'Cliente'
-    when pg_catalog.position(' ' in pg_catalog.btrim(r.nombre_cliente)) = 0
+    when position(' ' in pg_catalog.btrim(r.nombre_cliente)) = 0
       then pg_catalog.left(pg_catalog.btrim(r.nombre_cliente), 1) || '.'
     else pg_catalog.split_part(pg_catalog.btrim(r.nombre_cliente), ' ', 1) || ' ' ||
       pg_catalog.upper(pg_catalog.left(pg_catalog.reverse(pg_catalog.split_part(pg_catalog.reverse(pg_catalog.btrim(r.nombre_cliente)), ' ', 1)), 1)) || '.'
