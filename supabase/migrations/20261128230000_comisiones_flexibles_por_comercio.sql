@@ -42,6 +42,7 @@ $function$;
 CREATE OR REPLACE FUNCTION private.aplicar_comision_comercio_pedido()
 RETURNS trigger
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = ''
 AS $function$
 DECLARE
