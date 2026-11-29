@@ -31,6 +31,22 @@ $$;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 
+CREATE FUNCTION private.usuario_es_admin_encontralo_ya()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $
+  SELECT EXISTS (
+    SELECT 1 FROM auth.users u
+    WHERE u.id = auth.uid()
+      AND u.email_confirmed_at IS NOT NULL
+      AND lower(u.email) = 'administracionencontraloya@gmail.com'
+  );
+$;
+REVOKE ALL ON FUNCTION private.usuario_es_admin_encontralo_ya() FROM PUBLIC, anon, authenticated;
+
 CREATE TABLE private.comercio_vinculaciones (
   comercio_id uuid PRIMARY KEY,
   codigo text NOT NULL UNIQUE
