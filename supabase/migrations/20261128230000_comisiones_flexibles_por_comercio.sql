@@ -37,42 +37,7 @@ AS $function$
   );
 $function$;
 
--- El disparador reemplaza el porcentaje global por el acordado con el comercio
--- justo antes de guardar la comisión de cada pedido.
-CREATE OR REPLACE FUNCTION private.aplicar_comision_comercio_pedido()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE
-  v_porcentaje numeric(5,2);
-BEGIN
-  SELECT coalesce(c.porcentaje_comision, cfg.porcentaje_comision)
-    INTO v_porcentaje
-    FROM public.pedidos p
-    JOIN public.comercios c ON c.id = p.comercio_id
-    CROSS JOIN public.configuracion_plataforma cfg
-   WHERE p.id = NEW.pedido_id
-     AND cfg.id = 1;
-
-  IF v_porcentaje IS NULL OR v_porcentaje < 0 OR v_porcentaje > 50 THEN
-    RAISE EXCEPTION 'No se pudo validar la comisión del comercio';
-  END IF;
-
-  NEW.porcentaje := v_porcentaje;
-  NEW.importe_comision := round(NEW.base_calculo * v_porcentaje / 100, 2);
-  RETURN NEW;
-END;
-$function$;
-
-DROP TRIGGER IF EXISTS trg_aplicar_comision_comercio_pedido ON public.comisiones;
-CREATE TRIGGER trg_aplicar_comision_comercio_pedido
-BEFORE INSERT ON public.comisiones
-FOR EACH ROW
-EXECUTE FUNCTION private.aplicar_comision_comercio_pedido();
-
-REVOKE ALL ON FUNCTION private.aplicar_comision_comercio_pedido() FROM PUBLIC, anon, authenticated;
+-- La comisión personalizada se determina directamente al crear cada pedido.
 
 -- Devuelve al checkout el porcentaje real aplicado por el disparador.
 -- Reemplaza el creador actual para devolver el porcentaje final realmente
@@ -159,10 +124,14 @@ begin
     v_subtotal := v_subtotal + round(v_cantidad * v_producto.precio,2);
   end loop;
 
-  select porcentaje_comision into v_comision_pct
-    from configuracion_plataforma where id=1;
-  if v_comision_pct is null or v_comision_pct < 0 or v_comision_pct > 100 then
-    raise exception 'No se pudo validar la comisión de la plataforma';
+  select coalesce(c.porcentaje_comision, cfg.porcentaje_comision)
+    into v_comision_pct
+    from public.comercios c
+    cross join public.configuracion_plataforma cfg
+    where c.id = p_comercio_id
+      and cfg.id = 1;
+  if v_comision_pct is null or v_comision_pct < 0 or v_comision_pct > 50 then
+    raise exception 'No se pudo validar la comisión del comercio';
   end if;
 
   insert into pedidos(
@@ -215,7 +184,7 @@ begin
     'estado', 'pendiente'
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.crear_pedido_marketplace_con_pago(p_comercio_id uuid, p_items jsonb, p_comprador_nombre text, p_comprador_email text, p_comprador_telefono text, p_direccion_entrega text, p_notas text, p_huella text, p_medio_pago text)
@@ -267,7 +236,7 @@ BEGIN
     'comision_estimativa', v_importe_comision
   );
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.listar_comercios_administracion()
@@ -307,7 +276,7 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.administrar_comision_comercio(
