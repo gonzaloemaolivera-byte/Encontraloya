@@ -150,7 +150,7 @@ begin
 
   select s.* into v_s
   from public.solicitudes_servicio s
-  where s.token_confirmacion_cliente = p_token_confirmacion
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
     and s.estado = 'completado'
     and s.completado_at is not null
     and s.cliente_confirmo = true
