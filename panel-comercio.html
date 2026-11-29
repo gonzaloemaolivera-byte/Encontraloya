@@ -300,6 +300,15 @@ footer strong{color:white}
   <div id="serviceRequestsList"></div>
 </section>
 
+<section class="card" id="reviewsCard">
+  <div class="form-foot" style="justify-content:space-between;margin-top:0">
+    <div><h2>Reseñas de clientes</h2><p class="sub">Opiniones vinculadas a compras y servicios completados. Respondé con respeto: tu respuesta será pública.</p></div>
+    <button class="ghost" id="reloadReviews" type="button">Actualizar reseñas</button>
+  </div>
+  <div id="reviewsStatus" role="status" style="color:var(--muted);font-size:.9rem;padding:8px 0">Cargando reseñas…</div>
+  <div id="reviewsList"></div>
+</section>
+
 <section class="card" id="publicationCard">
 <h2 id="formTitle">Publicar un producto o servicio</h2>
 <p class="sub">Publicá lo que vendés o el trabajo que realizás. Completá los datos principales y agregá una foto si tenés; no es obligatorio.</p>
@@ -605,6 +614,7 @@ function showComercioView() {
   loadComerciosSinReclamar("claimMoreComercio", "claimMoreMessage");
   loadMisPedidos();
   loadMisSolicitudesServicio();
+  loadMisResenas();
   if (window.__eyServiceInboxTimer) clearInterval(window.__eyServiceInboxTimer);
   window.__eyServiceInboxTimer = setInterval(() => {
     if (comercio && document.visibilityState === "visible") loadMisSolicitudesServicio();
@@ -1455,6 +1465,73 @@ $("ordersList").addEventListener("click", async event => {
   } catch (error) {
     window.alert(error.message || "No pudimos conectar con el servidor.");
     if (button.isConnected) button.disabled = false;
+  }
+});
+
+async function loadMisResenas() {
+  if (!comercio?.id) return;
+  const status = $("reviewsStatus");
+  const list = $("reviewsList");
+  status.textContent = "Cargando reseñas verificadas…";
+  list.innerHTML = "";
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/resenas?select=id,nombre_cliente,calificacion,comentario,respuesta_comercio,respondida_at,creada_at&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=creada_at.desc&limit=100`;
+    const response = await authenticatedGet(url);
+    const rows = await response.json().catch(() => []);
+    if (!response.ok || !Array.isArray(rows)) throw new Error("No pudimos cargar las reseñas.");
+    const pending = rows.filter(row => !row.respuesta_comercio).length;
+    const average = rows.length ? (rows.reduce((sum,row) => sum + Number(row.calificacion || 0), 0) / rows.length).toFixed(1) : "—";
+    status.textContent = rows.length
+      ? `${rows.length} reseña(s) · Promedio ${average}/5 · ${pending} pendiente(s) de respuesta.`
+      : "Todavía no recibiste reseñas verificadas. Cuando un cliente complete una compra o servicio y deje su opinión, aparecerá acá.";
+    list.innerHTML = rows.map(row => {
+      const stars = "★".repeat(Number(row.calificacion)) + "☆".repeat(5 - Number(row.calificacion));
+      const date = row.creada_at ? new Date(row.creada_at).toLocaleDateString("es-AR") : "";
+      return `<article class="card" style="margin:10px 0;padding:14px">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <strong>${escapeHTML(row.nombre_cliente)}</strong>
+          <span aria-label="${Number(row.calificacion)} de 5 estrellas" style="color:#b7791f;letter-spacing:2px">${stars}</span>
+        </div>
+        <small style="color:var(--muted)">${escapeHTML(date)} · Compra/servicio verificado</small>
+        <p style="white-space:pre-wrap;margin:10px 0">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
+        <form data-review-form data-review-id="${escapeHTML(row.id)}">
+          <label for="reviewReply-${escapeHTML(row.id)}"><strong>Tu respuesta pública</strong></label>
+          <textarea id="reviewReply-${escapeHTML(row.id)}" name="respuesta" maxlength="1000" required rows="3" placeholder="Agradecé la opinión o respondé con respeto…">${escapeHTML(row.respuesta_comercio || "")}</textarea>
+          <div class="form-foot" style="justify-content:space-between">
+            <small style="color:var(--muted)">${row.respuesta_comercio ? "Ya respondiste esta reseña; podés editar tu respuesta." : "Esta reseña está pendiente de respuesta."}</small>
+            <button class="primary" type="submit">${row.respuesta_comercio ? "Actualizar respuesta" : "Publicar respuesta"}</button>
+          </div>
+        </form>
+      </article>`;
+    }).join("");
+  } catch (error) {
+    status.textContent = error.message || "No pudimos cargar las reseñas.";
+  }
+}
+
+$("reloadReviews").addEventListener("click", loadMisResenas);
+$("reviewsList").addEventListener("submit", async event => {
+  const form = event.target.closest("[data-review-form]");
+  if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector('button[type="submit"]');
+  const answer = form.querySelector('textarea[name="respuesta"]').value.trim();
+  if (!answer || answer.length > 1000) {
+    window.alert("Escribí una respuesta de hasta 1000 caracteres.");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const response = await authenticatedRpc("responder_resena", {
+      p_resena_id: form.dataset.reviewId,
+      p_respuesta: answer
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.message || data.msg || "No pudimos guardar la respuesta.");
+    await loadMisResenas();
+  } catch (error) {
+    window.alert(error.message || "No pudimos guardar la respuesta.");
+    button.disabled = false;
   }
 });
 
