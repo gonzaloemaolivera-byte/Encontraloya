@@ -38,6 +38,25 @@ begin
     raise exception 'FALLO: faltan permisos públicos para mostrar reseñas';
   end if;
 
+
+  if not has_column_privilege('anon', 'public.resenas', 'comercio_id', 'SELECT')
+     or not has_column_privilege('authenticated', 'public.resenas', 'comercio_id', 'SELECT') then
+    raise exception 'FALLO: falta permiso de lectura de comercio_id para resumen y panel comercio';
+  end if;
+
+  -- Las consultas privadas de reseña deben validar token y no depender de SELECT sobre IDs internos.
+  if not has_function_privilege('anon', 'public.obtener_resena_compra(uuid,text)', 'EXECUTE')
+     or not has_function_privilege('anon', 'public.obtener_resena_servicio(uuid)', 'EXECUTE') then
+    raise exception 'FALLO: el comprador no puede consultar su reseña con token privado';
+  end if;
+  if has_function_privilege('anon', 'public.obtener_resena_compra(uuid,text)', 'EXECUTE') = false then
+    raise exception 'FALLO: falta RPC segura para consultar reseña de compra';
+  end if;
+  if has_column_privilege('anon', 'public.resenas', 'pedido_id', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'solicitud_servicio_id', 'SELECT') then
+    raise exception 'FALLO: las consultas públicas exponen IDs internos';
+  end if;
+
   -- La vista debe respetar los permisos/RLS del rol que consulta.
   select c.reloptions into v_options
   from pg_catalog.pg_class c
