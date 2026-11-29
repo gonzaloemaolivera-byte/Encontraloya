@@ -23,6 +23,10 @@ create table public.resenas (
 create index resenas_comercio_creada_idx
   on public.resenas (comercio_id, creada_at desc);
 
+create index resenas_comprador_id_idx
+  on public.resenas (comprador_id)
+  where comprador_id is not null;
+
 alter table public.resenas enable row level security;
 
 revoke all on table public.resenas from anon, authenticated;
