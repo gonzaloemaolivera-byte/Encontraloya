@@ -38,6 +38,18 @@ begin
     raise exception 'FALLO: faltan permisos públicos para mostrar reseñas';
   end if;
 
+  -- El nombre completo nunca debe quedar expuesto por la tabla pública.
+  if has_column_privilege('anon', 'public.resenas', 'nombre_cliente', 'SELECT') then
+    raise exception 'FALLO: anon puede leer el nombre completo del cliente';
+  end if;
+  if not has_column_privilege('authenticated', 'public.resenas', 'nombre_cliente', 'SELECT') then
+    raise exception 'FALLO: el comercio autenticado no puede ver el nombre en su panel privado';
+  end if;
+  if to_regclass('public.resenas_publicas') is null
+     or not has_column_privilege('anon', 'public.resenas_publicas', 'nombre_publico', 'SELECT') then
+    raise exception 'FALLO: falta la vista pública con nombre abreviado';
+  end if;
+
 
   if not has_column_privilege('anon', 'public.resenas', 'comercio_id', 'SELECT')
      or not has_column_privilege('authenticated', 'public.resenas', 'comercio_id', 'SELECT') then
