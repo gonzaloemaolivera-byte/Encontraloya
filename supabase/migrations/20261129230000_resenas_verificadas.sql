@@ -39,6 +39,7 @@ as
 select
   comercio_id,
   count(*)::bigint as cantidad_resenas,
+  count(*) filter (where respuesta_comercio is null)::bigint as pendientes_respuesta,
   round(avg(calificacion)::numeric, 2) as promedio_estrellas
 from public.resenas
 group by comercio_id;
