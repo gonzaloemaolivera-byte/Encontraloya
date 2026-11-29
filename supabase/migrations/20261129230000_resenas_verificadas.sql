@@ -236,7 +236,731 @@ declare
   v_resena jsonb;
 begin
   if p_pedido_id is null or p_checkout_token is null
-     or p_checkout_token !~ '^[0-9a-fA-F]{64}$' then
+     or p_checkout_token !~ '^[0-9a-fA-F]{64} := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and (
+        t.expira_at > pg_catalog.now()
+        or exists (
+          select 1 from public.resenas r
+          where r.pedido_id = p.id
+        )
+      )
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and (
+      s.completado_at > pg_catalog.now() - interval '90 days'
+      or exists (
+        select 1 from public.resenas r
+        where r.solicitud_servicio_id = s.id
+      )
+    )
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and t.expira_at > pg_catalog.now()
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and (
+        t.expira_at > pg_catalog.now()
+        or exists (
+          select 1 from public.resenas r
+          where r.pedido_id = p.id
+        )
+      )
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and t.expira_at > pg_catalog.now()
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and (
+        t.expira_at > pg_catalog.now()
+        or exists (
+          select 1 from public.resenas r
+          where r.pedido_id = p.id
+        )
+      )
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and t.expira_at > pg_catalog.now()
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and (
+        t.expira_at > pg_catalog.now()
+        or exists (
+          select 1 from public.resenas r
+          where r.pedido_id = p.id
+        )
+      )
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
+  if not exists (
+    select 1
+    from public.pedidos p
+    join public.checkout_tokens_privado t on t.pedido_id = p.id
+    where p.id = p_pedido_id
+      and p.estado = 'completado'
+      and t.token_hash = v_token_hash
+      and t.expira_at > pg_catalog.now()
+  ) then
+    raise exception 'No se pudo validar el código del pedido completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.pedido_id = p_pedido_id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+create or replace function public.obtener_resena_servicio(
+  p_token_confirmacion uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_s public.solicitudes_servicio%rowtype;
+  v_resena jsonb;
+begin
+  if p_token_confirmacion is null then
+    raise exception 'Código de confirmación inválido';
+  end if;
+
+  select s.* into v_s
+  from public.solicitudes_servicio s
+  where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
+    and s.estado = 'completado'
+    and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
+    and s.cliente_confirmo = true
+    and s.prestador_confirmo = true
+  for share;
+
+  if not found then
+    raise exception 'No se pudo validar el código del servicio completado';
+  end if;
+
+  select pg_catalog.jsonb_build_object(
+    'calificacion', r.calificacion,
+    'comentario', r.comentario,
+    'respuesta_comercio', r.respuesta_comercio
+  ) into v_resena
+  from public.resenas r
+  where r.solicitud_servicio_id = v_s.id;
+
+  return pg_catalog.jsonb_build_object('ok', true, 'resena', v_resena);
+end;
+$function$;
+
+revoke all on function public.obtener_resena_compra(uuid,text) from public;
+revoke all on function public.obtener_resena_servicio(uuid) from public;
+grant execute on function public.obtener_resena_compra(uuid,text) to anon, authenticated;
+grant execute on function public.obtener_resena_servicio(uuid) to anon, authenticated;
+
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
+revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
+revoke all on function public.responder_resena(uuid, text) from public, anon;
+grant execute on function public.crear_resena_compra(uuid, text, smallint, text) to anon, authenticated;
+grant execute on function public.crear_resena_servicio(uuid, smallint, text) to anon, authenticated;
+grant execute on function public.responder_resena(uuid, text) to authenticated;
+ then
+    raise exception 'Código de seguimiento inválido';
+  end if;
 
   v_token_hash := pg_catalog.encode(
     pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
