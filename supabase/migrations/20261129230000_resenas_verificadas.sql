@@ -33,8 +33,33 @@ create policy "Reseñas publicadas visibles"
   to anon, authenticated
   using (true);
 
+-- Extiende el acceso de seguimiento sólo después de completar el pedido,
+-- para que el comprador pueda volver a dejar una reseña durante 90 días.
+create or replace function public.extender_token_seguimiento_para_resena()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  if new.estado = 'completado' and old.estado is distinct from new.estado then
+    update public.checkout_tokens_privado
+    set expira_at = pg_catalog.greatest(expira_at, pg_catalog.now() + interval '90 days')
+    where pedido_id = new.id;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists trg_extender_token_seguimiento_para_resena on public.pedidos;
+create trigger trg_extender_token_seguimiento_para_resena
+after update of estado on public.pedidos
+for each row execute function public.extender_token_seguimiento_para_resena();
+
+revoke all on function public.extender_token_seguimiento_para_resena() from public, anon, authenticated;
+
 create or replace function public.crear_resena_compra(
   p_pedido_id uuid,
+  p_checkout_token text,
   p_calificacion smallint,
   p_comentario text default ''
 )
@@ -46,27 +71,38 @@ as $function$
 declare
   v_p public.pedidos%rowtype;
   v_id uuid;
+  v_token_hash text;
   v_comment text := pg_catalog.btrim(coalesce(p_comentario, ''));
 begin
-  if auth.uid() is null then raise exception 'Iniciá sesión para dejar una reseña'; end if;
+  if p_pedido_id is null or p_checkout_token is null
+     or p_checkout_token !~ '^[0-9a-fA-F]{64}$' then
+    raise exception 'Código de seguimiento inválido';
+  end if;
   if p_calificacion is null or p_calificacion < 1 or p_calificacion > 5 then
     raise exception 'La calificación debe ser de 1 a 5 estrellas';
   end if;
   if pg_catalog.char_length(v_comment) > 1000 then raise exception 'El comentario supera los 1000 caracteres'; end if;
 
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_checkout_token), 'UTF8')),
+    'hex'
+  );
+
   select p.* into v_p
   from public.pedidos p
+  join public.checkout_tokens_privado t on t.pedido_id = p.id
   where p.id = p_pedido_id
-    and p.comprador_id = auth.uid()
     and p.estado = 'completado'
-  for share;
+    and t.token_hash = v_token_hash
+    and t.expira_at > pg_catalog.now()
+  for share of p;
 
-  if not found then raise exception 'Solo podés reseñar una compra completada de tu cuenta'; end if;
+  if not found then raise exception 'Solo podés reseñar un pedido completado con su código de seguimiento válido'; end if;
 
   insert into public.resenas (
     comercio_id, pedido_id, comprador_id, nombre_cliente, calificacion, comentario
   ) values (
-    v_p.comercio_id, v_p.id, auth.uid(),
+    v_p.comercio_id, v_p.id, v_p.comprador_id,
     coalesce(nullif(pg_catalog.btrim(v_p.comprador_nombre), ''), 'Cliente'),
     p_calificacion, v_comment
   )
@@ -158,7 +194,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.crear_resena_compra(uuid, smallint, text) from public, anon;
+revoke all on function public.crear_resena_compra(uuid, text, smallint, text) from public, anon;
 revoke all on function public.crear_resena_servicio(uuid, smallint, text) from public;
 revoke all on function public.responder_resena(uuid, text) from public, anon;
 grant execute on function public.crear_resena_compra(uuid, smallint, text) to authenticated;
