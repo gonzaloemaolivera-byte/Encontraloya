@@ -1679,7 +1679,9 @@ function mostrarEstadoPedido(seguimiento, data) {
   }
 
   if (resultado === "pendiente") {
-    orderStatusMessage.textContent = "Tu pago está pendiente en Mercado Pago. En cuanto se acredite, el pedido se actualiza solo. Podés consultar de nuevo cuantas veces quieras: no se genera ningún cargo extra.";
+    orderStatusMessage.textContent = data?.pago?.medio_pago === "efectivo"
+      ? "El pedido está registrado. El comercio debe confirmar el cobro cuando recibas el producto o lo retires. Podés consultar de nuevo el estado."
+      : "Tu pago está pendiente en Mercado Pago. En cuanto se acredite, el pedido se actualiza solo. Podés consultar de nuevo cuantas veces quieras: no se genera ningún cargo extra.";
     orderStatusMessage.className = "sub";
     programarAutoEstado(seguimiento);
     return;
