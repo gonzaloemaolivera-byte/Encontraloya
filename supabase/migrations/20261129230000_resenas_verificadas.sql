@@ -30,7 +30,8 @@ create index resenas_comprador_id_idx
 alter table public.resenas enable row level security;
 
 revoke all on table public.resenas from anon, authenticated;
-grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon, authenticated;
+grant select (id, comercio_id, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon;
+grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to authenticated;
 
 create policy "Reseñas publicadas visibles"
   on public.resenas for select
@@ -49,6 +50,29 @@ from public.resenas
 group by comercio_id;
 
 grant select on public.resumen_resenas_comercios to anon, authenticated;
+
+-- La ficha pública recibe sólo un nombre abreviado; el nombre completo queda
+-- disponible únicamente para el comercio autenticado en su panel privado.
+create or replace view public.resenas_publicas
+with (security_invoker = false)
+as
+select
+  id,
+  comercio_id,
+  case
+    when nullif(btrim(nombre_cliente), '') is null then 'Cliente'
+    when position(' ' in btrim(nombre_cliente)) = 0
+      then left(btrim(nombre_cliente), 1) || '.'
+    else split_part(btrim(nombre_cliente), ' ', 1) || ' ' ||
+      upper(left(split_part(btrim(nombre_cliente), ' ', 2), 1)) || '.'
+  end as nombre_publico,
+  calificacion,
+  comentario,
+  respuesta_comercio,
+  creada_at
+from public.resenas;
+
+grant select on public.resenas_publicas to anon, authenticated;
 
 -- Extiende el acceso de seguimiento sólo después de completar el pedido,
 -- para que el comprador pueda volver a dejar una reseña durante 90 días.
