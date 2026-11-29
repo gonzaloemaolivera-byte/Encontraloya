@@ -473,7 +473,7 @@ footer strong{color:white}
 <section class="business-profile-backdrop hidden" id="businessProfileModal" role="dialog" aria-modal="true" aria-labelledby="businessProfileTitle">
  <article class="business-profile">
   <div class="business-profile-head"><div class="business-profile-top"><div style="display:flex;align-items:center;gap:14px"><img id="businessProfileLogo" class="hidden" alt="Logo del comercio" style="width:76px;height:76px;object-fit:contain;border-radius:16px;background:#fff;padding:5px"><div><span class="business-profile-kicker">Conocé quién está detrás</span><h2 id="businessProfileTitle">Comercio</h2><p class="sub" id="businessProfileSubtitle"></p></div></div><button class="business-profile-close" id="closeBusinessProfile" type="button" aria-label="Cerrar ficha">Cerrar ✕</button></div></div>
-  <div class="business-profile-body"><h3 style="margin:0 0 8px;color:var(--navy)">Sobre este comercio</h3><p id="businessProfilePresentation" style="margin:0 0 18px;color:#486581;white-space:pre-wrap"></p><div class="business-profile-facts" id="businessProfileFacts"></div><h3 style="margin:0;color:var(--navy)">Publicaciones de este comercio</h3><div class="business-profile-list" id="businessProfilePublications"></div><div class="business-profile-actions" id="businessProfileActions"></div><p class="sub" style="margin:16px 0 0">La disponibilidad, los precios y las condiciones deben confirmarse directamente con el comercio.</p></div>
+  <div class="business-profile-body"><h3 style="margin:0 0 8px;color:var(--navy)">Sobre este comercio</h3><p id="businessProfilePresentation" style="margin:0 0 18px;color:#486581;white-space:pre-wrap"></p><div class="business-profile-facts" id="businessProfileFacts"></div><section id="businessProfileReviews" style="margin:18px 0"><h3 style="margin:0 0 8px;color:var(--navy)">Opiniones de clientes</h3><div id="businessProfileReviewsContent" class="sub">Cargando reseñas verificadas…</div></section><h3 style="margin:0;color:var(--navy)">Publicaciones de este comercio</h3><div class="business-profile-list" id="businessProfilePublications"></div><div class="business-profile-actions" id="businessProfileActions"></div><p class="sub" style="margin:16px 0 0">La disponibilidad, los precios y las condiciones deben confirmarse directamente con el comercio.</p></div>
  </article>
 </section>
 
@@ -965,10 +965,42 @@ function resetBusinessSeo() {
   if (canonical) canonical.href = baseUrl;
 }
 
+async function loadPublicReviews(businessId) {
+  const content = document.getElementById("businessProfileReviewsContent");
+  if (!content) return;
+  content.textContent = "Cargando reseñas verificadas…";
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/resenas?select=nombre_cliente,calificacion,comentario,respuesta_comercio,creada_at&comercio_id=eq.${encodeURIComponent(businessId)}&order=creada_at.desc&limit=20`;
+    const response = await fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } });
+    if (!response.ok) throw new Error("No pudimos cargar las opiniones.");
+    const rows = await response.json();
+    if (!rows.length) {
+      content.textContent = "Todavía no hay reseñas verificadas para este comercio.";
+      return;
+    }
+    const average = (rows.reduce((sum,row) => sum + Number(row.calificacion || 0), 0) / rows.length).toFixed(1);
+    const summary = `<p><strong>${average}/5 estrellas</strong> · ${rows.length} reseña(s) recientes verificadas</p>`;
+    const items = rows.map(row => {
+      const stars = "★".repeat(Number(row.calificacion)) + "☆".repeat(5 - Number(row.calificacion));
+      const date = row.creada_at ? new Date(row.creada_at).toLocaleDateString("es-AR") : "";
+      return `<article style="border-top:1px solid var(--line,#d9e2ec);padding:12px 0">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>${escapeHTML(row.nombre_cliente)}</strong><span style="color:#b7791f;letter-spacing:1px">${stars}</span></div>
+        <small style="color:var(--muted)">${escapeHTML(date)} · Reseña verificada</small>
+        <p style="white-space:pre-wrap;margin:8px 0">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>Respuesta del comercio</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}
+      </article>`;
+    }).join("");
+    content.innerHTML = summary + items;
+  } catch (error) {
+    content.textContent = error.message || "No pudimos cargar las opiniones.";
+  }
+}
+
 function openBusinessProfile(businessId) {
   const business = allBusinesses.find(item => String(item.id) === String(businessId));
   if (!business) return;
   updateBusinessSeo(business);
+  loadPublicReviews(business.id);
   const modal = document.getElementById('businessProfileModal');
   const location = [business.localidad, business.provincia].filter(Boolean).join(', ');
   const phone = String(business.telefono || '').trim();
