@@ -37,14 +37,14 @@ LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $function$
   SELECT EXISTS (
     SELECT 1 FROM auth.users u
     WHERE u.id = auth.uid()
       AND u.email_confirmed_at IS NOT NULL
       AND lower(u.email) = 'administracionencontraloya@gmail.com'
   );
-$;
+$function$;
 REVOKE ALL ON FUNCTION private.usuario_es_admin_encontralo_ya() FROM PUBLIC, anon, authenticated;
 
 CREATE TABLE private.comercio_vinculaciones (
