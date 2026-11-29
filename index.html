@@ -1489,12 +1489,14 @@ async function loadServiceReview(job, state) {
  box.dataset.solicitudId=job.id;
  content.textContent="Verificando si ya calificaste este servicio…";
  try{
-  const url=`${SUPABASE_URL}/rest/v1/resenas?select=calificacion,comentario,respuesta_comercio&solicitud_servicio_id=eq.${encodeURIComponent(job.id)}&limit=1`;
-  const response=await fetch(url,{headers:{apikey:SUPABASE_ANON_KEY}});
-  if(!response.ok)throw new Error("No pudimos consultar la reseña.");
-  const rows=await response.json();
-  if(rows.length){
-   const row=rows[0];
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_resena_servicio`,{
+   method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
+   body:JSON.stringify({p_token_confirmacion:job.token})
+  });
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.message||"No pudimos validar el código para consultar la reseña.");
+  if(result.resena){
+   const row=result.resena;
    content.innerHTML=`<p class="sub ok">¡Gracias! Ya calificaste este servicio con ${Number(row.calificacion)} de 5 estrellas.</p>
     <p style="white-space:pre-wrap">${escapeHTML(row.comentario||"Sin comentario escrito.")}</p>
     ${row.respuesta_comercio?`<div class="publication-tip"><strong>Respuesta del profesional</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>`:""}`;
@@ -1807,12 +1809,18 @@ async function cargarResenaPedido(seguimiento, data) {
   box.classList.remove("hidden");
   content.textContent = "Verificando si ya dejaste una reseña…";
   try {
-    const url = `${SUPABASE_URL}/rest/v1/resenas?select=calificacion,comentario,respuesta_comercio&pedido_id=eq.${encodeURIComponent(seguimiento.pedido_id)}&limit=1`;
-    const response = await fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } });
-    if (!response.ok) throw new Error("No pudimos consultar las reseñas.");
-    const rows = await response.json();
-    if (rows.length) {
-      const row = rows[0];
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_resena_compra`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_pedido_id: seguimiento.pedido_id,
+        p_checkout_token: seguimiento.checkout_token
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.message || "No pudimos validar el seguimiento para consultar la reseña.");
+    if (result.resena) {
+      const row = result.resena;
       content.innerHTML = `<p class="sub ok">¡Gracias! Ya recibimos tu reseña de ${Number(row.calificacion)} de 5 estrellas.</p>
         <p style="white-space:pre-wrap">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
         ${row.respuesta_comercio ? `<div class="publication-tip"><strong>Respuesta del comercio</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}`;
