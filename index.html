@@ -971,15 +971,21 @@ async function loadPublicReviews(businessId) {
   content.textContent = "Cargando reseñas verificadas…";
   try {
     const url = `${SUPABASE_URL}/rest/v1/resenas?select=nombre_cliente,calificacion,comentario,respuesta_comercio,creada_at&comercio_id=eq.${encodeURIComponent(businessId)}&order=creada_at.desc&limit=20`;
-    const response = await fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } });
-    if (!response.ok) throw new Error("No pudimos cargar las opiniones.");
+    const summaryUrl = `${SUPABASE_URL}/rest/v1/resumen_resenas_comercios?select=cantidad_resenas,promedio_estrellas&comercio_id=eq.${encodeURIComponent(businessId)}`;
+    const [response, summaryResponse] = await Promise.all([
+      fetch(url, { headers: { apikey: SUPABASE_ANON_KEY } }),
+      fetch(summaryUrl, { headers: { apikey: SUPABASE_ANON_KEY } })
+    ]);
+    if (!response.ok || !summaryResponse.ok) throw new Error("No pudimos cargar las opiniones.");
     const rows = await response.json();
+    const summaries = await summaryResponse.json();
     if (!rows.length) {
       content.textContent = "Todavía no hay reseñas verificadas para este comercio.";
       return;
     }
-    const average = (rows.reduce((sum,row) => sum + Number(row.calificacion || 0), 0) / rows.length).toFixed(1);
-    const summary = `<p><strong>${average}/5 estrellas</strong> · ${rows.length} reseña(s) recientes verificadas</p>`;
+    const average = Number(summaries?.[0]?.promedio_estrellas || 0).toFixed(1);
+    const total = Number(summaries?.[0]?.cantidad_resenas || rows.length);
+    const summary = `<p><strong>${average}/5 estrellas</strong> · ${total} reseña(s) verificadas</p>`;
     const items = rows.map(row => {
       const stars = "★".repeat(Number(row.calificacion)) + "☆".repeat(5 - Number(row.calificacion));
       const date = row.creada_at ? new Date(row.creada_at).toLocaleDateString("es-AR") : "";
