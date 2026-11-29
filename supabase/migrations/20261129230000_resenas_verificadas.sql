@@ -157,6 +157,8 @@ begin
   where (s.token_confirmacion_cliente = p_token_confirmacion or s.token_cliente_chat = p_token_confirmacion)
     and s.estado = 'completado'
     and s.completado_at is not null
+    and s.completado_at <= pg_catalog.now()
+    and s.completado_at > pg_catalog.now() - interval '90 days'
     and s.cliente_confirmo = true
     and s.prestador_confirmo = true
   for share;
