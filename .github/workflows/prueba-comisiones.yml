@@ -1,0 +1,47 @@
+name: Prueba aislada de comisiones
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/20261128230000_comisiones_flexibles_por_comercio.sql"
+      - "supabase/tests/comisiones/**"
+      - ".github/workflows/prueba-comisiones.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-17:
+    name: PostgreSQL 17 descartable
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: comisiones_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d comisiones_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: comisiones_test
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Crear esquema ficticio
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/comisiones/fixture.sql
+      - name: Aplicar migración de comisiones
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128230000_comisiones_flexibles_por_comercio.sql
+      - name: Ejecutar pruebas funcionales
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/comisiones/verificar.sql
