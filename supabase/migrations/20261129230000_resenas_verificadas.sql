@@ -26,7 +26,7 @@ create index resenas_comercio_creada_idx
 alter table public.resenas enable row level security;
 
 revoke all on table public.resenas from anon, authenticated;
-grant select on table public.resenas to anon, authenticated;
+grant select (id, comercio_id, nombre_cliente, calificacion, comentario, respuesta_comercio, respondida_at, creada_at) on table public.resenas to anon, authenticated;
 
 create policy "Reseñas publicadas visibles"
   on public.resenas for select
