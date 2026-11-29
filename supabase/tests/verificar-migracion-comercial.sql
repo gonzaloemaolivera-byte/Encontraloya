@@ -63,7 +63,7 @@ $$;
 
 
 -- La nueva puerta de emisión solo admite una sesión administrativa confirmada.
-DO $
+DO $$
 BEGIN
   IF NOT has_function_privilege('authenticated', 'public.emitir_codigo_reclamo_administracion(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.emitir_codigo_reclamo_administracion(uuid)', 'EXECUTE')
@@ -71,12 +71,12 @@ BEGIN
     RAISE EXCEPTION 'Los permisos de emisión administrativa no son correctos';
   END IF;
 END;
-$;
+$$;
 
 -- Una cuenta común no puede emitir aunque tenga sesión autenticada.
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 SET ROLE authenticated;
-DO $
+DO $$
 DECLARE
   v_comercio uuid;
 BEGIN
@@ -88,7 +88,7 @@ BEGIN
     NULL;
   END;
 END;
-$;
+$$;
 RESET ROLE;
 
 -- La cuenta administradora confirmada puede emitir; la prueba conserva la
@@ -97,7 +97,7 @@ CREATE TEMP TABLE admin_issue_test (comercio_id uuid, token text);
 GRANT INSERT ON admin_issue_test TO authenticated;
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
 SET ROLE authenticated;
-DO $
+DO $$
 DECLARE
   v_comercio uuid;
   v_resultado jsonb;
@@ -324,10 +324,10 @@ $$;
   END IF;
   INSERT INTO pg_temp.admin_issue_test VALUES (v_comercio, v_token);
 END;
-$;
+$$;
 RESET ROLE;
 
-DO $
+DO $$
 DECLARE
   v_comercio uuid;
   v_token text;
@@ -342,7 +342,7 @@ BEGIN
   END IF;
   DELETE FROM private.comercio_codigos_reclamo WHERE comercio_id = v_comercio;
 END;
-$;
+$$;
 DROP TABLE pg_temp.admin_issue_test;
 
 -- La emisión administrativa genera 32 bytes aleatorios, devuelve el token
