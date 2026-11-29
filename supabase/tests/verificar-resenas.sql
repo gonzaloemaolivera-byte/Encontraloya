@@ -61,15 +61,21 @@ begin
   end if;
 
   -- Las funciones SECURITY DEFINER deben fijar search_path vacío.
-  foreach v_config in array array[
-    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.crear_resena_compra(uuid,text,smallint,text)'::regprocedure),
-    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.crear_resena_servicio(uuid,smallint,text)'::regprocedure),
-    (select p.proconfig from pg_catalog.pg_proc p where p.oid = 'public.responder_resena(uuid,text)'::regprocedure)
-  ] loop
-    if v_config is null or not ('search_path=' = any(v_config)) then
-      raise exception 'FALLO: una función SECURITY DEFINER no fija search_path vacío';
-    end if;
-  end loop;
+  if not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = 'public.crear_resena_compra(uuid,text,smallint,text)'::regprocedure
+      and coalesce(p.proconfig, array[]::text[]) && array['search_path=', 'search_path=""']
+  ) or not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = 'public.crear_resena_servicio(uuid,smallint,text)'::regprocedure
+      and coalesce(p.proconfig, array[]::text[]) && array['search_path=', 'search_path=""']
+  ) or not exists (
+    select 1 from pg_catalog.pg_proc p
+    where p.oid = 'public.responder_resena(uuid,text)'::regprocedure
+      and coalesce(p.proconfig, array[]::text[]) && array['search_path=', 'search_path=""']
+  ) then
+    raise exception 'FALLO: una función SECURITY DEFINER no fija search_path vacío';
+  end if;
 
   -- El trigger sólo debe existir y estar habilitado; la prueba funcional
   -- de extensión de token se realiza con pedidos de fixture en staging.
