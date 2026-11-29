@@ -42,6 +42,17 @@ begin
   if has_column_privilege('anon', 'public.resenas', 'nombre_cliente', 'SELECT') then
     raise exception 'FALLO: anon puede leer el nombre completo del cliente';
   end if;
+  if has_column_privilege('anon', 'public.resenas', 'id', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'comentario', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'respondida_at', 'SELECT')
+     or has_column_privilege('anon', 'public.resenas', 'creada_at', 'SELECT') then
+    raise exception 'FALLO: anon puede consultar columnas internas de la tabla de reseñas';
+  end if;
+  if not has_column_privilege('anon', 'public.resenas', 'comercio_id', 'SELECT')
+     or not has_column_privilege('anon', 'public.resenas', 'calificacion', 'SELECT')
+     or not has_column_privilege('anon', 'public.resenas', 'respuesta_comercio', 'SELECT') then
+    raise exception 'FALLO: faltan permisos mínimos para calcular el resumen público';
+  end if;
   if not has_column_privilege('authenticated', 'public.resenas', 'nombre_cliente', 'SELECT') then
     raise exception 'FALLO: el comercio autenticado no puede ver el nombre en su panel privado';
   end if;
