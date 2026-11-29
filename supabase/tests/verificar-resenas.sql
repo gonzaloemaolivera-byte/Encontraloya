@@ -7,6 +7,7 @@ do $tests$
 declare
   v_options text[];
   v_config text[];
+  v_service_review_definition text;
 begin
   -- Tabla, RLS y restricción de una reseña por operación.
   if to_regclass('public.resenas') is null then
@@ -44,6 +45,16 @@ begin
 
   if v_options is null or not ('security_invoker=true' = any(v_options)) then
     raise exception 'FALLO: la vista resumen no está configurada como security_invoker';
+  end if;
+
+  -- La reseña de servicio debe caducar 90 días después de completarse.
+  select pg_catalog.pg_get_functiondef(
+    'public.crear_resena_servicio(uuid,smallint,text)'::regprocedure
+  ) into v_service_review_definition;
+
+  if position("s.completado_at > pg_catalog.now() - interval '90 days'" in v_service_review_definition) = 0
+     or position("s.completado_at <= pg_catalog.now()" in v_service_review_definition) = 0 then
+    raise exception 'FALLO: la reseña de servicio no limita su validez a 90 días desde la finalización';
   end if;
 
   -- Permisos deliberados: comprador por token, respuesta sólo autenticados.
