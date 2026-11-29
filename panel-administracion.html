@@ -221,6 +221,7 @@ async function loadDashboard(){
  $("ordersRows").innerHTML=(d.pedidos_recientes||[]).map(x=>"<tr><td>#"+safe(x.numero)+"<br><span class='muted'>"+date(x.fecha)+"</span></td><td>"+safe(x.comercio||"—")+"</td><td><span class='pill'>"+safe(x.estado)+"</span></td><td>"+ars(x.total)+"</td></tr>").join("")||"<tr><td colspan='4' class='empty'>Todavía no hay pedidos.</td></tr>";
  $("updatedAt").textContent="Actualizado: "+new Date().toLocaleString("es-AR");
  await loadCommerceManagement();
+ await loadAdminReviews();
  $("dashboardMessage").textContent="";
 }
 $("passwordLoginForm").addEventListener("submit",async e=>{
