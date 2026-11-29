@@ -998,7 +998,7 @@ async function loadPublicReviews(businessId) {
         <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>${escapeHTML(row.nombre_publico)}</strong><span style="color:#b7791f;letter-spacing:1px">${stars}</span></div>
         <small style="color:var(--muted)">${escapeHTML(date)} · Reseña verificada</small>
         <p style="white-space:pre-wrap;margin:8px 0">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
-        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>Respuesta del comercio</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>¡El comercio respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}
       </article>`;
     }).join("");
     content.innerHTML = summary + items;
@@ -1499,7 +1499,7 @@ async function loadServiceReview(job, state) {
    const row=result.resena;
    content.innerHTML=`<p class="sub ok">¡Gracias! Ya calificaste este servicio con ${Number(row.calificacion)} de 5 estrellas.</p>
     <p style="white-space:pre-wrap">${escapeHTML(row.comentario||"Sin comentario escrito.")}</p>
-    ${row.respuesta_comercio?`<div class="publication-tip"><strong>Respuesta del profesional</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>`:""}`;
+    ${row.respuesta_comercio?`<div class="publication-tip"><strong>¡El profesional respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>`:""}`;
   }else{
    content.innerHTML=`<form id="serviceReviewForm">
     <div class="field"><label for="serviceReviewRating">Calificación *</label><select id="serviceReviewRating" required>
@@ -1823,7 +1823,7 @@ async function cargarResenaPedido(seguimiento, data) {
       const row = result.resena;
       content.innerHTML = `<p class="sub ok">¡Gracias! Ya recibimos tu reseña de ${Number(row.calificacion)} de 5 estrellas.</p>
         <p style="white-space:pre-wrap">${escapeHTML(row.comentario || "Sin comentario escrito.")}</p>
-        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>Respuesta del comercio</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}`;
+        ${row.respuesta_comercio ? `<div class="publication-tip"><strong>¡El comercio respondió tu reseña!</strong><span>${escapeHTML(row.respuesta_comercio)}</span></div>` : ""}`;
       return;
     }
     content.innerHTML = `<form id="orderReviewForm">
