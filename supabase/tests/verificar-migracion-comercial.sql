@@ -266,6 +266,26 @@ BEGIN
     RAISE EXCEPTION 'El código pudo reutilizarse';
   END IF;
 
+  -- Un código de un comercio nunca puede utilizarse para reclamar otro.
+  SELECT id INTO v_comercio FROM public.comercios WHERE nombre = 'Comercio 2';
+  v_resultado := public.reclamar_comercio(v_comercio, pg_catalog.repeat('a', 64));
+  IF v_resultado->>'ok' <> 'false' THEN
+    RAISE EXCEPTION 'Un código de otro comercio permitió reclamar este comercio';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.comercios
+    WHERE nombre = 'Comercio 2' AND propietario_id IS NOT NULL
+  ) OR NOT EXISTS (
+    SELECT 1 FROM private.comercio_codigos_reclamo k
+    JOIN public.comercios c ON c.id = k.comercio_id
+    WHERE c.nombre = 'Comercio 2'
+      AND k.codigo_hash = pg_catalog.sha256(
+        pg_catalog.convert_to(pg_catalog.repeat('b', 64), 'UTF8')
+      )
+  ) THEN
+    RAISE EXCEPTION 'El intento cruzado alteró el segundo comercio o consumió su código';
+  END IF;
+
   IF (SELECT count(*) FROM public.datos_del_comercio()) <> 1 THEN
     RAISE EXCEPTION 'La cuenta no ve su comercio vinculado';
   END IF;
