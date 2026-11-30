@@ -197,6 +197,28 @@ BEGIN
 END;
 $function$;
 
+-- Listado exclusivo para administración: el panel usa esta RPC solo en preview.
+-- No expone comercios ni propietarios a cuentas comerciales comunes.
+CREATE OR REPLACE FUNCTION public.listar_comercios_reclamo_pruebas()
+RETURNS TABLE (
+  id uuid,
+  nombre text,
+  localidad text,
+  provincia text,
+  propietario_id uuid
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT c.id, c.nombre::text, c.localidad::text, c.provincia::text, c.propietario_id
+  FROM public.comercios AS c
+  WHERE private.usuario_es_admin_encontralo_ya()
+    AND c.propietario_id IS NULL
+  ORDER BY c.nombre;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.datos_del_comercio()
 RETURNS TABLE (
   id uuid,
@@ -220,6 +242,11 @@ AS $function$
   WHERE c.propietario_id = auth.uid()
   ORDER BY c.nombre;
 $function$;
+
+REVOKE ALL ON FUNCTION public.listar_comercios_reclamo_pruebas()
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.listar_comercios_reclamo_pruebas()
+  TO authenticated;
 
 REVOKE ALL ON FUNCTION public.comercios_sin_reclamar()
   FROM PUBLIC, anon, authenticated, service_role;
