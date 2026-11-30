@@ -279,6 +279,9 @@ BEGIN
     RAISE EXCEPTION 'El intento cruzado asignó el segundo comercio';
   END IF;
 
+  -- Restaurar el comercio reclamado por esta cuenta antes de probar su catálogo.
+  SELECT id INTO v_comercio FROM public.comercios WHERE nombre = 'Comercio 1';
+
   IF (SELECT count(*) FROM public.datos_del_comercio()) <> 1 THEN
     RAISE EXCEPTION 'La cuenta no ve su comercio vinculado';
   END IF;
