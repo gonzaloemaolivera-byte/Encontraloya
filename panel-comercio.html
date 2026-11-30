@@ -187,6 +187,7 @@ footer strong{color:white}
 <h2>Registrá tu comercio</h2>
 <p class="sub">Si sos responsable de un comercio o prestás un servicio, completá estos datos. Tu cuenta quedará vinculada y vas a poder publicar lo que ofrecés.</p>
 <div class="form-foot" style="margin:0 0 16px"><button class="ghost" id="claimLogoutBtn" type="button">Cambiar de cuenta</button><span class="form-message">¿Entraste con otro correo? Cerrá esta sesión para ingresar con el tuyo.</span></div>
+<div id="newCommerceFormHost">
 <form id="newCommerceForm">
 <div class="form-grid">
 <div class="field full"><label for="newCommerceName">Nombre de tu negocio o de tu profesión *</label><input id="newCommerceName" required maxlength="120" autocomplete="organization"><small class="hint">Si trabajás por tu cuenta, podés poner tu nombre y oficio. Ejemplo: Juan – Pintor.</small></div>
@@ -205,6 +206,7 @@ footer strong{color:white}
 </div>
 </form>
 <p class="info">El comercio se vincula a tu cuenta iniciada y confirmada. Registrá solamente negocios que seas dueño o estés autorizado a administrar.</p>
+</div>
 <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:18px">
 <h2 style="font-size:1.05rem">¿El comercio ya está registrado?</h2>
 <p class="sub">Si el negocio ya existe en Encontralo Ya, podés reclamarlo con el código privado que te entregamos después de verificar la autorización.</p>
@@ -235,6 +237,7 @@ footer strong{color:white}
 </section>
 <nav class="dashboard-nav" aria-label="Accesos rápidos del panel">
 <a href="#comercioCard">Mi comercio</a>
+<a href="#addCommerceCard">Agregar comercio</a>
 <a href="#ordersCard">Pedidos</a>
 <a href="#serviceRequestsCard">Solicitudes</a>
 <a href="#publicationCard">Publicar</a>
@@ -281,6 +284,11 @@ footer strong{color:white}
 </form>
 </section>
 
+<section class="card" id="addCommerceCard">
+<h2>Agregar otro comercio a esta cuenta</h2>
+<p class="sub">Administrá distintos emprendimientos con el mismo correo y contraseña. Cada comercio conserva sus propios productos, pedidos, contacto y cuenta de cobro.</p>
+<div id="addCommerceFormHost"></div>
+</section>
 
 <section class="card" style="max-width:none" id="ordersCard">
   <div class="form-foot" style="justify-content:space-between;margin-top:0">
@@ -604,7 +612,17 @@ function showAuth() {
   comercioView.classList.add("hidden");
 }
 
+function moveNewCommerceForm(hostId, submitLabel) {
+  const host = $(hostId);
+  const form = $("newCommerceForm");
+  const info = form?.nextElementSibling;
+  if (!host || !form || !info) return;
+  host.append(form, info);
+  $("newCommerceSubmit").textContent = submitLabel;
+}
+
 function showClaim() {
+  moveNewCommerceForm("newCommerceFormHost", "Registrar mi comercio");
   authCard.classList.add("hidden");
   claimCard.classList.remove("hidden");
   comercioView.classList.add("hidden");
@@ -612,6 +630,7 @@ function showClaim() {
 }
 
 function showComercioView() {
+  moveNewCommerceForm("addCommerceFormHost", "Agregar comercio a mi cuenta");
   authCard.classList.add("hidden");
   claimCard.classList.add("hidden");
   comercioView.classList.remove("hidden");
