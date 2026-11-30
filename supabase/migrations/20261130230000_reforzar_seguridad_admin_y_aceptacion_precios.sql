@@ -29,7 +29,7 @@ BEGIN
   SELECT jsonb_build_object(
     'porcentaje_actual', coalesce(
       (SELECT porcentaje_comision FROM public.configuracion_plataforma WHERE id = 1),
-      5
+      2
     ),
     'total_ventas_registradas', coalesce(sum(c.base_calculo), 0),
     'comision_generada', coalesce(sum(c.importe_comision), 0),
