@@ -72,6 +72,38 @@ BEGIN
 END;
 $$;
 
+-- El listado usado por el panel de pruebas es exclusivo de administración.
+DO $
+BEGIN
+  IF has_function_privilege('anon', 'public.listar_comercios_reclamo_pruebas()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.listar_comercios_reclamo_pruebas()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Los permisos del listado administrativo no son correctos';
+  END IF;
+END;
+$;
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
+SET ROLE authenticated;
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.listar_comercios_reclamo_pruebas()) <> 0 THEN
+    RAISE EXCEPTION 'Una cuenta común pudo listar comercios para reclamo administrativo';
+  END IF;
+END;
+$;
+RESET ROLE;
+
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', false);
+SET ROLE authenticated;
+DO $
+BEGIN
+  IF (SELECT count(*) FROM public.listar_comercios_reclamo_pruebas()) <> 7 THEN
+    RAISE EXCEPTION 'La administración no pudo listar los comercios pendientes de prueba';
+  END IF;
+END;
+$;
+RESET ROLE;
+
 -- Una cuenta común no puede emitir aunque tenga sesión autenticada.
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 SET ROLE authenticated;
