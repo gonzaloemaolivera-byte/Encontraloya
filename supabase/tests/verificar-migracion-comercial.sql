@@ -328,7 +328,6 @@ BEGIN
   END IF;
 END;
 $;
-
 DO $
 BEGIN
   IF EXISTS (
@@ -340,7 +339,6 @@ BEGIN
   END IF;
 END;
 $;
-
 -- Otra cuenta no puede reclamar un comercio asignado ni editar productos ajenos.
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 SET ROLE authenticated;
