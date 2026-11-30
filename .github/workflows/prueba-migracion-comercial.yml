@@ -6,6 +6,7 @@ on:
       - "supabase/migracion-comercial-para-revision.sql"
       - "supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql"
       - "supabase/migrations/20261129235900_habilitar_reclamos_comercio_sandbox.sql"
+      - "supabase/sandbox/**"
       - "supabase/tests/**"
       - "panel-comercio.html"
       - "panel-administracion.html"
@@ -55,6 +56,9 @@ jobs:
 
       - name: Aplicar puerta de emisión administrativa en la base descartable
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql
+
+      - name: Aplicar RPC exclusiva del sandbox
+        run: psql -v ON_ERROR_STOP=1 -f supabase/sandbox/listar-comercios-reclamo-pruebas.sql
 
       - name: Verificar permisos y flujos del panel
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-migracion-comercial.sql
