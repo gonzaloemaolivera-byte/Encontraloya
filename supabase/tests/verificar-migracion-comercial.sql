@@ -275,15 +275,8 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.comercios
     WHERE nombre = 'Comercio 2' AND propietario_id IS NOT NULL
-  ) OR NOT EXISTS (
-    SELECT 1 FROM private.comercio_codigos_reclamo k
-    JOIN public.comercios c ON c.id = k.comercio_id
-    WHERE c.nombre = 'Comercio 2'
-      AND k.codigo_hash = pg_catalog.sha256(
-        pg_catalog.convert_to(pg_catalog.repeat('b', 64), 'UTF8')
-      )
   ) THEN
-    RAISE EXCEPTION 'El intento cruzado alteró el segundo comercio o consumió su código';
+    RAISE EXCEPTION 'El intento cruzado asignó el segundo comercio';
   END IF;
 
   IF (SELECT count(*) FROM public.datos_del_comercio()) <> 1 THEN
@@ -317,10 +310,26 @@ BEGIN
     RAISE EXCEPTION 'El bloqueo no impidió un intento posterior';
   END IF;
 END;
-$$;
+$;
 RESET ROLE;
 
-DO $$
+-- Verificación privilegiada: el intento cruzado no consumió el código correcto del Comercio 2.
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM private.comercio_codigos_reclamo k
+    JOIN public.comercios c ON c.id = k.comercio_id
+    WHERE c.nombre = 'Comercio 2'
+      AND k.codigo_hash = pg_catalog.sha256(
+        pg_catalog.convert_to(pg_catalog.repeat('b', 64), 'UTF8')
+      )
+  ) THEN
+    RAISE EXCEPTION 'El intento cruzado consumió o alteró el código del Comercio 2';
+  END IF;
+END;
+$;
+
+DO $
 BEGIN
   IF EXISTS (
     SELECT 1 FROM private.comercio_codigos_reclamo k
@@ -330,7 +339,7 @@ BEGIN
     RAISE EXCEPTION 'El hash no se consumió después del reclamo';
   END IF;
 END;
-$$;
+$;
 
 -- Otra cuenta no puede reclamar un comercio asignado ni editar productos ajenos.
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
