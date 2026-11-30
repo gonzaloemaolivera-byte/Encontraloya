@@ -310,11 +310,11 @@ BEGIN
     RAISE EXCEPTION 'El bloqueo no impidió un intento posterior';
   END IF;
 END;
-$;
+$$;
 RESET ROLE;
 
 -- Verificación privilegiada: el intento cruzado no consumió el código correcto del Comercio 2.
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM private.comercio_codigos_reclamo k
@@ -327,8 +327,8 @@ BEGIN
     RAISE EXCEPTION 'El intento cruzado consumió o alteró el código del Comercio 2';
   END IF;
 END;
-$;
-DO $
+$$;
+DO $$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM private.comercio_codigos_reclamo k
@@ -338,7 +338,7 @@ BEGIN
     RAISE EXCEPTION 'El hash no se consumió después del reclamo';
   END IF;
 END;
-$;
+$$;
 -- Otra cuenta no puede reclamar un comercio asignado ni editar productos ajenos.
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false);
 SET ROLE authenticated;
