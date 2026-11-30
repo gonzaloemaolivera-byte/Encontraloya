@@ -350,8 +350,13 @@ footer strong{color:white}
 
 // Clave publicable: puede utilizarse en el navegador.
 // Nunca colocar aquí una clave secret o service_role.
-const SUPABASE_URL = "https://egvchkzktjaitskcqlnr.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj";
+const PREVIEW_MODE = window.location.hostname.startsWith("deploy-preview-");
+const SUPABASE_URL = PREVIEW_MODE
+  ? "https://mqmiugdofxibkxrhbtdg.supabase.co"
+  : "https://egvchkzktjaitskcqlnr.supabase.co";
+const SUPABASE_ANON_KEY = PREVIEW_MODE
+  ? "sb_publishable_wBBZXjHIb-fThJBwBW4BTw_P1FwIKs2"
+  : "sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj";
 const SESSION_KEY = "encontraloya_sesion";
 
 const $ = id => document.getElementById(id);
@@ -1336,6 +1341,10 @@ function bindClaimForm(formId, selectId, codeId, submitId, messageId) {
       }
 
       $(codeId).value = "";
+      if (PREVIEW_MODE) {
+        setMessage($(messageId), "Prueba exitosa: el comercio ficticio quedó vinculado a la cuenta de prueba en Supabase sandbox.", "ok");
+        return;
+      }
       setMessage($(messageId), data.mensaje || "Comercio vinculado.", "ok");
       await afterAuth();
     } catch (error) {

@@ -17,7 +17,8 @@ CREATE TABLE auth.users (
 INSERT INTO auth.users (id, email, email_confirmed_at) VALUES
 ('00000000-0000-4000-8000-000000000001', 'titular1@example.test', now()),
 ('00000000-0000-4000-8000-000000000002', 'titular2@example.test', now()),
-('00000000-0000-4000-8000-000000000003', 'sinconfirmar@example.test', NULL);
+('00000000-0000-4000-8000-000000000003', 'sinconfirmar@example.test', NULL),
+('00000000-0000-4000-8000-000000000004', 'administracionencontraloya@gmail.com', now());
 
 CREATE FUNCTION auth.uid()
 RETURNS uuid
@@ -29,6 +30,22 @@ $$;
 
 GRANT USAGE ON SCHEMA auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+
+CREATE FUNCTION private.usuario_es_admin_encontralo_ya()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM auth.users u
+    WHERE u.id = auth.uid()
+      AND u.email_confirmed_at IS NOT NULL
+      AND lower(u.email) = 'administracionencontraloya@gmail.com'
+  );
+$function$;
+REVOKE ALL ON FUNCTION private.usuario_es_admin_encontralo_ya() FROM PUBLIC, anon, authenticated;
 
 CREATE TABLE private.comercio_vinculaciones (
   comercio_id uuid PRIMARY KEY,

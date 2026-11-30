@@ -1,6 +1,6 @@
 # Panel del comercio — Documentación para revisión
 
-**Estado: borrador técnico. La migración no se ejecutó en Supabase y el panel no se publicó en producción.** El PR #4 permanece pendiente de revisión y pruebas.
+**Estado actualizado:** la base segura de reclamo está aplicada en producción. La emisión privada existe en PostgreSQL y no está expuesta a usuarios de la API. La nueva RPC de emisión desde el panel se propone por separado y todavía no debe considerarse desplegada.
 
 ## Qué incorpora
 
@@ -25,24 +25,13 @@ La migración invalida todos los códigos preexistentes, porque su entropía no 
 
 ## Provisionamiento de tokens
 
-El proceso operativo de emisión y entrega todavía debe implementarse. Como procedimiento administrativo temporal:
+La función privada `private.emitir_codigo_reclamo(uuid)` está reservada al propietario PostgreSQL y no concede ejecución a `PUBLIC`, `anon`, `authenticated` ni `service_role`. Genera un token criptográfico de 256 bits, almacena únicamente su SHA-256 y devuelve el token una sola vez.
 
-1. Generar un token con un generador criptográficamente seguro, por ejemplo `openssl rand -hex 32`, en un equipo administrativo confiable.
-2. Calcular su SHA-256 localmente y guardar solo los 32 bytes del hash en `private.comercio_codigos_reclamo`.
-3. Enviar el token original al titular por un canal directo y confiable.
-4. No incluir el token en tickets, logs, repositorios, analítica ni mensajes públicos.
+La nueva función pública `public.emitir_codigo_reclamo_administracion(uuid)` agrega una puerta para el panel: comprueba en el servidor que la sesión pertenece al correo administrador confirmado, comprueba que el comercio no tenga titular y recién entonces llama a la función privada. Solo se concede ejecución a `authenticated`; `anon` y `service_role` no pueden ejecutarla. La función se incorpora mediante una migración pendiente de revisión y no debe considerarse disponible en producción hasta que se apruebe y despliegue.
 
-Ejemplo de inserción administrativa (reemplazar los valores localmente; nunca guardar el token en el repositorio):
+Al entregar un código, mostrarlo una sola vez al administrador y copiarlo directamente al titular por un canal verificado. No incluirlo en tickets, logs, analítica, repositorios ni mensajes públicos. Si se pierde, emitir uno nuevo invalida el anterior.
 
-```sql
-INSERT INTO private.comercio_codigos_reclamo (comercio_id, codigo_hash)
-VALUES (
-  '<UUID-DEL-COMERCIO>'::uuid,
-  pg_catalog.decode('<HASH-SHA256-EN-64-CARACTERES-HEX>', 'hex')
-);
-```
-
-El hash debe calcularse como SHA-256 sobre el token normalizado a minúsculas y codificado en UTF-8; el valor hexadecimal resultante se inserta como 32 bytes con `decode(..., 'hex')`. La restricción única impide reutilizar el mismo token en dos comercios. La inserción debe hacerse con una cuenta administrativa confiable; no se debe conceder este permiso al navegador ni a usuarios autenticados.
+No se deben reutilizar registros de la tabla heredada `private.comercio_vinculaciones` ni completar la columna pública `comercios.codigo_vendedor`. Los comercios sin titular deben recibir tokens nuevos de 256 bits.
 
 ## Permisos y datos
 
