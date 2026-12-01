@@ -1,0 +1,16 @@
+/*
+  Cache-Control: no-cache
+
+/service-worker.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: no-cache
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+
+/icon-encontralo-ya.svg
+  Cache-Control: public, max-age=604800
