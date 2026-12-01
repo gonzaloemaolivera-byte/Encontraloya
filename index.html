@@ -5,6 +5,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102a43">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-encontralo-ya.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-encontralo-ya.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Encontralo Ya">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="Encontrá productos, comercios, profesionales y servicios cerca tuyo. Compará opciones y consultá directamente con cada comercio en Encontralo Ya.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://genuine-nasturtium-f4db10.netlify.app/">
@@ -297,6 +303,7 @@ footer strong{color:white}
 <div class="tag">Una idea que conecta compradores y comercios</div>
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+<button class="register-link" id="installAppButton" type="button" aria-label="Instalar Encontralo Ya en este dispositivo">Instalar app</button>
 <button class="cart-btn" id="openCart" type="button">Mi pedido (<span id="cartCount">0</span>)</button>
 <a class="register-link" href="panel-comercio.html" style="text-decoration:none">Panel del comercio</a>
 <button class="register-link" id="goRegister" type="button">Sumá tu comercio</button>
@@ -1989,6 +1996,45 @@ if (["exito", "pendiente", "error"].includes(mpReturnStatus) || mpReturnPedido) 
 
 registerVisit();
 loadCatalog();
+})();
+</script>
+<script>
+(() => {
+  const installButton = document.getElementById("installAppButton");
+  if (!installButton) return;
+  let installPrompt = null;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (isStandalone) installButton.hidden = true;
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+    installPrompt = null;
+  });
+  installButton.addEventListener("click", async () => {
+    if (isStandalone) return;
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") installButton.hidden = true;
+      installPrompt = null;
+      return;
+    }
+    if (isIOS) {
+      window.alert("Para agregar Encontralo Ya a tu pantalla de inicio:\n1. Abrí esta página en Safari.\n2. Tocá el botón Compartir (el cuadrado con la flecha).\n3. Elegí “Agregar a pantalla de inicio”.\n4. Tocá “Agregar”.");
+      return;
+    }
+    window.alert("Abrí el menú de tu navegador y elegí “Instalar aplicación” o “Agregar a pantalla principal”.");
+  });
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/service-worker.js").catch(error => console.error("No se pudo activar la aplicación instalable:", error));
+    });
+  }
 })();
 </script>
 </body>
