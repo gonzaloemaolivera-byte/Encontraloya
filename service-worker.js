@@ -1,5 +1,5 @@
 const CACHE_NAME = "encontralo-ya-shell-v1";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-encontralo-ya.svg"];
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-encontralo-ya.svg", "/apple-touch-icon.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
