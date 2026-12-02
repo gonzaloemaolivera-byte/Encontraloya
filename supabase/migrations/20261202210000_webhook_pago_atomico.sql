@@ -216,6 +216,16 @@ BEGIN
     v_estado_nuevo := 'aprobado';
   END IF;
 
+  -- Un pago aprobado que llega cuando el pedido ya no está pendiente
+  -- puede ser un pago tardío o una segunda vía de cobro (por ejemplo, efectivo
+  -- confirmado antes). Se registra para revisión: no confirmar ni cobrar comisión.
+  IF v_estado_nuevo = 'aprobado'
+     AND v_estado_anterior IS DISTINCT FROM 'aprobado'
+     AND NOT v_es_duplicado
+     AND v_pedido.estado <> 'pendiente' THEN
+    v_estado_nuevo := 'en_disputa';
+  END IF;
+
   -- No confirmar una operación si Mercado Pago no devuelve exactamente la
   -- comisión que se guardó para el pedido. El pago queda en revisión y no
   -- liquida la comisión ni confirma el pedido automáticamente.
@@ -236,6 +246,8 @@ BEGIN
     'payment_status', v_estado_mp,
     'live_mode', v_live,
     'incidencia_pago_duplicado', v_es_duplicado,
+    'pedido_estado_al_recibir_pago', v_pedido.estado,
+    'incidencia_pedido_no_pendiente', (v_pedido.estado <> 'pendiente'),
     'actualizado_at', now()
   );
 
