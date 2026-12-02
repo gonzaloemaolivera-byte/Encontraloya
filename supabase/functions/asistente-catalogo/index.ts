@@ -166,8 +166,9 @@ Deno.serve(async (req: Request) => {
       logo_url: row.logo_url,
     }));
     const publicaciones = (productsResult.data ?? []).map((row) => {
-      const related = row.comercio && typeof row.comercio === "object"
-        ? row.comercio as Record<string, unknown>
+      const relatedValue = Array.isArray(row.comercio) ? row.comercio[0] : row.comercio;
+      const related = relatedValue && typeof relatedValue === "object"
+        ? relatedValue as Record<string, unknown>
         : {};
       return {
         id: row.id,
