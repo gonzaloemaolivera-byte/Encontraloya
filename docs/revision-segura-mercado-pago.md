@@ -317,3 +317,10 @@ Se compararon los campos enviados por las tres funciones con las columnas y argu
 - La función también registra en `datos_operativos` la evidencia de la notificación y los importes recibidos para facilitar conciliación.
 
 **Resultado:** no se encontró una discrepancia nominal entre el payload del webhook y los argumentos leídos por la RPC, ni entre los nombres de columnas de vencimiento escritos y consultados por las funciones. Esta es una revisión estática del código fuente; no ejecuta la RPC ni prueba tipos, permisos, transacciones o respuestas reales de Mercado Pago. La validación SQL aislada y la matriz de nueve escenarios continúan pendientes.
+
+
+## Verificación de la función SHA-256 usada por el token (2026-12-02)
+
+Se realizó una consulta estrictamente de lectura sobre producción, sin modificar datos ni esquema, para comprobar que PostgreSQL 17.11 resuelve `pg_catalog.sha256(bytea)` y que la expresión exacta usada por la migración produce el SHA-256 estándar esperado para el vector de prueba `abc` (`ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`). La expresión normaliza el token con `lower()` antes de calcular el hash, igual que el flujo de validación SQL.
+
+**Resultado:** la función existe en el servidor real y el vector de prueba coincide. Esto reduce el riesgo de incompatibilidad de la función hash; no prueba todavía la ejecución completa de la migración ni el ciclo de vida de un pedido sintético. La consulta fue de solo lectura.
