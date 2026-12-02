@@ -6,6 +6,8 @@ CREATE ROLE authenticated NOLOGIN;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
 
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text NOT NULL,
