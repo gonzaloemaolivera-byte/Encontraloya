@@ -867,6 +867,7 @@ function renderProducts() {
     const business = businessMap.get(product.comercio_id);
     const whatsapp = whatsappLink(business?.telefono, product.nombre, { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService: product.tipo === "servicio", price: product.precio, currency: product.moneda });
     const isService = product.tipo === "servicio";
+    const isProperty = product.tipo === "inmueble";
     const category = product.categoria
       ? `<span class="product-category">${escapeHTML(product.categoria)}</span>`
       : "";
@@ -878,7 +879,7 @@ function renderProducts() {
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
           : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isService ? "🧰" : "🛍️"}</span><strong>${isService ? "Servicio publicado" : "Producto publicado"}</strong><small>Consultá los detalles al comercio</small></div>`
         }
-        <span class="publication-badge ${isService ? "service" : "item"}">${isService ? "Servicio / trabajo" : "Producto"}</span>
+        <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
       <div class="product-card-content">
         ${category}
@@ -917,9 +918,11 @@ function renderProducts() {
           }
           ${isService
             ? `<button class="add-btn" type="button" data-request-service="${escapeHTML(product.id)}" data-service-name="${escapeHTML(product.nombre)}">Solicitar servicio gratis</button>`
-            : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
-              ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
-              : '<span class="meta">Consultá condiciones antes de comprar</span>')
+            : (isProperty
+              ? '<span class="meta">Publicación inmobiliaria · Consultá al anunciante</span>'
+              : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
+                ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
+                : '<span class="meta">Consultá condiciones antes de comprar</span>'))
           }
         </div>
       </div>
@@ -1075,7 +1078,7 @@ async function loadCatalog() {
 
   try {
     allProducts = await supabaseGet(
-      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url&disponible=eq.true&order=nombre.asc&limit=200"
+      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia&disponible=eq.true&order=nombre.asc&limit=200"
     );
 
     const ids = [
