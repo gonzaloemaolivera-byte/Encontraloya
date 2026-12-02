@@ -52,4 +52,99 @@ CREATE UNIQUE INDEX IF NOT EXISTS pagos_un_aprobado_mp_por_pedido_uidx
 COMMENT ON INDEX public.pagos_un_aprobado_mp_por_pedido_uidx IS
   'Garantiza como máximo un pago Mercado Pago aprobado por pedido, también ante concurrencia.';
 
+
+-- La consulta de estado usa el vencimiento de seguimiento, no el del checkout.
+CREATE OR REPLACE FUNCTION public.consultar_estado_pedido(
+  p_pedido_id uuid,
+  p_token text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_token_hash text;
+  v_result jsonb;
+BEGIN
+  IF p_pedido_id IS NULL OR p_token IS NULL
+     OR p_token !~ '^[0-9a-fA-F]{64}
+ THEN
+    RETURN pg_catalog.jsonb_build_object(
+      'ok', false, 'mensaje', 'El código de seguimiento no es válido.'
+    );
+  END IF;
+
+  v_token_hash := pg_catalog.encode(
+    pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(p_token), 'UTF8')),
+    'hex'
+  );
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.checkout_tokens_privado t
+    WHERE t.pedido_id = p_pedido_id
+      AND t.token_hash = v_token_hash
+      AND coalesce(t.seguimiento_expira_at, t.expira_at) > pg_catalog.now()
+  ) THEN
+    RETURN pg_catalog.jsonb_build_object(
+      'ok', false, 'mensaje', 'No pudimos validar el código de seguimiento de este pedido.'
+    );
+  END IF;
+
+  SELECT pg_catalog.jsonb_build_object(
+    'ok', true,
+    'numero_pedido', p.numero_pedido,
+    'estado', p.estado,
+    'total', p.total,
+    'moneda', p.moneda,
+    'creado_at', p.creado_at,
+    'actualizado_at', p.actualizado_at,
+    'pago', (
+      SELECT pg_catalog.jsonb_build_object(
+        'estado', pg.estado,
+        'medio_pago', pg.medio_pago,
+        'importe', pg.importe,
+        'moneda', pg.moneda,
+        'creado_at', pg.creado_at,
+        'actualizado_at', pg.actualizado_at
+      )
+      FROM public.pagos pg
+      WHERE pg.pedido_id = p.id
+      ORDER BY pg.creado_at DESC
+      LIMIT 1
+    ),
+    'pagos', coalesce((
+      SELECT pg_catalog.jsonb_agg(
+        pg_catalog.jsonb_build_object(
+          'estado', pg.estado,
+          'medio_pago', pg.medio_pago,
+          'importe', pg.importe,
+          'moneda', pg.moneda,
+          'creado_at', pg.creado_at
+        ) ORDER BY pg.creado_at
+      )
+      FROM public.pagos pg
+      WHERE pg.pedido_id = p.id
+    ), '[]'::jsonb)
+  )
+  INTO v_result
+  FROM public.pedidos p
+  WHERE p.id = p_pedido_id;
+
+  IF v_result IS NULL THEN
+    RETURN pg_catalog.jsonb_build_object(
+      'ok', false, 'mensaje', 'No encontramos el pedido.'
+    );
+  END IF;
+
+  RETURN v_result;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.consultar_estado_pedido(uuid, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.consultar_estado_pedido(uuid, text)
+  TO service_role;
+
 COMMIT;
