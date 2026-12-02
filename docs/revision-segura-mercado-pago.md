@@ -127,6 +127,8 @@ El webhook:
 - Valida `x-signature` y `x-request-id` con HMAC-SHA256 usando `MP_WEBHOOK_SECRET`, construyendo el manifiesto con `data.id` en minúsculas.
 - Consulta el pago directamente a la API de Mercado Pago con la credencial OAuth del vendedor; no confía en el estado que trae el navegador ni en el cuerpo de la notificación para decidir si se cobró.
 - Verifica vendedor/collector, comercio, pedido, moneda ARS, importe, importe pagado y entorno TEST/producción.
+- Pasa a la RPC el importe de `marketplace_fee` devuelto por Mercado Pago. La RPC lo compara con la comisión guardada para ese pedido; si falta o no coincide, registra el pago como `en_disputa` y no confirma el pedido ni marca la comisión como cobrada.
+- Reconoce `in_mediation` como `en_disputa`. Los eventos `partially_refunded`, si el proveedor los devuelve, también se derivan a revisión: el reembolso parcial requiere consultar el detalle de devoluciones y no se calcula ni revierte automáticamente en esta versión.
 - Envía el evento a `registrar_pago_mercado_pago_seguro`, que bloquea el pedido dentro de una transacción y serializa notificaciones concurrentes.
 - Si aparece un segundo ID de pago aprobado para el mismo pedido, guarda el registro como `duplicado_revision` y devuelve 200 sólo después de que la RPC confirmó el guardado; no vuelve a confirmar el pedido ni vuelve a marcar la comisión como cobrada.
 - Conserva estados aprobados y reembolsados ante notificaciones viejas; un reembolso/contracargo del primer pago revierte la comisión registrada.
@@ -197,3 +199,15 @@ Se volvió a consultar el esquema y el historial de migraciones del proyecto act
 **Orden obligatorio si se autoriza una futura activación:** primero validar y aplicar las migraciones en staging/entorno descartable; luego desplegar las funciones compatibles como conjunto coordinado. No desplegar estas funciones contra el esquema actual sin la migración de vencimientos.
 
 El asesor de seguridad de Supabase también reporta advertencias preexistentes en otras RPC/tablas del proyecto. No se cambiaron permisos ni políticas como parte de esta revisión; requieren una auditoría separada para no ampliar el alcance ni alterar accidentalmente los flujos existentes.
+
+
+## Corrección de revisión: comisión aplicada y estados de disputa (2026-12-02)
+
+Se actualizó esta rama del PR #59, sin tocar `main` ni Supabase:
+
+- El webhook ahora transmite a la RPC el `marketplace_fee` que devuelve la consulta del pago a Mercado Pago.
+- Antes de confirmar por primera vez un pago, la RPC exige que esa comisión exista y coincida (tolerancia de ARS 0,01) con `comisiones.importe_comision`. Si falta o difiere, guarda el pago como `en_disputa`; no confirma el pedido ni liquida la comisión.
+- El estado `in_mediation` se conserva como `en_disputa`, sin revertir automáticamente la comisión.
+- Un eventual `partially_refunded` se deriva a revisión. No se automatiza la reversión parcial: primero hay que consultar el recurso de devoluciones y definir el cálculo proporcional de comisión, para evitar registrar importes incorrectos.
+
+Esta corrección es una revisión estática de código. Sigue pendiente ejecutar Deno/PostgreSQL, probar respuestas reales de Mercado Pago en TEST y validar la semántica del campo `marketplace_fee` con un pago real de prueba antes de habilitarla.
