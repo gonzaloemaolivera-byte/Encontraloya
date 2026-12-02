@@ -1,3 +1,4 @@
+# Verifica sintaxis, tipos y pruebas del endpoint del catálogo.
 name: Verificar asistente-catalogo
 
 on:
