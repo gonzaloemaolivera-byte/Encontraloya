@@ -70,7 +70,7 @@ async function encrypt(value: string): Promise<string> {
   );
   return toB64(iv) + "." + toB64(new Uint8Array(cipher));
 }
-async function sellerToken(admin: ReturnType<typeof createClient>, row: any): Promise<string> {
+async function sellerToken(admin: any, row: any): Promise<string> {
   const accessToken = await decrypt(row.access_token_enc);
   if (row.expires_at && new Date(row.expires_at).getTime() > Date.now() + 30 * 24 * 60 * 60 * 1000) {
     return accessToken;
@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
   if (!key) return reply(503, { ok: false, mensaje: "El servicio de pagos todavía no está configurado." });
 
   try {
-    const admin = createClient(env("SUPABASE_URL"), key, {
+    const admin: any = createClient(env("SUPABASE_URL"), key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const tokenDigest = await crypto.subtle.digest(
