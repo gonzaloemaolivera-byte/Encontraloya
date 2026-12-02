@@ -70,6 +70,18 @@ La protección debe ser transaccional en la base de datos: una restricción o RP
 
 También debe verificarse la comisión aplicada con el dato que Mercado Pago devuelve al consultar el pago, cuando corresponda para el producto/API usado. No se debe marcar la comisión como cobrada basándose únicamente en el importe calculado localmente.
 
+## Protección de esquema preparada en esta rama
+
+Se agregó `20261202200000_checkout_lifetimes_y_pago_unico.sql` (no aplicada):
+
+- Agrega `checkout_expira_at` y `seguimiento_expira_at` sin borrar la columna anterior. Copia el vencimiento existente a la nueva columna de seguimiento para conservar el comportamiento de los registros ya creados.
+- Reemplaza `consultar_estado_pedido` para validar el vencimiento de seguimiento, independiente del checkout.
+- Crea un índice único parcial que impide más de un pago Mercado Pago con estado `aprobado` por pedido. Si ya existen pedidos con dos aprobados, la migración aborta y exige revisión previa; no elimina ni cambia pagos.
+
+**Importante:** el índice es una última barrera atómica, no reemplaza el manejo de duplicados en el webhook. La función recuperada deberá capturar el conflicto de unicidad de un segundo pago aprobado, conservar sus datos con un estado de revisión (por ejemplo, `duplicado_revision`) y responder 200 al proveedor después de registrar el incidente, sin confirmar de nuevo el pedido ni cobrar otra comisión. No debe marcarse un segundo pago como aprobado ni sobrescribirse el pago ganador.
+
+La función nueva `crear-pedido` deberá guardar explícitamente ambos vencimientos (checkout breve y seguimiento más largo). `mp-create-preference` deberá validar solo `checkout_expira_at`. La consulta de seguimiento ya usa `seguimiento_expira_at` con compatibilidad temporal para registros previos. Hasta que esas funciones se adapten, el cambio de esquema por sí solo no completa el flujo.
+
 ## Límites de esta revisión
 
 La inspección del repositorio no demuestra qué funciones o migraciones están desplegadas actualmente en Supabase. Eso requiere una verificación separada de solo lectura antes de planificar cualquier despliegue.
