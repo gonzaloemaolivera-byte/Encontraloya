@@ -164,6 +164,16 @@ Hallazgos confirmados:
 - `checkout_tokens_privado` ya existe con RLS habilitado; las nuevas columnas de vencimiento se incorporan de forma compatible.
 - La función de seguimiento existente todavía valida `expira_at`; la migración nueva cambia la validación a `seguimiento_expira_at` con fallback compatible y mantiene la extensión para reseñas.
 
+- Comprobaciones adicionales: 10 pedidos y 10 comisiones; ningún pedido sin comisión ni comisión huérfana.
+- Hay 8 tokens privados, todos con hash y vencimiento actual; 9 pagos: 1 Mercado Pago aprobado, 3 Mercado Pago pendientes y 5 pagos manuales pendientes.
+- No hay pagos Mercado Pago sin referencia externa.
+- Los estados actuales de pedidos y comisiones están permitidos por sus restricciones CHECK.
+- La codificación AES-GCM/Base64URL del webhook coincide con la usada por el OAuth callback existente en `main`.
+
+Corrección estática adicional:
+- La migración `20261202200000_checkout_lifetimes_y_pago_unico.sql` tenía un fragmento SQL duplicado después de `COMMIT`. Se eliminó en esta rama. No se ejecutó la migración.
+
+
 La corrección de la restricción y la eliminación de índices redundantes quedaron únicamente en la rama del PR. No se aplicó ninguna migración en Supabase.
 
-No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión de esquema fue real y de solo lectura, pero la validación de ejecución sigue pendiente. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
+No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión de esquema fue real y de solo lectura, y se hizo una corrección estática de SQL, pero la validación de sintaxis/ejecución sigue pendiente. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
