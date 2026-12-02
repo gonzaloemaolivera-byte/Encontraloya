@@ -2,6 +2,7 @@
 -- Cambio aditivo: conserva las publicaciones existentes y no modifica datos de comercios.
 ALTER TABLE public.productos
   ADD COLUMN IF NOT EXISTS operacion_inmueble text,
+  ADD COLUMN IF NOT EXISTS periodo_alquiler text,
   ADD COLUMN IF NOT EXISTS tipo_propiedad text,
   ADD COLUMN IF NOT EXISTS ambientes smallint,
   ADD COLUMN IF NOT EXISTS dormitorios smallint,
@@ -27,11 +28,13 @@ ALTER TABLE public.productos
       tipo = 'inmueble'
       AND operacion_inmueble IN ('venta', 'alquiler')
       AND tipo_propiedad IN ('departamento', 'casa_duplex', 'terreno', 'local_comercial', 'campo')
+      AND ((operacion_inmueble = 'alquiler' AND periodo_alquiler IN ('mensual','semanal','diario','temporario')) OR (operacion_inmueble = 'venta' AND periodo_alquiler IS NULL))
     )
     OR
     (
       tipo <> 'inmueble'
       AND operacion_inmueble IS NULL
+      AND periodo_alquiler IS NULL
       AND tipo_propiedad IS NULL
       AND ambientes IS NULL
       AND dormitorios IS NULL
