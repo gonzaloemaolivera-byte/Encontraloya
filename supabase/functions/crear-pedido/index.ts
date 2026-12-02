@@ -5,10 +5,16 @@
 
 const SUPABASE_URL =
   Deno.env.get("SUPABASE_URL") ?? Deno.env.get("SUPABASE") ?? "";
-const SERVICE_KEY =
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
-  Deno.env.get("SUPABASE_SECRET_KEY") ??
-  "";
+const SERVICE_KEY = (() => {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  try {
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    return typeof secretKeys.default === "string" ? secretKeys.default : "";
+  } catch {
+    return "";
+  }
+})();
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
