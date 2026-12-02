@@ -7,7 +7,7 @@ Deno.test("cleanText rechaza tipos no textuales y recorta longitud", () => {
 });
 
 Deno.test("cleanText elimina caracteres de control", () => {
-  if (cleanText("a\\u0000b\\u001fc", 20) !== "abc") throw new Error("debe quitar controles");
+  if (cleanText("a\u0000b\u001fc", 20) !== "abc") throw new Error("debe quitar controles");
 });
 
 Deno.test("filterText elimina sintaxis PostgREST y conserva texto español", () => {
