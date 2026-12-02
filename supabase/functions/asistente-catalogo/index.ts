@@ -49,7 +49,7 @@ function cleanText(value: unknown, max: number): string {
 // Restricción de caracteres para insertar texto seguro en filtros PostgREST.
 // No se aceptan comas, paréntesis, comodines ni operadores del lenguaje de filtros.
 function filterText(value: string): string {
-  return value.replace(/[^\p{L}\p{N}\s.'-]/gu, " ").replace(/\s+/g, " ").trim();
+  return value.replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
 Deno.serve(async (req: Request) => {
