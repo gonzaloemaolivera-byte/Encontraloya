@@ -871,6 +871,15 @@ function renderProducts() {
     const category = product.categoria
       ? `<span class="product-category">${escapeHTML(product.categoria)}</span>`
       : "";
+    const propertyFacts = isProperty ? [
+      product.operacion_inmueble === "alquiler" ? "Alquiler" : "Venta",
+      product.tipo_propiedad === "departamento" ? "Departamento" : product.tipo_propiedad === "casa_duplex" ? "Casa / dúplex" : product.tipo_propiedad === "terreno" ? "Terreno" : product.tipo_propiedad === "local_comercial" ? "Local comercial" : product.tipo_propiedad === "campo" ? "Campo" : "Inmueble",
+      product.ambientes != null ? String(product.ambientes) + " ambientes" : "",
+      product.dormitorios != null ? String(product.dormitorios) + " dormitorios" : "",
+      product.banos != null ? String(product.banos) + " baños" : "",
+      product.superficie_total_m2 != null ? String(product.superficie_total_m2) + " m² totales" : "",
+      product.superficie_cubierta_m2 != null ? String(product.superficie_cubierta_m2) + " m² cubiertos" : ""
+    ].filter(Boolean).map(fact => '<span class="seller-fact">' + escapeHTML(fact) + '</span>').join("") : "";
     const location = [business?.localidad, business?.provincia].filter(Boolean).join(", ");
 
     return `<article class="product">
@@ -883,6 +892,7 @@ function renderProducts() {
       </div>
       <div class="product-card-content">
         ${category}
+        ${isProperty ? '<div class="property-facts">' + propertyFacts + '</div>' : ""}
         <h3>${escapeHTML(product.nombre || "Publicación")}</h3>
         ${product.descripcion
           ? `<p class="desc">${escapeHTML(product.descripcion)}</p>`
