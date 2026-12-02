@@ -13,7 +13,7 @@ Deno.test("cleanText elimina caracteres de control", () => {
 Deno.test("filterText elimina sintaxis PostgREST y conserva texto español", () => {
   const result = filterText("  rodillo, pintura (látex) % OR  ");
   if (result !== "rodillo pintura látex OR") {
-    throw new Error(\`resultado inesperado: \${result}\`);
+    throw new Error("resultado inesperado: " + result);
   }
 });
 
