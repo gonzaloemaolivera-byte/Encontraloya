@@ -30,16 +30,27 @@ La documentación y una migración histórica describen un 5%. La decisión de l
 - Antes de integrar el checkout, verificar el valor efectivo actual en Supabase y asegurar que el cálculo del pedido y `marketplace_fee` usan la misma fuente de verdad.
 - No asumir que el porcentaje guardado es 2% ni 5% hasta verificarlo.
 
+## Hallazgos de la revisión de las funciones antiguas (PR #8)
+
+Estos hallazgos son de lectura del código de la rama `mp-circuito-seguro`; no prueban qué versión está desplegada actualmente.
+
+1. **Vencimiento del código de seguimiento:** `crear-pedido` guarda el hash del código con vencimiento de 60 minutos. La RPC `consultar_estado_pedido` también exige que ese mismo registro no haya vencido. Por lo tanto, el comprador podría perder acceso al seguimiento después de una hora, aunque el pedido siga en curso. Solución: separar la autorización breve para iniciar el checkout del código de seguimiento del pedido, o diseñar vencimientos distintos y explícitos.
+2. **Pagos duplicados para un mismo pedido:** el webhook usa idempotencia por ID de pago, lo cual protege reintentos de la misma notificación. No alcanza por sí solo para impedir que dos pagos distintos queden aprobados para un mismo pedido. Hace falta una protección atómica por pedido y una política para pagos adicionales.
+3. **Reintentos de creación de pedidos:** la función crea un pedido antes de guardar el token privado. Si falla el guardado del token, el pedido ya existe. La respuesta avisa que no se debe reenviar, pero el circuito debe permitir recuperar la autorización o identificar el pedido sin duplicarlo.
+4. **Límites de entrada y abuso:** la función de creación de pedido no limita el tamaño del cuerpo antes de parsearlo. La huella de IP usa cabeceras de proxy alternativas; antes de confiar en ellas debe verificarse cuáles son controladas por la infraestructura. El rate limit de instancia no reemplaza un límite global.
+5. **Webhook:** valida firma y consulta el pago a Mercado Pago, y comprueba vendedor, referencia, moneda, entorno e importe. Falta completar pruebas de replay/orden de eventos, concurrencia, dos pagos aprobados para un pedido y consistencia entre comisión calculada y comisión efectivamente aplicada.
+6. **Desconexión OAuth:** `main` ya tiene una función autenticada que elimina los tokens guardados y actualiza el estado local. Antes de describirla como revocación completa, hay que verificar si también revoca el permiso en Mercado Pago o si solo elimina las credenciales locales.
+
 ## Condiciones para recuperar las funciones
 
 1. Crear el pedido en servidor, recalculando precios, cantidades, comercio y comisión desde datos confiables; no aceptar totales del navegador.
-2. Emitir un token aleatorio de al menos 256 bits, guardar únicamente su hash y asociarlo al pedido con vencimiento.
+2. Emitir un token aleatorio de al menos 256 bits, guardar únicamente su hash y asociarlo al pedido. Separar la duración de autorización del checkout y la duración del seguimiento.
 3. Exigir `pedido_id + checkout_token` al crear/reutilizar la preferencia.
 4. Verificar comercio conectado, identidad de vendedor, moneda ARS, importe, entorno TEST/PROD y comisión del lado servidor.
-5. Procesar el webhook solo después de validar la firma y consultar el pago directamente a Mercado Pago; verificar vendedor, referencia externa, importe y moneda.
-6. Hacer idempotentes las notificaciones y evitar que eventos atrasados reabran pagos aprobados o reembolsados.
+5. Procesar el webhook solo después de validar la firma y consultar el pago directamente a Mercado Pago; verificar vendedor, referencia, importe y moneda.
+6. Hacer idempotentes las notificaciones y garantizar que solo un pago aprobado pueda liquidar un pedido; definir el tratamiento de cobros duplicados.
 7. No confirmar un pedido por el simple retorno del navegador.
-8. Probar aprobados, pendientes, rechazados, cancelados, reembolsos, duplicados, tokens inválidos/vencidos y cuentas de vendedor/comprador de prueba.
+8. Probar aprobados, pendientes, rechazados, cancelados, reembolsos, duplicados, tokens inválidos/vencidos, eventos repetidos/fuera de orden y cuentas de vendedor/comprador de prueba.
 
 ## Límites de esta revisión
 
