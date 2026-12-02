@@ -52,6 +52,24 @@ Estos hallazgos son de lectura del código de la rama `mp-circuito-seguro`; no p
 7. No confirmar un pedido por el simple retorno del navegador.
 8. Probar aprobados, pendientes, rechazados, cancelados, reembolsos, duplicados, tokens inválidos/vencidos, eventos repetidos/fuera de orden y cuentas de vendedor/comprador de prueba.
 
+## Revisión adicional: RPC de pedidos y preferencia
+
+La lectura de `20261128230000_comisiones_flexibles_por_comercio.sql` confirma que el repositorio establece el **2% como comisión general**: actualiza `configuracion_plataforma` a `2.00`, y `obtener_comision_plataforma()` usa `0.02` como fallback. La migración histórica anterior insertaba 5% solo cuando no existía la fila; la migración posterior la actualiza a 2%. Además, el creador del pedido toma la tarifa personalizada del comercio cuando existe y, si no, la general. Por eso el código de la RPC versionada sí refleja la decisión de 2% como valor general, aunque un comercio pueda tener una tarifa personalizada. **El valor actualmente desplegado en Supabase todavía debe verificarse con una consulta de solo lectura.** La documentación antigua del README que dice “5% actual” está desactualizada y debe corregirse antes de activar el flujo.
+
+La RPC `crear_pedido_marketplace` recalcula en servidor los precios y subtotales a partir de los productos disponibles del comercio, exige moneda ARS y calcula/guarda la comisión; no confía en el total enviado por el navegador. Esto es una base correcta. Antes de recuperarla, falta comprobar reglas de stock, duplicados de un mismo producto en el carrito, estado/publicación del comercio y consistencia con el esquema desplegado.
+
+La función antigua `mp-create-preference` vuelve a leer pedido, productos, comercio conectado y comisión guardada, y envía `marketplace_fee` con el importe de comisión del pedido. Sin embargo:
+- No envía una clave de idempotencia a Mercado Pago; dos solicitudes concurrentes pueden crear dos preferencias antes de que el registro local permita reutilizar una.
+- La reutilización de preferencia depende de una lectura previa y una escritura posterior, no de una reserva atómica.
+- El detalle de cada producto se representa como una línea con cantidad 1 y subtotal como precio unitario, agregando la cantidad al título. El total puede coincidir, pero debe probarse la presentación y el desglose que ve el comprador.
+- El webhook compara el importe total cobrado, pero no verifica todavía que la comisión realmente aplicada por Mercado Pago coincida con la comisión guardada para el pedido.
+
+## Requisitos adicionales antes de recuperar el webhook
+
+La protección debe ser transaccional en la base de datos: una restricción o RPC atómica debe asegurar que un pedido solo pueda tener un pago aprobado. Si llega un segundo ID de pago aprobado, debe quedar en revisión/duplicado y no volver a confirmar ni liquidar la comisión; se debe definir un procedimiento seguro de devolución o intervención manual. La idempotencia por ID de pago sigue siendo necesaria, pero no resuelve ese caso.
+
+También debe verificarse la comisión aplicada con el dato que Mercado Pago devuelve al consultar el pago, cuando corresponda para el producto/API usado. No se debe marcar la comisión como cobrada basándose únicamente en el importe calculado localmente.
+
 ## Límites de esta revisión
 
 La inspección del repositorio no demuestra qué funciones o migraciones están desplegadas actualmente en Supabase. Eso requiere una verificación separada de solo lectura antes de planificar cualquier despliegue.
