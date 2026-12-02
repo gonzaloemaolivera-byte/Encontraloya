@@ -184,3 +184,16 @@ No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecu
 La rama `main` avanzó 3 commits desde la base de esta revisión y añadió por separado un archivo con el mismo nombre `supabase/migrations/20261202210000_webhook_pago_atomico.sql`. La versión de `main` es anterior y no incluye todas las protecciones de la versión revisada aquí. GitHub informa que la PR no es fusionable en este momento (`mergeable: false`).
 
 No se intentó fusionar, sobrescribir ni modificar `main`. Antes de integrar habrá que resolver explícitamente el conflicto de ese archivo y volver a revisar la diferencia completa contra el `main` actualizado.
+
+## Verificación adicional de Supabase (solo lectura, 2026-12-02)
+
+Se volvió a consultar el esquema y el historial de migraciones del proyecto activo, sin ejecutar DDL ni modificar datos.
+
+- La tabla `checkout_tokens_privado` en producción todavía tiene únicamente las columnas `pedido_id`, `token_hash`, `expira_at` y `creado_at`. Por lo tanto, las columnas `checkout_expira_at` y `seguimiento_expira_at` que requieren las funciones recuperadas aún dependen de la migración `20261202200000_checkout_lifetimes_y_pago_unico.sql`.
+- La tabla `pagos` ya tiene `referencia_externa`, `idempotencia`, `fecha_confirmacion`, `actualizado_at` y `datos_operativos`.
+- El historial de migraciones consultado no contiene todavía las tres migraciones nuevas de esta revisión.
+- Supabase informa funciones Edge activas para `crear-pedido`, `mp-create-preference` y `mp-payment-webhook`. La consulta de metadatos no demuestra que su código desplegado coincida con esta rama; no se descargó ni modificó su código.
+
+**Orden obligatorio si se autoriza una futura activación:** primero validar y aplicar las migraciones en staging/entorno descartable; luego desplegar las funciones compatibles como conjunto coordinado. No desplegar estas funciones contra el esquema actual sin la migración de vencimientos.
+
+El asesor de seguridad de Supabase también reporta advertencias preexistentes en otras RPC/tablas del proyecto. No se cambiaron permisos ni políticas como parte de esta revisión; requieren una auditoría separada para no ampliar el alcance ni alterar accidentalmente los flujos existentes.
