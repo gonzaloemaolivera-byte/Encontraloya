@@ -185,11 +185,14 @@ BEGIN
   ELSIF v_estado_nuevo = 'aprobado'
         AND (NOT v_pago_existia OR v_estado_anterior IS DISTINCT FROM 'aprobado') THEN
     -- También detecta el segundo cobro cuando primero había llegado como pendiente.
+    -- Un pago aprobado que quedó en revisión por diferencia de comisión
+    -- o disputa también representa dinero potencialmente capturado. No permitir
+    -- que otro ID de pago confirme el mismo pedido hasta resolverlo.
     SELECT EXISTS (
       SELECT 1 FROM public.pagos p
       WHERE p.pedido_id = v_pedido_id
         AND p.proveedor = 'mercado_pago'
-        AND p.estado = 'aprobado'
+        AND p.estado IN ('aprobado', 'en_disputa')
         AND p.referencia_externa <> v_pago_id
     ) INTO v_otro_aprobado;
     v_es_duplicado := v_otro_aprobado;
