@@ -154,7 +154,11 @@ BEGIN
     RAISE EXCEPTION 'El pago ya está asociado a otro pedido';
   END IF;
 
-  IF NOT v_pago_existia AND v_estado_nuevo = 'aprobado' THEN
+  IF v_pago_existia AND v_estado_anterior IN ('duplicado_revision','duplicado_reembolsado') THEN
+    v_es_duplicado := true;
+  ELSIF v_estado_nuevo = 'aprobado'
+        AND (NOT v_pago_existia OR v_estado_anterior IS DISTINCT FROM 'aprobado') THEN
+    -- También detecta el segundo cobro cuando primero había llegado como pendiente.
     SELECT EXISTS (
       SELECT 1 FROM public.pagos p
       WHERE p.pedido_id = v_pedido_id
@@ -163,8 +167,6 @@ BEGIN
         AND p.referencia_externa <> v_pago_id
     ) INTO v_otro_aprobado;
     v_es_duplicado := v_otro_aprobado;
-  ELSIF v_pago_existia AND v_estado_anterior IN ('duplicado_revision','duplicado_reembolsado') THEN
-    v_es_duplicado := true;
   END IF;
 
   IF v_estado_anterior = 'duplicado_reembolsado' THEN
