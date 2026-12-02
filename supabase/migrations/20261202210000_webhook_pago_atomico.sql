@@ -167,7 +167,10 @@ BEGIN
     v_es_duplicado := true;
   END IF;
 
-  IF v_es_duplicado THEN
+  IF v_estado_anterior = 'duplicado_reembolsado' THEN
+    v_es_duplicado := true;
+    v_estado_nuevo := 'duplicado_reembolsado';
+  ELSIF v_es_duplicado THEN
     IF v_estado_nuevo = 'reembolsado' THEN
       v_estado_nuevo := 'duplicado_reembolsado';
     ELSE
