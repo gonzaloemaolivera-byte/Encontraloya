@@ -177,3 +177,10 @@ Corrección estática adicional:
 La corrección de la restricción y la eliminación de índices redundantes quedaron únicamente en la rama del PR. No se aplicó ninguna migración en Supabase.
 
 No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión de esquema fue real y de solo lectura, y se hizo una corrección estática de SQL, pero la validación de sintaxis/ejecución sigue pendiente. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
+
+
+## Divergencia de ramas detectada (2026-12-02)
+
+La rama `main` avanzó 3 commits desde la base de esta revisión y añadió por separado un archivo con el mismo nombre `supabase/migrations/20261202210000_webhook_pago_atomico.sql`. La versión de `main` es anterior y no incluye todas las protecciones de la versión revisada aquí. GitHub informa que la PR no es fusionable en este momento (`mergeable: false`).
+
+No se intentó fusionar, sobrescribir ni modificar `main`. Antes de integrar habrá que resolver explícitamente el conflicto de ese archivo y volver a revisar la diferencia completa contra el `main` actualizado.
