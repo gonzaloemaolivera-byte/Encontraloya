@@ -131,7 +131,7 @@ El webhook:
 - Reconoce `in_mediation` como `en_disputa`. Los eventos `partially_refunded`, si el proveedor los devuelve, también se derivan a revisión: el reembolso parcial requiere consultar el detalle de devoluciones y no se calcula ni revierte automáticamente en esta versión.
 - Envía el evento a `registrar_pago_mercado_pago_seguro`, que bloquea el pedido dentro de una transacción y serializa notificaciones concurrentes.
 - Si aparece un segundo ID de pago aprobado para el mismo pedido, guarda el registro como `duplicado_revision` y devuelve 200 sólo después de que la RPC confirmó el guardado; no vuelve a confirmar el pedido ni vuelve a marcar la comisión como cobrada.
-- Conserva estados aprobados y reembolsados ante notificaciones viejas; un reembolso/contracargo del primer pago revierte la comisión registrada.
+- Conserva estados aprobados y reembolsados ante notificaciones viejas; un reembolso/contracargo del primer pago revierte la comisión registrada, incluso si el pago había pasado previamente por `en_disputa`.
 
 La migración agrega, si faltan, los campos de referencia/idempotencia/confirmación usados por el panel y el checkout, y crea índices únicos para evitar repetir un ID de pago o una clave de idempotencia. Antes de crear los índices, aborta si detecta duplicados históricos.
 
@@ -150,6 +150,7 @@ La migración agrega, si faltan, los campos de referencia/idempotencia/confirmac
 | Notificación vieja pendiente/rechazada después de aprobado | El pago sigue aprobado |
 | Notificación vieja aprobada después de reembolso/contracargo | El pago sigue reembolsado |
 | Reembolso del pago original | Pedido reembolsado y comisión revertida una sola vez |
+| Pago aprobado que pasa a `en_disputa` y luego se reembolsa/contracarga | Pedido reembolsado y comisión revertida una sola vez |
 | Vendedor, comercio, importe, moneda o entorno no coincidente | No se confirma el pedido; se registra el error para reintento/revisión |
 
 ## Auditoría de esquema Supabase (solo lectura, 2026-12-02)
@@ -225,3 +226,10 @@ Caso agregado a la matriz de pruebas: **pago A aprobado por Mercado Pago, pero g
 La ejecución de GitHub Actions [run #6](https://github.com/gonzaloemaolivera-byte/Encontraloya/actions/runs/46805541842) terminó correctamente. `deno check --no-lock` pasó para las tres funciones: `crear-pedido`, `mp-create-preference` y `mp-payment-webhook`. La primera ejecución había detectado errores de tipado en las dos funciones Mercado Pago; se corrigió la anotación del cliente Supabase en esta rama y la segunda ejecución pasó.
 
 Este resultado valida el chequeo estático TypeScript/Deno, **no** valida la ejecución de SQL, las migraciones PostgreSQL, las respuestas reales de Mercado Pago ni el flujo end-to-end con pagos TEST. Esas pruebas siguen pendientes y no se realizó ningún despliegue.
+
+
+## Corrección adicional: reembolso después de una disputa (2026-12-02)
+
+La revisión detectó que un pago podía pasar de `aprobado` a `en_disputa` (por mediación de Mercado Pago o por una diferencia de comisión) y luego recibir un evento definitivo `refunded` o `charged_back`. La versión anterior de la RPC solo revertía pedido y comisión si el estado inmediatamente anterior era `aprobado`, por lo que ese camino podía dejar una comisión cobrada sin revertir.
+
+Se corrigió la condición en esta rama para ejecutar la reversión cuando el estado anterior sea `aprobado` **o** `en_disputa`. La operación sigue siendo idempotente: una vez guardado como `reembolsado`, una notificación repetida no vuelve a aplicar la transición. Pendiente validar en PostgreSQL y con eventos de prueba TEST; no se aplicó en Supabase.
