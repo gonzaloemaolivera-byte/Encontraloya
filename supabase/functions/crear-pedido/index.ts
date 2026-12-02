@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
   if (!validUuid(comercioId)) return json(400, { ok: false, mensaje: "Comercio inválido." });
   if (nombre.length < 2 || nombre.length > 120) return json(400, { ok: false, mensaje: "Ingresá tu nombre." });
   if (telefono.length < 8 || telefono.length > 30) return json(400, { ok: false, mensaje: "Ingresá un teléfono válido." });
-  if (email.length > 160 || (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+  if (email.length > 160 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return json(400, { ok: false, mensaje: "Revisá el correo electrónico." });
   }
   if (direccion.length > 300 || notas.length > 1000) {
