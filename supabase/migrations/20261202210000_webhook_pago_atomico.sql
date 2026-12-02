@@ -76,6 +76,7 @@ DECLARE
   v_estado_mp text;
   v_estado_nuevo text;
   v_importe numeric(14,2);
+  v_marketplace_fee numeric(14,2);
   v_total numeric(14,2);
   v_moneda text;
   v_live boolean;
@@ -98,6 +99,7 @@ BEGIN
   v_seller_id := nullif(trim(p_evento->>'seller_id'), '');
   v_estado_mp := lower(coalesce(p_evento->>'payment_status',''));
   v_importe := (p_evento->>'importe')::numeric;
+  v_marketplace_fee := nullif(p_evento->>'marketplace_fee','')::numeric;
   v_moneda := upper(coalesce(p_evento->>'moneda',''));
   v_live := (p_evento->>'live_mode')::boolean;
   v_datos := coalesce(p_evento->'datos_operativos','{}'::jsonb);
@@ -117,6 +119,10 @@ BEGIN
     WHEN 'cancelled' THEN 'cancelado'
     WHEN 'refunded' THEN 'reembolsado'
     WHEN 'charged_back' THEN 'reembolsado'
+    WHEN 'in_mediation' THEN 'en_disputa'
+    -- Un reembolso parcial requiere consultar el endpoint de devoluciones
+    -- y calcular el importe efectivamente devuelto; se deriva a revisión.
+    WHEN 'partially_refunded' THEN 'en_disputa'
     ELSE NULL
   END;
   IF v_estado_nuevo IS NULL THEN
@@ -201,12 +207,28 @@ BEGIN
   ELSIF v_estado_anterior = 'reembolsado' AND v_estado_nuevo <> 'reembolsado' THEN
     -- Una notificación atrasada nunca puede revertir un reembolso/contracargo.
     v_estado_nuevo := 'reembolsado';
-  ELSIF v_estado_anterior = 'aprobado' AND v_estado_nuevo NOT IN ('aprobado','reembolsado') THEN
+  ELSIF v_estado_anterior = 'aprobado' AND v_estado_nuevo NOT IN ('aprobado','reembolsado','en_disputa') THEN
     -- Una notificación vieja nunca puede degradar un pago aprobado.
+    -- Una disputa real sí se conserva para revisión sin revertir automáticamente la comisión.
     v_estado_nuevo := 'aprobado';
   END IF;
 
+  -- No confirmar una operación si Mercado Pago no devuelve exactamente la
+  -- comisión que se guardó para el pedido. El pago queda en revisión y no
+  -- liquida la comisión ni confirma el pedido automáticamente.
+  IF v_estado_nuevo = 'aprobado'
+     AND v_estado_anterior IS DISTINCT FROM 'aprobado'
+     AND (v_marketplace_fee IS NULL
+          OR abs(v_marketplace_fee - v_comision.importe_comision) > 0.01) THEN
+    v_estado_nuevo := 'en_disputa';
+  END IF;
+
   v_datos := v_datos || jsonb_build_object(
+    'marketplace_fee_recibida', v_marketplace_fee,
+    'marketplace_fee_esperada', v_comision.importe_comision,
+    'marketplace_fee_validada',
+      (v_marketplace_fee IS NOT NULL
+       AND abs(v_marketplace_fee - v_comision.importe_comision) <= 0.01),
     'payment_id', v_pago_id,
     'payment_status', v_estado_mp,
     'live_mode', v_live,
