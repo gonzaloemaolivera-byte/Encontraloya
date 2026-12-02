@@ -211,3 +211,10 @@ Se actualizó esta rama del PR #59, sin tocar `main` ni Supabase:
 - Un eventual `partially_refunded` se deriva a revisión. No se automatiza la reversión parcial: primero hay que consultar el recurso de devoluciones y definir el cálculo proporcional de comisión, para evitar registrar importes incorrectos.
 
 Esta corrección es una revisión estática de código. Sigue pendiente ejecutar Deno/PostgreSQL, probar respuestas reales de Mercado Pago en TEST y validar la semántica del campo `marketplace_fee` con un pago real de prueba antes de habilitarla.
+
+
+## Refuerzo adicional: pagos aprobados que quedan en revisión (2026-12-02)
+
+La RPC ahora considera como posible cobro previo tanto un pago `aprobado` como uno `en_disputa` al evaluar si puede aprobar otro ID de pago para el mismo pedido. Esto cubre, entre otros, el caso en que Mercado Pago informa un pago aprobado pero la comisión aplicada falta o no coincide con la comisión guardada: el primer cobro queda en revisión y un segundo pago no debe confirmar el pedido ni liquidar otra comisión mientras el incidente siga sin resolver.
+
+Caso agregado a la matriz de pruebas: **pago A aprobado por Mercado Pago, pero guardado localmente como `en_disputa` por diferencia de `marketplace_fee`; luego llega el pago B aprobado para el mismo pedido**. Resultado esperado: B queda `duplicado_revision`; no se confirma el pedido ni se liquida la comisión por B. Esta protección es una corrección estática pendiente de ejecución en PostgreSQL y de prueba con pagos TEST; no está desplegada.
