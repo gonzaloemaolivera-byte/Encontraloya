@@ -105,15 +105,22 @@ Deno.serve(async (req: Request) => {
       .eq("estado_publicacion", "activo")
       .limit(MAX_RESULTS);
 
+    // Un solo .or() para evitar que filtros OR repetidos se pisen en PostgREST.
+    const shopOrGroups: string[] = [];
     if (termino) {
-      shopsQuery = shopsQuery.or(
-        `nombre.ilike.%${termino}%,rubro.ilike.%${termino}%,que_vende.ilike.%${termino}%`,
+      shopOrGroups.push(
+        `or(nombre.ilike.%${termino}%,rubro.ilike.%${termino}%,que_vende.ilike.%${termino}%)`,
       );
     }
     if (localidad) {
-      shopsQuery = shopsQuery.or(
-        `localidad.ilike.%${localidad}%,provincia.ilike.%${localidad}%,cobertura_localidades.ilike.%${localidad}%`,
+      shopOrGroups.push(
+        `or(localidad.ilike.%${localidad}%,provincia.ilike.%${localidad}%,cobertura_localidades.ilike.%${localidad}%)`,
       );
+    }
+    if (shopOrGroups.length === 1) {
+      shopsQuery = shopsQuery.or(shopOrGroups[0].slice(3, -1));
+    } else if (shopOrGroups.length > 1) {
+      shopsQuery = shopsQuery.or(`and(${shopOrGroups.join(",")})`);
     }
     if (categoria) shopsQuery = shopsQuery.ilike("rubro", `%${categoria}%`);
 
@@ -131,14 +138,14 @@ Deno.serve(async (req: Request) => {
         `nombre.ilike.%${termino}%,descripcion.ilike.%${termino}%,categoria.ilike.%${termino}%`,
       );
     }
+    // PostgREST no admite un .or() que mezcle columnas de la tabla base
+    // y de la relación embebida. Para publicaciones, filtrar por localidad
+    // del comercio asociado; la búsqueda de cobertura se resuelve en comercios.
     if (localidad) {
-      productsQuery = productsQuery.or(
-        `localidad.ilike.%${localidad}%,provincia.ilike.%${localidad}%,cobertura_localidades.ilike.%${localidad}%`,
-        { referencedTable: "comercios" },
-      );
+      productsQuery = productsQuery.ilike("comercio.localidad", `%${localidad}%`);
     }
     if (categoria) productsQuery = productsQuery.ilike("categoria", `%${categoria}%`);
-    if (tipo) productsQuery = productsQuery.ilike("tipo", tipo);
+    if (tipo) productsQuery = productsQuery.eq("tipo", tipo);
 
     const [shopsResult, productsResult] = await Promise.all([
       shopsQuery,
