@@ -102,3 +102,17 @@ Se incorporó `supabase/functions/crear-pedido/index.ts` a esta rama, adaptada a
 La inspección del repositorio no demuestra qué funciones o migraciones están desplegadas actualmente en Supabase. Eso requiere una verificación separada de solo lectura antes de planificar cualquier despliegue.
 
 Esta rama no autoriza aplicar migraciones, cambiar secretos, conectar/desconectar cuentas, fusionar a `main` ni publicar funciones.
+
+
+## Segunda función recuperada: `mp-create-preference`
+
+Se incorporó `supabase/functions/mp-create-preference/index.ts` a esta rama, todavía sin desplegar:
+
+- Valida `pedido_id + checkout_token` contra el hash privado y exige que no haya vencido `checkout_expira_at` (con compatibilidad temporal para tokens antiguos que sólo tienen `expira_at`).
+- Comprueba que el pedido siga pendiente, que el importe sea positivo en ARS, que no exista ya un pago aprobado y que la conexión OAuth corresponda al mismo vendedor.
+- Renueva el token OAuth cifrado cuando corresponde y exige que la renovación conserve el mismo entorno TEST/PROD.
+- Usa la comisión ya guardada para ese pedido; no calcula ni aplica un porcentaje fijo en esta función.
+- Envía a Mercado Pago una clave estable `X-Idempotency-Key` derivada del ID del pedido, de modo que los reintentos del mismo checkout puedan reutilizar la operación. La API de preferencias también tiene un ejemplo oficial de uso de esa cabecera en el SDK de Mercado Pago.
+- Configura el vencimiento de la preferencia para que no supere el plazo de autorización del checkout y guarda la referencia/preferencia para reutilizarla.
+
+**Pendiente de prueba:** verificar en cuentas TEST que el endpoint de preferencias acepte la cabecera de idempotencia en el flujo OAuth usado, que el enlace devuelto corresponda al entorno del vendedor y que la preferencia no sobreviva al vencimiento del checkout. La idempotencia externa reduce duplicados ante reintentos, pero no sustituye la revisión transaccional de los pagos ni el webhook. El código aún debe pasar revisión y pruebas en un entorno aislado antes de desplegarse.
