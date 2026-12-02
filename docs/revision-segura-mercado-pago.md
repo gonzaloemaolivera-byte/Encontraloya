@@ -305,3 +305,15 @@ Se consultó el catálogo de PostgreSQL y los privilegios efectivos del proyecto
 **Evaluación:** no se observa un bloqueo de permisos para las rutas privilegiadas que actualizan pedidos mediante `service_role` o funciones `SECURITY DEFINER` propiedad de `postgres`. El trigger no necesita ser llamado directamente por el cliente; revocar EXECUTE a `PUBLIC`, `anon` y `authenticated` no impide que PostgreSQL ejecute un trigger ya creado.
 
 **Límite:** esta comprobación no ejecuta una transición real a `completado`, ni demuestra todos los caminos de escritura de la aplicación. La extensión del vencimiento deberá verificarse en una base aislada con un pedido de prueba y un token sintético. No se modificaron permisos, funciones, triggers, tokens ni pedidos de producción.
+
+
+## Revisión estática del contrato entre Edge Functions y RPC (2026-12-02)
+
+Se compararon los campos enviados por las tres funciones con las columnas y argumentos usados por las migraciones de checkout/webhook:
+
+- `crear-pedido` inserta `token_hash`, `expira_at`, `checkout_expira_at` y `seguimiento_expira_at`; los nombres coinciden con la tabla y la migración de vencimientos.
+- `mp-create-preference` consulta `checkout_expira_at` con compatibilidad a `expira_at`, y envía `marketplace_fee` al crear la preferencia.
+- `mp-payment-webhook` consulta el pago a Mercado Pago, valida moneda, entorno e importe, y envía a `registrar_pago_mercado_pago_seguro(p_evento)` los campos `pedido_id`, `comercio_id`, `payment_id`, `seller_id`, `payment_status`, `importe`, `moneda`, `live_mode`, `marketplace_fee`, `fecha_aprobacion` y `datos_operativos`. La RPC consume esos mismos nombres.
+- La función también registra en `datos_operativos` la evidencia de la notificación y los importes recibidos para facilitar conciliación.
+
+**Resultado:** no se encontró una discrepancia nominal entre el payload del webhook y los argumentos leídos por la RPC, ni entre los nombres de columnas de vencimiento escritos y consultados por las funciones. Esta es una revisión estática del código fuente; no ejecuta la RPC ni prueba tipos, permisos, transacciones o respuestas reales de Mercado Pago. La validación SQL aislada y la matriz de nueve escenarios continúan pendientes.
