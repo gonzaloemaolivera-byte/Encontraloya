@@ -4,7 +4,7 @@
 // No devuelve teléfono, dirección, contacto interno, propietario ni comisiones.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
-import { cleanText, filterText } from "./search-utils.ts";
+import { cleanText, filterText, readBodyLimited } from "./search-utils.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -46,18 +46,20 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { ok: false, mensaje: "Método no permitido." });
 
-  const length = Number(req.headers.get("content-length") || "0");
-  if (length > MAX_BODY) return reply(413, { ok: false, mensaje: "Solicitud demasiado grande." });
+  const contentType = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return reply(415, { ok: false, mensaje: "Se requiere una solicitud JSON." });
+  }
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || req.headers.get("cf-connecting-ip")
-    || "unknown";
+  // Solo usamos la cabecera de IP que establece el proxy Cloudflare.
+  // x-forwarded-for puede ser aportada/manipulada por el cliente.
+  const ip = req.headers.get("cf-connecting-ip") || "unknown";
   if (!allowed(ip)) return reply(429, { ok: false, mensaje: "Demasiadas consultas. Probá nuevamente en un minuto." });
 
   let body: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).length > MAX_BODY) {
+    const raw = await readBodyLimited(req, MAX_BODY);
+    if (raw === null) {
       return reply(413, { ok: false, mensaje: "Solicitud demasiado grande." });
     }
     body = JSON.parse(raw);
@@ -93,6 +95,8 @@ Deno.serve(async (req: Request) => {
       .from("comercios")
       .select("id,nombre,rubro,localidad,provincia,que_vende,cobertura_localidades,logo_url")
       .eq("estado_publicacion", "activo")
+      .order("nombre", { ascending: true })
+      .order("id", { ascending: true })
       .limit(MAX_RESULTS);
 
     // Un solo .or() para evitar que filtros OR repetidos se pisen en PostgREST.
@@ -117,10 +121,12 @@ Deno.serve(async (req: Request) => {
     let productsQuery = db
       .from("productos")
       .select(
-        "id,nombre,descripcion,categoria,precio,moneda,tipo,imagen_url,comercio:comercios!inner(id,nombre,rubro,localidad,provincia,que_vende,cobertura_localidades,logo_url)",
+        "id,nombre,descripcion,categoria,precio,moneda,tipo,imagen_url,comercio:comercios!inner(id,nombre,rubro,localidad,provincia,que_vende,cobertura_localidades,logo_url,estado_publicacion)",
       )
       .eq("disponible", true)
       .eq("comercio.estado_publicacion", "activo")
+      .order("nombre", { ascending: true })
+      .order("id", { ascending: true })
       .limit(MAX_RESULTS);
 
     if (termino) {
@@ -147,10 +153,48 @@ Deno.serve(async (req: Request) => {
       return reply(500, { ok: false, mensaje: "No pudimos consultar el catálogo." });
     }
 
+    // Segunda barrera: la respuesta solo contiene estas propiedades aunque
+    // en el futuro se amplíen accidentalmente los SELECT de Supabase.
+    const comercios = (shopsResult.data ?? []).map((row) => ({
+      id: row.id,
+      nombre: row.nombre,
+      rubro: row.rubro,
+      localidad: row.localidad,
+      provincia: row.provincia,
+      que_vende: row.que_vende,
+      cobertura_localidades: row.cobertura_localidades,
+      logo_url: row.logo_url,
+    }));
+    const publicaciones = (productsResult.data ?? []).map((row) => {
+      const related = row.comercio && typeof row.comercio === "object"
+        ? row.comercio as Record<string, unknown>
+        : {};
+      return {
+        id: row.id,
+        nombre: row.nombre,
+        descripcion: row.descripcion,
+        categoria: row.categoria,
+        precio: row.precio,
+        moneda: row.moneda,
+        tipo: row.tipo,
+        imagen_url: row.imagen_url,
+        comercio: {
+          id: related.id,
+          nombre: related.nombre,
+          rubro: related.rubro,
+          localidad: related.localidad,
+          provincia: related.provincia,
+          que_vende: related.que_vende,
+          cobertura_localidades: related.cobertura_localidades,
+          logo_url: related.logo_url,
+        },
+      };
+    });
+
     return reply(200, {
       ok: true,
-      comercios: shopsResult.data ?? [],
-      publicaciones: productsResult.data ?? [],
+      comercios,
+      publicaciones,
       limite_por_tipo: MAX_RESULTS,
       nota: "Los precios y la disponibilidad deben confirmarse con cada comercio.",
     });
