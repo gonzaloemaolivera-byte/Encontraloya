@@ -61,7 +61,7 @@ No seleccionar ni devolver:
 3. No aparecen propietarios, teléfonos privados, direcciones internas, comisiones ni datos de compradores.
 4. Un comercio pausado o una publicación no disponible no aparece.
 5. Entradas vacías, excesivas o malformadas se rechazan.
-6. El resultado tiene límite máximo y orden estable.
+6. El resultado tiene límite máximo, orden estable y una segunda lista permitida al serializar la respuesta.
 7. El modelo no puede solicitar SQL libre ni elegir campos arbitrarios.
 8. La función no puede escribir en ninguna tabla.
 9. El registro público y los paneles actuales no cambian.
