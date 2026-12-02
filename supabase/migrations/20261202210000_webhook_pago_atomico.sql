@@ -277,7 +277,11 @@ BEGIN
         importe_cobrado = importe_comision,
         actualizado_at = now()
     WHERE pedido_id = v_pedido_id;
-  ELSIF v_estado_nuevo = 'reembolsado' AND v_estado_anterior = 'aprobado' THEN
+  ELSIF v_estado_nuevo = 'reembolsado'
+        AND v_estado_anterior IN ('aprobado', 'en_disputa') THEN
+    -- Un pago aprobado puede pasar primero por en_disputa (mediación o
+    -- revisión de comisión). Si luego se confirma el reembolso/contracargo,
+    -- también hay que revertir la comisión y actualizar el pedido.
     UPDATE public.pedidos
     SET estado = 'reembolsado', actualizado_at = now()
     WHERE id = v_pedido_id;
