@@ -9,6 +9,18 @@ ALTER TABLE public.pagos
   ADD COLUMN IF NOT EXISTS actualizado_at timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS datos_operativos jsonb;
 
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.pagos
+    WHERE idempotencia IS NOT NULL
+    GROUP BY idempotencia
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Hay claves de idempotencia repetidas en pagos; revisar antes de crear el índice único';
+  END IF;
+END $;
+
 CREATE UNIQUE INDEX IF NOT EXISTS pagos_idempotencia_uidx
   ON public.pagos(idempotencia)
   WHERE idempotencia IS NOT NULL;
@@ -161,6 +173,9 @@ BEGIN
     ELSE
       v_estado_nuevo := 'duplicado_revision';
     END IF;
+  ELSIF v_estado_anterior = 'reembolsado' AND v_estado_nuevo <> 'reembolsado' THEN
+    -- Una notificación atrasada nunca puede revertir un reembolso/contracargo.
+    v_estado_nuevo := 'reembolsado';
   ELSIF v_estado_anterior = 'aprobado' AND v_estado_nuevo NOT IN ('aprobado','reembolsado') THEN
     -- Una notificación vieja nunca puede degradar un pago aprobado.
     v_estado_nuevo := 'aprobado';
