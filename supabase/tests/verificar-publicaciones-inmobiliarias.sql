@@ -15,6 +15,24 @@ BEGIN
   -- Usuario 1 puede publicar producto y servicio usando los argumentos históricos.
   PERFORM pg_catalog.set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
 
+  -- La tabla también debe rechazar inmuebles incompletos aunque no usen la RPC.
+  BEGIN
+    INSERT INTO public.productos (comercio_id,nombre,categoria,precio,moneda,disponible,tipo)
+    VALUES ('10000000-0000-4000-8000-000000000001','Inmueble incompleto','Inmuebles',100,'ARS',true,'inmueble');
+    RAISE EXCEPTION 'La tabla aceptó un inmueble sin operación ni tipo de propiedad.';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  -- Un alquiler directo tampoco puede omitir su periodicidad.
+  BEGIN
+    INSERT INTO public.productos (comercio_id,nombre,categoria,precio,moneda,disponible,tipo,operacion_inmueble,tipo_propiedad)
+    VALUES ('10000000-0000-4000-8000-000000000001','Alquiler sin período','Inmuebles',100,'ARS',true,'inmueble','alquiler','departamento');
+    RAISE EXCEPTION 'La tabla aceptó un alquiler sin periodicidad.';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   v_result := public.crear_publicacion(
     '10000000-0000-4000-8000-000000000001',
     'Producto de prueba',
