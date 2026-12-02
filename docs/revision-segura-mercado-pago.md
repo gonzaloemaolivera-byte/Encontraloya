@@ -116,3 +116,21 @@ Se incorporó `supabase/functions/mp-create-preference/index.ts` a esta rama, to
 - Configura el vencimiento de la preferencia para que no supere el plazo de autorización del checkout y guarda la referencia/preferencia para reutilizarla.
 
 **Pendiente de prueba:** verificar en cuentas TEST que el endpoint de preferencias acepte la cabecera de idempotencia en el flujo OAuth usado, que el enlace devuelto corresponda al entorno del vendedor y que la preferencia no sobreviva al vencimiento del checkout. La idempotencia externa reduce duplicados ante reintentos, pero no sustituye la revisión transaccional de los pagos ni el webhook. El código aún debe pasar revisión y pruebas en un entorno aislado antes de desplegarse.
+
+
+## Tercera parte recuperada: webhook Mercado Pago
+
+Se añadió `supabase/functions/mp-payment-webhook/index.ts` a esta rama, junto con la RPC transaccional de la migración `20261202210000_webhook_pago_atomico.sql`.
+
+El webhook:
+- Acepta sólo POST JSON y limita el tamaño del cuerpo.
+- Valida `x-signature` y `x-request-id` con HMAC-SHA256 usando `MP_WEBHOOK_SECRET`, construyendo el manifiesto con `data.id` en minúsculas.
+- Consulta el pago directamente a la API de Mercado Pago con la credencial OAuth del vendedor; no confía en el estado que trae el navegador ni en el cuerpo de la notificación para decidir si se cobró.
+- Verifica vendedor/collector, comercio, pedido, moneda ARS, importe, importe pagado y entorno TEST/producción.
+- Envía el evento a `registrar_pago_mercado_pago_seguro`, que bloquea el pedido dentro de una transacción y serializa notificaciones concurrentes.
+- Si aparece un segundo ID de pago aprobado para el mismo pedido, guarda el registro como `duplicado_revision` y devuelve 200 sólo después de que la RPC confirmó el guardado; no vuelve a confirmar el pedido ni vuelve a marcar la comisión como cobrada.
+- Conserva estados aprobados y reembolsados ante notificaciones viejas; un reembolso/contracargo del primer pago revierte la comisión registrada.
+
+La migración agrega, si faltan, los campos de referencia/idempotencia/confirmación usados por el panel y el checkout, y crea índices únicos para evitar repetir un ID de pago o una clave de idempotencia. Antes de crear los índices, aborta si detecta duplicados históricos.
+
+**Pendiente de validación obligatoria:** el repositorio no contiene una definición canónica completa de la tabla `pagos` ni demuestra el esquema actualmente desplegado. Por eso, aunque la migración usa `ADD COLUMN IF NOT EXISTS`, debe contrastarse en lectura contra Supabase y ejecutarse en una base de pruebas descartable antes de aprobarla. También hay que probar con cuentas TEST la firma real, renovaciones OAuth, reintentos, notificaciones fuera de orden, pagos distintos para un pedido, reembolsos y contracargos. No se ha desplegado ni aplicado nada.
