@@ -134,3 +134,20 @@ El webhook:
 La migración agrega, si faltan, los campos de referencia/idempotencia/confirmación usados por el panel y el checkout, y crea índices únicos para evitar repetir un ID de pago o una clave de idempotencia. Antes de crear los índices, aborta si detecta duplicados históricos.
 
 **Pendiente de validación obligatoria:** el repositorio no contiene una definición canónica completa de la tabla `pagos` ni demuestra el esquema actualmente desplegado. Por eso, aunque la migración usa `ADD COLUMN IF NOT EXISTS`, debe contrastarse en lectura contra Supabase y ejecutarse en una base de pruebas descartable antes de aprobarla. También hay que probar con cuentas TEST la firma real, renovaciones OAuth, reintentos, notificaciones fuera de orden, pagos distintos para un pedido, reembolsos y contracargos. No se ha desplegado ni aplicado nada.
+
+
+### Matriz de pruebas obligatoria del webhook (aún no ejecutada)
+
+| Caso | Resultado esperado |
+|---|---|
+| Firma inválida o ausente | 401; no se consulta ni registra el pago |
+| Notificación repetida del mismo ID | Actualización idempotente; una sola fila lógica |
+| Pago pendiente que luego pasa a aprobado | Se confirma el pedido una sola vez y se registra la comisión guardada |
+| Dos IDs distintos, ambos aprobados | El segundo queda `duplicado_revision`; pedido y comisión no se vuelven a confirmar |
+| Segundo pago que primero llegó pendiente y luego aprobado | También queda `duplicado_revision` |
+| Notificación vieja pendiente/rechazada después de aprobado | El pago sigue aprobado |
+| Notificación vieja aprobada después de reembolso/contracargo | El pago sigue reembolsado |
+| Reembolso del pago original | Pedido reembolsado y comisión revertida una sola vez |
+| Vendedor, comercio, importe, moneda o entorno no coincidente | No se confirma el pedido; se registra el error para reintento/revisión |
+
+No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión realizada es estática sobre los archivos versionados. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
