@@ -233,3 +233,21 @@ Este resultado valida el chequeo estático TypeScript/Deno, **no** valida la eje
 La revisión detectó que un pago podía pasar de `aprobado` a `en_disputa` (por mediación de Mercado Pago o por una diferencia de comisión) y luego recibir un evento definitivo `refunded` o `charged_back`. La versión anterior de la RPC solo revertía pedido y comisión si el estado inmediatamente anterior era `aprobado`, por lo que ese camino podía dejar una comisión cobrada sin revertir.
 
 Se corrigió la condición en esta rama para ejecutar la reversión cuando el estado anterior sea `aprobado` **o** `en_disputa`. La operación sigue siendo idempotente: una vez guardado como `reembolsado`, una notificación repetida no vuelve a aplicar la transición. Pendiente validar en PostgreSQL y con eventos de prueba TEST; no se aplicó en Supabase.
+
+
+## Reembolso de pagos en disputa sin revertir ventas ajenas (2026-12-02)
+
+Se detectó una interacción peligrosa entre dos reglas: los pagos aprobados tardíos se retienen como `en_disputa` cuando el pedido ya no está pendiente, y los reembolsos posteriores a `en_disputa` podían cambiar el pedido a `reembolsado` y revertir la comisión aunque el pedido hubiera sido confirmado por efectivo u otra vía.
+
+La RPC ahora conserva dos indicadores en `pagos.datos_operativos`: `pedido_confirmado_por_este_pago` y `comision_cobrada_por_este_pago`. Se establecen cuando ese ID de Mercado Pago es el que realmente confirma el pedido y liquida la comisión. Si posteriormente el pago entra en disputa y luego se reembolsa/contracarga, solo revierte esas entidades cuando los indicadores confirman que este pago las había aplicado. Un cobro tardío, duplicado o que nunca superó la revisión de comisión puede quedar registrado como reembolsado sin cambiar el pedido original ni su comisión.
+
+También se evita que una notificación repetida de aprobado convierta nuevamente en disputa un pago que ya había confirmado correctamente el pedido y la comisión.
+
+Casos obligatorios para PostgreSQL/TEST:
+1. Pago A confirma pedido pendiente y comisión; luego pasa a disputa y se reembolsa: pedido reembolsado y comisión revertida.
+2. Pedido confirmado por efectivo; llega pago MP tardío A, queda en disputa; A se reembolsa: pedido sigue confirmado y comisión de la venta original no se toca.
+3. Pago A queda en disputa por diferencia de `marketplace_fee` y nunca confirma pedido/comisión; A se reembolsa: no se cambia el pedido ni se marca la comisión como revertida por A.
+4. Pago A en mediación desde pendiente, sin aprobación previa, luego reembolsado: no debe tratarse como una venta confirmada por A.
+5. Repetir el evento aprobado después de una aprobación válida: permanece aprobado, sin degradarse a disputa.
+
+La corrección está solo en la rama del PR. No se aplicó a Supabase ni se desplegó. La ejecución PostgreSQL y los eventos TEST siguen pendientes.
