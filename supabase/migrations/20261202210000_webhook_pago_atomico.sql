@@ -1,0 +1,242 @@
+-- Encontralo Ya: recepción transaccional e idempotente de pagos Mercado Pago.
+-- Esta migración se aplica únicamente después de verificar el esquema real.
+BEGIN;
+
+ALTER TABLE public.pagos
+  ADD COLUMN IF NOT EXISTS referencia_externa text,
+  ADD COLUMN IF NOT EXISTS idempotencia text,
+  ADD COLUMN IF NOT EXISTS fecha_confirmacion timestamptz,
+  ADD COLUMN IF NOT EXISTS actualizado_at timestamptz NOT NULL DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS datos_operativos jsonb;
+
+CREATE UNIQUE INDEX IF NOT EXISTS pagos_idempotencia_uidx
+  ON public.pagos(idempotencia)
+  WHERE idempotencia IS NOT NULL;
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.pagos
+    WHERE proveedor = 'mercado_pago'
+      AND referencia_externa IS NOT NULL
+    GROUP BY proveedor, referencia_externa
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Hay IDs de pago Mercado Pago repetidos; revisar antes de crear el índice único';
+  END IF;
+END $;
+
+CREATE UNIQUE INDEX IF NOT EXISTS pagos_mp_referencia_unica_uidx
+  ON public.pagos(proveedor, referencia_externa)
+  WHERE proveedor = 'mercado_pago' AND referencia_externa IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.registrar_pago_mercado_pago_seguro(p_evento jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_pedido_id uuid;
+  v_comercio_id uuid;
+  v_pago_id text;
+  v_seller_id text;
+  v_estado_mp text;
+  v_estado_nuevo text;
+  v_importe numeric(14,2);
+  v_total numeric(14,2);
+  v_moneda text;
+  v_live boolean;
+  v_datos jsonb;
+  v_pedido public.pedidos%rowtype;
+  v_comision public.comisiones%rowtype;
+  v_pago_actual public.pagos%rowtype;
+  v_otro_aprobado boolean := false;
+  v_es_duplicado boolean := false;
+  v_estado_anterior text;
+  v_pago_existia boolean := false;
+BEGIN
+  IF jsonb_typeof(p_evento) <> 'object' THEN
+    RAISE EXCEPTION 'Evento inválido';
+  END IF;
+
+  v_pedido_id := (p_evento->>'pedido_id')::uuid;
+  v_comercio_id := (p_evento->>'comercio_id')::uuid;
+  v_pago_id := nullif(trim(p_evento->>'payment_id'), '');
+  v_seller_id := nullif(trim(p_evento->>'seller_id'), '');
+  v_estado_mp := lower(coalesce(p_evento->>'payment_status',''));
+  v_importe := (p_evento->>'importe')::numeric;
+  v_moneda := upper(coalesce(p_evento->>'moneda',''));
+  v_live := (p_evento->>'live_mode')::boolean;
+  v_datos := coalesce(p_evento->'datos_operativos','{}'::jsonb);
+
+  IF v_pedido_id IS NULL OR v_comercio_id IS NULL OR v_pago_id IS NULL
+     OR v_seller_id IS NULL OR v_importe IS NULL OR v_importe <= 0
+     OR v_moneda <> 'ARS' OR v_live IS NULL THEN
+    RAISE EXCEPTION 'Datos del pago incompletos o inválidos';
+  END IF;
+
+  v_estado_nuevo := CASE v_estado_mp
+    WHEN 'approved' THEN 'aprobado'
+    WHEN 'pending' THEN 'pendiente'
+    WHEN 'in_process' THEN 'pendiente'
+    WHEN 'authorized' THEN 'pendiente'
+    WHEN 'rejected' THEN 'rechazado'
+    WHEN 'cancelled' THEN 'cancelado'
+    WHEN 'refunded' THEN 'reembolsado'
+    WHEN 'charged_back' THEN 'reembolsado'
+    ELSE NULL
+  END;
+  IF v_estado_nuevo IS NULL THEN
+    RAISE EXCEPTION 'Estado de Mercado Pago no reconocido';
+  END IF;
+
+  -- Serializa todos los pagos del mismo pedido, incluso si Mercado Pago
+  -- notifica simultáneamente dos IDs de pago diferentes.
+  SELECT * INTO v_pedido
+  FROM public.pedidos
+  WHERE id = v_pedido_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_pedido.comercio_id <> v_comercio_id THEN
+    RAISE EXCEPTION 'El pedido no corresponde al comercio';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.conexiones_mercado_pago c
+    JOIN public.mercado_pago_tokens_privado t ON t.comercio_id = c.comercio_id
+    WHERE c.comercio_id = v_comercio_id
+      AND c.estado = 'conectado'
+      AND c.usuario_mercado_pago_id = v_seller_id
+      AND t.usuario_mercado_pago_id = v_seller_id
+      AND t.live_mode = v_live
+  ) THEN
+    RAISE EXCEPTION 'La cuenta Mercado Pago no coincide con el comercio';
+  END IF;
+
+  v_total := v_pedido.total;
+  IF v_pedido.moneda <> 'ARS' OR abs(v_importe - v_total) > 0.01 THEN
+    RAISE EXCEPTION 'El importe del pago no coincide con el pedido';
+  END IF;
+
+  SELECT * INTO v_comision
+  FROM public.comisiones
+  WHERE pedido_id = v_pedido_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_comision.moneda <> 'ARS'
+     OR abs(v_comision.base_calculo - v_total) > 0.01
+     OR v_comision.importe_comision < 0
+     OR v_comision.importe_comision > v_total THEN
+    RAISE EXCEPTION 'La comisión del pedido no es válida';
+  END IF;
+
+  SELECT * INTO v_pago_actual
+  FROM public.pagos
+  WHERE proveedor = 'mercado_pago'
+    AND referencia_externa = v_pago_id
+  FOR UPDATE;
+
+  v_pago_existia := FOUND;
+  v_estado_anterior := v_pago_actual.estado;
+  IF v_pago_existia AND v_pago_actual.pedido_id <> v_pedido_id THEN
+    RAISE EXCEPTION 'El pago ya está asociado a otro pedido';
+  END IF;
+
+  IF NOT v_pago_existia AND v_estado_nuevo = 'aprobado' THEN
+    SELECT EXISTS (
+      SELECT 1 FROM public.pagos p
+      WHERE p.pedido_id = v_pedido_id
+        AND p.proveedor = 'mercado_pago'
+        AND p.estado = 'aprobado'
+        AND p.referencia_externa <> v_pago_id
+    ) INTO v_otro_aprobado;
+    v_es_duplicado := v_otro_aprobado;
+  ELSIF v_pago_existia AND v_estado_anterior IN ('duplicado_revision','duplicado_reembolsado') THEN
+    v_es_duplicado := true;
+  END IF;
+
+  IF v_es_duplicado THEN
+    IF v_estado_nuevo = 'reembolsado' THEN
+      v_estado_nuevo := 'duplicado_reembolsado';
+    ELSE
+      v_estado_nuevo := 'duplicado_revision';
+    END IF;
+  ELSIF v_estado_anterior = 'aprobado' AND v_estado_nuevo NOT IN ('aprobado','reembolsado') THEN
+    -- Una notificación vieja nunca puede degradar un pago aprobado.
+    v_estado_nuevo := 'aprobado';
+  END IF;
+
+  v_datos := v_datos || jsonb_build_object(
+    'payment_id', v_pago_id,
+    'payment_status', v_estado_mp,
+    'live_mode', v_live,
+    'incidencia_pago_duplicado', v_es_duplicado,
+    'actualizado_at', now()
+  );
+
+  IF v_pago_existia THEN
+    UPDATE public.pagos
+    SET estado = v_estado_nuevo,
+        importe = v_importe,
+        moneda = v_moneda,
+        fecha_confirmacion = CASE
+          WHEN v_estado_nuevo = 'aprobado' THEN coalesce(fecha_confirmacion, nullif(p_evento->>'fecha_aprobacion','')::timestamptz, now())
+          ELSE fecha_confirmacion
+        END,
+        datos_operativos = coalesce(datos_operativos,'{}'::jsonb) || v_datos,
+        actualizado_at = now()
+    WHERE proveedor = 'mercado_pago'
+      AND referencia_externa = v_pago_id;
+  ELSE
+    INSERT INTO public.pagos (
+      pedido_id, medio_pago, proveedor, estado, importe, moneda,
+      referencia_externa, idempotencia, fecha_confirmacion,
+      datos_operativos, actualizado_at
+    ) VALUES (
+      v_pedido_id, 'mercado_pago', 'mercado_pago', v_estado_nuevo,
+      v_importe, v_moneda, v_pago_id, 'mp-payment-' || v_pago_id,
+      CASE WHEN v_estado_nuevo = 'aprobado' THEN coalesce(nullif(p_evento->>'fecha_aprobacion','')::timestamptz, now()) ELSE NULL END,
+      v_datos, now()
+    );
+  END IF;
+
+  IF v_estado_nuevo = 'aprobado' AND NOT v_es_duplicado
+     AND v_estado_anterior IS DISTINCT FROM 'aprobado' THEN
+    UPDATE public.pedidos
+    SET estado = CASE WHEN estado = 'pendiente' THEN 'confirmado' ELSE estado END,
+        actualizado_at = now()
+    WHERE id = v_pedido_id;
+
+    UPDATE public.comisiones
+    SET estado = 'cobrada',
+        importe_cobrado = importe_comision,
+        actualizado_at = now()
+    WHERE pedido_id = v_pedido_id;
+  ELSIF v_estado_nuevo = 'reembolsado' AND v_estado_anterior = 'aprobado' THEN
+    UPDATE public.pedidos
+    SET estado = 'reembolsado', actualizado_at = now()
+    WHERE id = v_pedido_id;
+
+    UPDATE public.comisiones
+    SET estado = 'revertida',
+        importe_cobrado = 0,
+        actualizado_at = now()
+    WHERE pedido_id = v_pedido_id;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'pedido_id', v_pedido_id,
+    'payment_id', v_pago_id,
+    'estado', v_estado_nuevo,
+    'duplicado', v_es_duplicado
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.registrar_pago_mercado_pago_seguro(jsonb)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.registrar_pago_mercado_pago_seguro(jsonb)
+  TO service_role;
+
+COMMIT;
