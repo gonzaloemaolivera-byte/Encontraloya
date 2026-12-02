@@ -875,6 +875,7 @@ function renderProducts() {
       : "";
     const propertyFacts = isProperty ? [
       product.operacion_inmueble === "alquiler" ? "Alquiler" : "Venta",
+      product.operacion_inmueble === "alquiler" ? (product.periodo_alquiler === "mensual" ? "Precio por mes" : product.periodo_alquiler === "semanal" ? "Precio por semana" : product.periodo_alquiler === "diario" ? "Precio por día" : product.periodo_alquiler === "temporario" ? "Alquiler temporario" : "") : "",
       product.tipo_propiedad === "departamento" ? "Departamento" : product.tipo_propiedad === "casa_duplex" ? "Casa / dúplex" : product.tipo_propiedad === "terreno" ? "Terreno" : product.tipo_propiedad === "local_comercial" ? "Local comercial" : product.tipo_propiedad === "campo" ? "Campo" : "Inmueble",
       product.ambientes != null ? String(product.ambientes) + " ambientes" : "",
       product.dormitorios != null ? String(product.dormitorios) + " dormitorios" : "",
@@ -1090,7 +1091,7 @@ async function loadCatalog() {
 
   try {
     allProducts = await supabaseGet(
-      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia&disponible=eq.true&order=nombre.asc&limit=200"
+      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&disponible=eq.true&order=nombre.asc&limit=200"
     );
 
     const ids = [
