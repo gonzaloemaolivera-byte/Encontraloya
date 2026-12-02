@@ -9,38 +9,58 @@ ALTER TABLE public.pagos
   ADD COLUMN IF NOT EXISTS actualizado_at timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS datos_operativos jsonb;
 
-DO $
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM public.pagos
-    WHERE idempotencia IS NOT NULL
-    GROUP BY idempotencia
-    HAVING count(*) > 1
-  ) THEN
-    RAISE EXCEPTION 'Hay claves de idempotencia repetidas en pagos; revisar antes de crear el índice único';
-  END IF;
-END $;
+-- La base ya dispone de índices únicos globales para idempotencia y referencia
+-- externa. No se crean índices duplicados sobre las mismas columnas.
+-- Se amplía el CHECK existente para permitir registrar cobros duplicados
+-- sin tratarlos como pagos aprobados ni confirmar el pedido dos veces.
+ALTER TABLE public.pagos
+  DROP CONSTRAINT IF EXISTS pagos_estado_check;
 
-CREATE UNIQUE INDEX IF NOT EXISTS pagos_idempotencia_uidx
-  ON public.pagos(idempotencia)
-  WHERE idempotencia IS NOT NULL;
+ALTER TABLE public.pagos
+  ADD CONSTRAINT pagos_estado_check CHECK (
+    estado = ANY (ARRAY[
+      'pendiente'::text,
+      'aprobado'::text,
+      'rechazado'::text,
+      'cancelado'::text,
+      'reembolsado'::text,
+      'reembolso_parcial'::text,
+      'en_disputa'::text,
+      'duplicado_revision'::text,
+      'duplicado_reembolsado'::text
+    ])
+  );
 
-DO $
+-- No crear el índice a ciegas si la base ya contiene más de un pago aprobado.
+DO $$
+DECLARE
+  v_duplicados bigint;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM public.pagos
+  SELECT count(*) INTO v_duplicados
+  FROM (
+    SELECT pedido_id
+    FROM public.pagos
     WHERE proveedor = 'mercado_pago'
-      AND referencia_externa IS NOT NULL
-    GROUP BY proveedor, referencia_externa
+      AND estado = 'aprobado'
+    GROUP BY pedido_id
     HAVING count(*) > 1
-  ) THEN
-    RAISE EXCEPTION 'Hay IDs de pago Mercado Pago repetidos; revisar antes de crear el índice único';
-  END IF;
-END $;
+  ) duplicados;
 
-CREATE UNIQUE INDEX IF NOT EXISTS pagos_mp_referencia_unica_uidx
-  ON public.pagos(proveedor, referencia_externa)
-  WHERE proveedor = 'mercado_pago' AND referencia_externa IS NOT NULL;
+  IF v_duplicados > 0 THEN
+    RAISE EXCEPTION
+      'Hay % pedidos con más de un pago Mercado Pago aprobado. Revisar antes de aplicar el índice.',
+      v_duplicados;
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS pagos_un_aprobado_mp_por_pedido_uidx
+  ON public.pagos (pedido_id)
+  WHERE proveedor = 'mercado_pago'
+    AND estado = 'aprobado';
+
+COMMENT ON INDEX public.pagos_un_aprobado_mp_por_pedido_uidx IS
+  'Garantiza como máximo un pago Mercado Pago aprobado por pedido, también ante concurrencia.';
 
 CREATE OR REPLACE FUNCTION public.registrar_pago_mercado_pago_seguro(p_evento jsonb)
 RETURNS jsonb
