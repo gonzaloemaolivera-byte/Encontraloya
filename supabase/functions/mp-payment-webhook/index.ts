@@ -277,6 +277,7 @@ Deno.serve(async (req: Request) => {
           importe: amount,
           moneda: String(payment.currency_id || ""),
           live_mode: Boolean(payment.live_mode),
+          marketplace_fee: payment.marketplace_fee ?? null,
           fecha_aprobacion: payment.date_approved || null,
           datos_operativos: {
             payment_id: String(payment.id),
