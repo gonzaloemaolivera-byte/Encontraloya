@@ -218,3 +218,10 @@ Esta corrección es una revisión estática de código. Sigue pendiente ejecutar
 La RPC ahora considera como posible cobro previo tanto un pago `aprobado` como uno `en_disputa` al evaluar si puede aprobar otro ID de pago para el mismo pedido. Esto cubre, entre otros, el caso en que Mercado Pago informa un pago aprobado pero la comisión aplicada falta o no coincide con la comisión guardada: el primer cobro queda en revisión y un segundo pago no debe confirmar el pedido ni liquidar otra comisión mientras el incidente siga sin resolver.
 
 Caso agregado a la matriz de pruebas: **pago A aprobado por Mercado Pago, pero guardado localmente como `en_disputa` por diferencia de `marketplace_fee`; luego llega el pago B aprobado para el mismo pedido**. Resultado esperado: B queda `duplicado_revision`; no se confirma el pedido ni se liquida la comisión por B. Esta protección es una corrección estática pendiente de ejecución en PostgreSQL y de prueba con pagos TEST; no está desplegada.
+
+
+## Resultado de validación automática Deno (2026-12-02)
+
+La ejecución de GitHub Actions [run #6](https://github.com/gonzaloemaolivera-byte/Encontraloya/actions/runs/46805541842) terminó correctamente. `deno check --no-lock` pasó para las tres funciones: `crear-pedido`, `mp-create-preference` y `mp-payment-webhook`. La primera ejecución había detectado errores de tipado en las dos funciones Mercado Pago; se corrigió la anotación del cliente Supabase en esta rama y la segunda ejecución pasó.
+
+Este resultado valida el chequeo estático TypeScript/Deno, **no** valida la ejecución de SQL, las migraciones PostgreSQL, las respuestas reales de Mercado Pago ni el flujo end-to-end con pagos TEST. Esas pruebas siguen pendientes y no se realizó ningún despliegue.
