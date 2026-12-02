@@ -43,6 +43,8 @@ No seleccionar ni devolver:
 - Comercios: `estado_publicacion = 'activo'`.
 - Publicaciones: `disponible = true` y comercio asociado activo.
 - Consultas por texto normalizado, categoría, localidad o tipo, con límite estricto de resultados.
+- En comercios, texto y localidad se combinan como condiciones AND; dentro de cada grupo se busca con OR entre los campos correspondientes.
+- En publicaciones, el término se busca en campos de la publicación y la localidad se filtra por la localidad declarada del comercio asociado. La búsqueda de cobertura ampliada se ofrece mediante los resultados de comercios, porque PostgREST no permite un único filtro OR que mezcle campos de la tabla base y de la relación embebida.
 - No aceptar nombres de tablas, columnas, filtros SQL ni fragmentos de consulta enviados por el modelo o por el usuario.
 
 ### Controles de la Edge Function
