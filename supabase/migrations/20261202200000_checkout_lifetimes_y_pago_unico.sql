@@ -146,6 +146,37 @@ REVOKE ALL ON FUNCTION public.consultar_estado_pedido(uuid, text)
 GRANT EXECUTE ON FUNCTION public.consultar_estado_pedido(uuid, text)
   TO service_role;
 
+
+-- Mantiene el seguimiento extendido 90 días al completar el pedido, como
+-- requiere el flujo de reseñas existente. Se actualizan ambas columnas para
+-- conservar compatibilidad con funciones de reseñas que aún leen expira_at.
+CREATE OR REPLACE FUNCTION public.extender_token_seguimiento_para_resena()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.estado = 'completado' AND OLD.estado IS DISTINCT FROM NEW.estado THEN
+    UPDATE public.checkout_tokens_privado
+    SET expira_at = CASE
+          WHEN expira_at > pg_catalog.now() + interval '90 days'
+            THEN expira_at
+          ELSE pg_catalog.now() + interval '90 days'
+        END,
+        seguimiento_expira_at = CASE
+          WHEN seguimiento_expira_at > pg_catalog.now() + interval '90 days'
+            THEN seguimiento_expira_at
+          ELSE pg_catalog.now() + interval '90 days'
+        END
+    WHERE pedido_id = NEW.id;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.extender_token_seguimiento_para_resena()
+  FROM PUBLIC, anon, authenticated;
+
 COMMIT;
  THEN
     RETURN pg_catalog.jsonb_build_object(
