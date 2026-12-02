@@ -150,4 +150,20 @@ La migración agrega, si faltan, los campos de referencia/idempotencia/confirmac
 | Reembolso del pago original | Pedido reembolsado y comisión revertida una sola vez |
 | Vendedor, comercio, importe, moneda o entorno no coincidente | No se confirma el pedido; se registra el error para reintento/revisión |
 
-No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión realizada es estática sobre los archivos versionados. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
+## Auditoría de esquema Supabase (solo lectura, 2026-12-02)
+
+Se inspeccionó el proyecto real `egvchkzktjaitskcqlnr` en estado `ACTIVE_HEALTHY`, sin ejecutar DDL ni modificar filas.
+
+Hallazgos confirmados:
+- `pedidos`, `pagos`, `comisiones`, `conexiones_mercado_pago`, `mercado_pago_tokens_privado` y `checkout_tokens_privado` existen.
+- Las columnas usadas por la RPC y el webhook coinciden con el esquema actual, incluidos `access_token_enc`, `refresh_token_enc`, `expires_at`, `live_mode`, `referencia_externa`, `idempotencia`, `fecha_confirmacion` y `datos_operativos`.
+- `pagos` ya tiene índices únicos para `idempotencia` y `(proveedor, referencia_externa)`; la migración se corrigió para no crear índices redundantes.
+- La restricción `pagos_estado_check` original no permitía `duplicado_revision` ni `duplicado_reembolsado`. La migración del PR ahora amplía explícitamente esa restricción antes de usar esos estados.
+- La base no tenía pedidos con más de un pago Mercado Pago aprobado al momento de la consulta.
+- El valor actual de `configuracion_plataforma.porcentaje_comision` es 2. La revisión no lo modificó.
+- `checkout_tokens_privado` ya existe con RLS habilitado; las nuevas columnas de vencimiento se incorporan de forma compatible.
+- La función de seguimiento existente todavía valida `expira_at`; la migración nueva cambia la validación a `seguimiento_expira_at` con fallback compatible y mantiene la extensión para reseñas.
+
+La corrección de la restricción y la eliminación de índices redundantes quedaron únicamente en la rama del PR. No se aplicó ninguna migración en Supabase.
+
+No hay un motor PostgreSQL ni runtime Deno disponible en esta sesión para ejecutar la migración o las funciones. La revisión de esquema fue real y de solo lectura, pero la validación de ejecución sigue pendiente. Por eso, el código queda preparado para pruebas aisladas, no certificado como ejecutable ni listo para producción.
