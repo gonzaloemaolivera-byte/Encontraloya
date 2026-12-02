@@ -68,7 +68,7 @@ DECLARE
   v_result jsonb;
 BEGIN
   IF p_pedido_id IS NULL OR p_token IS NULL
-     OR p_token !~ '^[0-9a-fA-F]{64}
+     OR p_token !~ '^[0-9a-fA-F]{64}$' THEN
     RETURN pg_catalog.jsonb_build_object(
       'ok', false, 'mensaje', 'El código de seguimiento no es válido.'
     );
