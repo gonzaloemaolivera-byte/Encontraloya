@@ -9,9 +9,58 @@ ALTER TABLE public.pagos
   ADD COLUMN IF NOT EXISTS actualizado_at timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS datos_operativos jsonb;
 
-CREATE UNIQUE INDEX IF NOT EXISTS pagos_idempotencia_uidx
-  ON public.pagos(idempotencia)
-  WHERE idempotencia IS NOT NULL;
+-- La base ya dispone de índices únicos globales para idempotencia y referencia
+-- externa. No se crean índices duplicados sobre las mismas columnas.
+-- Se amplía el CHECK existente para permitir registrar cobros duplicados
+-- sin tratarlos como pagos aprobados ni confirmar el pedido dos veces.
+ALTER TABLE public.pagos
+  DROP CONSTRAINT IF EXISTS pagos_estado_check;
+
+ALTER TABLE public.pagos
+  ADD CONSTRAINT pagos_estado_check CHECK (
+    estado = ANY (ARRAY[
+      'pendiente'::text,
+      'aprobado'::text,
+      'rechazado'::text,
+      'cancelado'::text,
+      'reembolsado'::text,
+      'reembolso_parcial'::text,
+      'en_disputa'::text,
+      'duplicado_revision'::text,
+      'duplicado_reembolsado'::text
+    ])
+  );
+
+-- No crear el índice a ciegas si la base ya contiene más de un pago aprobado.
+DO $$
+DECLARE
+  v_duplicados bigint;
+BEGIN
+  SELECT count(*) INTO v_duplicados
+  FROM (
+    SELECT pedido_id
+    FROM public.pagos
+    WHERE proveedor = 'mercado_pago'
+      AND estado = 'aprobado'
+    GROUP BY pedido_id
+    HAVING count(*) > 1
+  ) duplicados;
+
+  IF v_duplicados > 0 THEN
+    RAISE EXCEPTION
+      'Hay % pedidos con más de un pago Mercado Pago aprobado. Revisar antes de aplicar el índice.',
+      v_duplicados;
+  END IF;
+END
+$$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS pagos_un_aprobado_mp_por_pedido_uidx
+  ON public.pagos (pedido_id)
+  WHERE proveedor = 'mercado_pago'
+    AND estado = 'aprobado';
+
+COMMENT ON INDEX public.pagos_un_aprobado_mp_por_pedido_uidx IS
+  'Garantiza como máximo un pago Mercado Pago aprobado por pedido, también ante concurrencia.';
 
 CREATE OR REPLACE FUNCTION public.registrar_pago_mercado_pago_seguro(p_evento jsonb)
 RETURNS jsonb
@@ -37,6 +86,7 @@ DECLARE
   v_otro_aprobado boolean := false;
   v_es_duplicado boolean := false;
   v_estado_anterior text;
+  v_pago_existia boolean := false;
 BEGIN
   IF jsonb_typeof(p_evento) <> 'object' THEN
     RAISE EXCEPTION 'Evento inválido';
@@ -118,12 +168,17 @@ BEGIN
     AND referencia_externa = v_pago_id
   FOR UPDATE;
 
+  v_pago_existia := FOUND;
   v_estado_anterior := v_pago_actual.estado;
-  IF FOUND AND v_pago_actual.pedido_id <> v_pedido_id THEN
+  IF v_pago_existia AND v_pago_actual.pedido_id <> v_pedido_id THEN
     RAISE EXCEPTION 'El pago ya está asociado a otro pedido';
   END IF;
 
-  IF NOT FOUND AND v_estado_nuevo = 'aprobado' THEN
+  IF v_pago_existia AND v_estado_anterior IN ('duplicado_revision','duplicado_reembolsado') THEN
+    v_es_duplicado := true;
+  ELSIF v_estado_nuevo = 'aprobado'
+        AND (NOT v_pago_existia OR v_estado_anterior IS DISTINCT FROM 'aprobado') THEN
+    -- También detecta el segundo cobro cuando primero había llegado como pendiente.
     SELECT EXISTS (
       SELECT 1 FROM public.pagos p
       WHERE p.pedido_id = v_pedido_id
@@ -132,16 +187,20 @@ BEGIN
         AND p.referencia_externa <> v_pago_id
     ) INTO v_otro_aprobado;
     v_es_duplicado := v_otro_aprobado;
-  ELSIF FOUND AND v_estado_anterior IN ('duplicado_revision','duplicado_reembolsado') THEN
-    v_es_duplicado := true;
   END IF;
 
-  IF v_es_duplicado THEN
+  IF v_estado_anterior = 'duplicado_reembolsado' THEN
+    v_es_duplicado := true;
+    v_estado_nuevo := 'duplicado_reembolsado';
+  ELSIF v_es_duplicado THEN
     IF v_estado_nuevo = 'reembolsado' THEN
       v_estado_nuevo := 'duplicado_reembolsado';
     ELSE
       v_estado_nuevo := 'duplicado_revision';
     END IF;
+  ELSIF v_estado_anterior = 'reembolsado' AND v_estado_nuevo <> 'reembolsado' THEN
+    -- Una notificación atrasada nunca puede revertir un reembolso/contracargo.
+    v_estado_nuevo := 'reembolsado';
   ELSIF v_estado_anterior = 'aprobado' AND v_estado_nuevo NOT IN ('aprobado','reembolsado') THEN
     -- Una notificación vieja nunca puede degradar un pago aprobado.
     v_estado_nuevo := 'aprobado';
@@ -155,7 +214,7 @@ BEGIN
     'actualizado_at', now()
   );
 
-  IF FOUND THEN
+  IF v_pago_existia THEN
     UPDATE public.pagos
     SET estado = v_estado_nuevo,
         importe = v_importe,
