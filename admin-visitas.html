@@ -17,7 +17,7 @@
 <section class="card login" id="loginCard">
 <h2>Acceso de administración</h2>
 <p class="muted">Ingresá el correo oficial de administración. Te enviaremos un enlace seguro para iniciar sesión.</p>
-<form id="loginForm"><div class="field"><label for="email">Correo de administración</label><input id="email" type="email" autocomplete="email" required value="administracionencontradoya@gmail.com" readonly></div><div style="margin-top:14px"><button class="btn" id="sendLink" type="submit">Enviar enlace de acceso</button></div></form>
+<form id="loginForm"><div class="field"><label for="email">Correo de administración</label><input id="email" type="email" autocomplete="email" required value="administracionencontraloya@gmail.com" readonly></div><div style="margin-top:14px"><button class="btn" id="sendLink" type="submit">Enviar enlace de acceso</button></div></form>
 <div class="msg" id="loginMessage" role="status"></div>
 </section>
 <section id="dashboard" class="hidden">
@@ -48,7 +48,7 @@
 "use strict";
 const SUPABASE_URL = "https://egvchkzktjaitskcqlnr.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj";
-const ADMIN_EMAIL = "administracionencontradoya@gmail.com";
+const ADMIN_EMAIL = "administracionencontraloya@gmail.com";
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
 let chart = null;
