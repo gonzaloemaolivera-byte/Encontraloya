@@ -42,17 +42,6 @@ function allowed(key: string): boolean {
   return entry.count <= MAX_REQUESTS;
 }
 
-function cleanText(value: unknown, max: number): string {
-  if (typeof value !== "string") return "";
-  return value.trim().replace(/[\u0000-\u001f\u007f]/g, "").slice(0, max);
-}
-
-// Restricción de caracteres para insertar texto seguro en filtros PostgREST.
-// No se aceptan comas, paréntesis, comodines ni operadores del lenguaje de filtros.
-function filterText(value: string): string {
-  return value.replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return reply(405, { ok: false, mensaje: "Método no permitido." });
