@@ -265,3 +265,29 @@ Se contrastó la lógica nueva del webhook con las funciones y estados reales de
 **Pendiente de conciliación manual antes de habilitar la nueva RPC:** verificar el origen del pago histórico aprobado cuya comisión sigue `devengada`. No convertirlo automáticamente a `cobrada` ni alterar el importe: primero comparar el pago real de Mercado Pago, su `marketplace_fee`, el historial de notificaciones y el estado de liquidación. La función de efectivo y la nueva RPC MP tienen semánticas distintas y no deben mezclarse.
 
 La revisión fue de solo lectura. No se modificaron comisiones, pagos, pedidos, funciones ni configuración de producción.
+
+
+## Matriz de pruebas controladas antes de habilitar (2026-12-02)
+
+Estas pruebas deben ejecutarse en un proyecto Supabase aislado y con cuentas Mercado Pago TEST. No usar pedidos ni cuentas reales de producción. Preparar para cada caso un pedido nuevo, una comisión inicial `pendiente` y una conexión de vendedor TEST válida, salvo donde se indique otro estado inicial.
+
+| Caso | Preparación / evento actual consultado a MP | Resultado esperado |
+|---|---|---|
+| A. Primer pago aprobado | Pedido `pendiente`; importe ARS correcto; `marketplace_fee` igual a comisión | Pago `aprobado`; pedido `confirmado`; comisión `cobrada`; `importe_cobrado = importe_comision`; ambos indicadores de aplicación en `true`. |
+| B. Reintento de webhook | Repetir la notificación del mismo ID del caso A | Respuesta idempotente; un solo registro por ID; no duplicar comisión ni alterar el pedido. |
+| C. Segundo cobro | Pedido ya confirmado por el primer ID; notificar un segundo ID aprobado | Segundo pago `duplicado_revision`; primer pago sigue aprobado; no volver a confirmar ni cobrar comisión. |
+| D. Reembolso del pago original | Caso A; MP informa `refunded` o `charged_back` para el mismo ID | Pago `reembolsado`; pedido `reembolsado`; comisión `revertida` e `importe_cobrado = 0`. |
+| E. Cobro tardío después de efectivo | Pedido ya confirmado por efectivo; comisión `devengada`; llega un ID MP aprobado con fee correcto | Pago MP `en_disputa`; pedido y comisión de efectivo permanecen intactos; indicadores de aplicación del ID MP quedan `false`. |
+| F. Reembolso del cobro tardío | Continuación del caso E; MP informa reembolso para ese ID | El pago tardío queda `reembolsado`; no se cambia el pedido ni se revierte la comisión devengada del efectivo. |
+| G. Comisión incorrecta | Pedido pendiente; MP informa aprobado pero `marketplace_fee` falta o difiere más de ARS 0,01 | Pago `en_disputa`; pedido sigue pendiente; comisión sigue pendiente y sin importe cobrado. |
+| H. Disputa y contracargo | Caso A; primero MP informa `in_mediation`, luego `charged_back` | En mediación: pago `en_disputa`, sin reversión prematura. Contracargo confirmado: pago `reembolsado`, pedido `reembolsado`, comisión revertida una sola vez. |
+| I. Reembolso parcial | Caso A; MP informa `partially_refunded` | Pago `en_disputa`; no calcular ni ejecutar reversión parcial hasta consultar y conciliar el detalle de devoluciones. |
+
+### Evidencia que debe guardarse por cada prueba
+- ID de pedido e ID de pago TEST, sin publicar tokens ni credenciales.
+- Estado consultado directamente en la API de Mercado Pago, importe, moneda, `marketplace_fee` y `live_mode`.
+- Respuesta de la RPC y estados finales de `pedidos`, `pagos` y `comisiones`.
+- Confirmación de que repetir el mismo evento no duplica registros ni importes.
+
+### Criterio de aprobación
+No habilitar ni desplegar hasta que todos los casos aplicables pasen, la migración se ejecute en una base de ensayo PostgreSQL compatible, y el Deno check se complete sobre el HEAD exacto de la PR. Los casos de reembolso parcial y conciliación manual deben quedar explícitamente fuera de automatización hasta contar con datos suficientes.
