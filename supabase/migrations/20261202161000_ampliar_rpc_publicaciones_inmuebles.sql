@@ -15,6 +15,7 @@ CREATE FUNCTION public.crear_publicacion(
   p_disponible boolean,
   p_tipo text,
   p_operacion_inmueble text DEFAULT NULL,
+  p_periodo_alquiler text DEFAULT NULL,
   p_tipo_propiedad text DEFAULT NULL,
   p_ambientes smallint DEFAULT NULL,
   p_dormitorios smallint DEFAULT NULL,
@@ -34,6 +35,7 @@ DECLARE
   v_moneda text := pg_catalog.upper(pg_catalog.btrim(coalesce(p_moneda, 'ARS')));
   v_tipo text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_tipo, 'producto')));
   v_operacion text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_operacion_inmueble, '')));
+  v_periodo text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_periodo_alquiler, '')));
   v_propiedad text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_tipo_propiedad, '')));
 BEGIN
   IF v_uid IS NULL THEN
@@ -68,6 +70,10 @@ BEGIN
     IF v_operacion NOT IN ('venta','alquiler') THEN
       RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí si el inmueble está en venta o alquiler.');
     END IF;
+    IF v_operacion = 'alquiler' AND v_periodo NOT IN ('mensual','semanal','diario','temporario') THEN
+      RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí la periodicidad del alquiler.');
+    END IF;
+    IF v_operacion = 'venta' THEN v_periodo := ''; END IF;
     IF v_propiedad NOT IN ('departamento','casa_duplex','terreno','local_comercial','campo') THEN
       RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí un tipo de inmueble válido.');
     END IF;
@@ -84,6 +90,7 @@ BEGIN
     END IF;
   ELSE
     v_operacion := '';
+    v_periodo := '';
     v_propiedad := '';
     p_ambientes := NULL;
     p_dormitorios := NULL;
@@ -95,7 +102,7 @@ BEGIN
 
   INSERT INTO public.productos
     (comercio_id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,
-     operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,
+     operacion_inmueble,periodo_alquiler,tipo_propiedad,ambientes,dormitorios,banos,
      superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia)
   VALUES
     (p_comercio_id,pg_catalog.btrim(p_nombre),
@@ -103,7 +110,7 @@ BEGIN
      CASE WHEN v_tipo='inmueble' THEN 'Inmuebles' ELSE nullif(pg_catalog.btrim(coalesce(p_categoria,'')),'') END,
      CASE WHEN p_precio IS NULL THEN NULL ELSE pg_catalog.round(p_precio,2) END,
      v_moneda,coalesce(p_disponible,true),v_tipo,
-     nullif(v_operacion,''),nullif(v_propiedad,''),p_ambientes,p_dormitorios,p_banos,
+     nullif(v_operacion,''),nullif(v_periodo,''),nullif(v_propiedad,''),p_ambientes,p_dormitorios,p_banos,
      p_superficie_total_m2,p_superficie_cubierta_m2,
      nullif(pg_catalog.btrim(coalesce(p_ubicacion_referencia,'')),''))
   RETURNING id INTO v_id;
@@ -208,6 +215,7 @@ BEGIN
          disponible=coalesce(p_disponible,true),
          tipo=v_tipo,
          operacion_inmueble=nullif(v_operacion,''),
+         periodo_alquiler=nullif(v_periodo,''),
          tipo_propiedad=nullif(v_propiedad,''),
          ambientes=p_ambientes,
          dormitorios=p_dormitorios,
@@ -230,9 +238,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,smallint,smallint,smallint,numeric,numeric,text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,smallint,smallint,smallint,numeric,numeric,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
 
 NOTIFY pgrst, 'reload schema';
