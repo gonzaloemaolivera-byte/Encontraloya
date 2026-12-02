@@ -8,8 +8,7 @@ Plataforma para conectar compradores con comercio
   pedido (pantalla de estado en la página principal).
 - El comercio ve el indicador de conexión de Mercado Pago en su panel y puede
   desconectar o volver a conectar su cuenta de forma segura.
-- La comisión de la plataforma (5% actual) es configurable en la base de
-  datos: `SELECT public.establecer_comision_plataforma(0.05);`
+- La comisión general de lanzamiento definida en la migración vigente es del 2%; cada comercio puede tener una tarifa personalizada autorizada por administración. Verificá el valor desplegado en Supabase antes de cualquier activación. No ejecutes ejemplos históricos que configuren 5%.
 - Activación y pruebas: ver `docs/activar-estado-pedido-mercadopago.md`.
 - Los workflows de GitHub (CI y publicación de funciones) se activan copiando
   su contenido desde `docs/github-workflows/` a `.github/workflows/` desde la
