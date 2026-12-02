@@ -188,18 +188,6 @@ Deno.serve(async (req: Request) => {
       return reply(409, { ok: false, mensaje: "Este pedido ya registra un pago aprobado." });
     }
     const existing = (payments || []).find((payment: any) => payment.estado === "pendiente");
-    const oldUrl = existing?.datos_operativos?.checkout_url;
-    if (
-      existing && typeof oldUrl === "string" && oldUrl.startsWith("https://") &&
-      Boolean(existing.datos_operativos?.live_mode) === Boolean(existing.datos_operativos?.live_mode)
-    ) {
-      return reply(200, {
-        ok: true,
-        checkout_url: oldUrl,
-        preference_id: existing.datos_operativos?.preference_id || existing.referencia_externa || null,
-        reutilizado: true,
-      });
-    }
 
     const { data: connection, error: connectionError } = await admin.from("conexiones_mercado_pago")
       .select("estado,usuario_mercado_pago_id")
@@ -230,6 +218,19 @@ Deno.serve(async (req: Request) => {
         Number(commission.importe_comision) < 0 ||
         Number(commission.importe_comision) > Number(order.total)) {
       return reply(409, { ok: false, mensaje: "La comisión guardada no coincide con el pedido. Requiere revisión." });
+    }
+
+    const oldUrl = existing?.datos_operativos?.checkout_url;
+    if (
+      existing && typeof oldUrl === "string" && oldUrl.startsWith("https://") &&
+      Boolean(existing.datos_operativos?.live_mode) === Boolean(tokenRow.live_mode)
+    ) {
+      return reply(200, {
+        ok: true,
+        checkout_url: oldUrl,
+        preference_id: existing.datos_operativos?.preference_id || existing.referencia_externa || null,
+        reutilizado: true,
+      });
     }
 
     const token = await sellerToken(admin, tokenRow);
