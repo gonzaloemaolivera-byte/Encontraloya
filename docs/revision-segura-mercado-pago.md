@@ -251,3 +251,17 @@ Casos obligatorios para PostgreSQL/TEST:
 5. Repetir el evento aprobado después de una aprobación válida: permanece aprobado, sin degradarse a disputa.
 
 La corrección está solo en la rama del PR. No se aplicó a Supabase ni se desplegó. La ejecución PostgreSQL y los eventos TEST siguen pendientes.
+
+
+## Auditoría de conciliación de comisiones (2026-12-02, solo lectura)
+
+Se contrastó la lógica nueva del webhook con las funciones y estados reales de comisiones en Supabase:
+
+- La función existente `confirmar_pago_efectivo_comercio` cambia una comisión de `pendiente` a `devengada` cuando el comercio confirma el efectivo. No aumenta `importe_cobrado`; el panel de ganancias interpreta `pendiente` y `devengada` como importes todavía no acreditados.
+- El webhook de Mercado Pago propuesto usa `cobrada` y asigna `importe_cobrado = importe_comision` únicamente cuando el pago queda aprobado y supera las validaciones, incluida la coincidencia de `marketplace_fee`.
+- La restricción real de `comisiones.estado` permite `pendiente`, `devengada`, `cobrada`, `liquidada` y `revertida`; `importe_cobrado` tiene una restricción de no negatividad. Por tanto, los estados escritos por la RPC son compatibles con el CHECK existente.
+- En la consulta de solo lectura del 2026-12-02 había 10 comisiones: 9 `pendiente` y 1 `devengada`; ninguna figuraba como `cobrada` o `revertida`. Se observó un pedido confirmado con pago Mercado Pago aprobado cuya comisión estaba `devengada` y con `importe_cobrado = 0`. No se modificó ese registro.
+
+**Pendiente de conciliación manual antes de habilitar la nueva RPC:** verificar el origen del pago histórico aprobado cuya comisión sigue `devengada`. No convertirlo automáticamente a `cobrada` ni alterar el importe: primero comparar el pago real de Mercado Pago, su `marketplace_fee`, el historial de notificaciones y el estado de liquidación. La función de efectivo y la nueva RPC MP tienen semánticas distintas y no deben mezclarse.
+
+La revisión fue de solo lectura. No se modificaron comisiones, pagos, pedidos, funciones ni configuración de producción.
