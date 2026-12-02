@@ -18,15 +18,15 @@ Las tablas base conceden varios privilegios de tabla a `anon` y `authenticated`.
 ### Riesgo relevante
 RLS limita filas, no columnas. Una consulta directa a las tablas base puede devolver columnas que el asistente no necesita, por ejemplo `propietario_id`, `telefono`, `direccion` o `porcentaje_comision`. Además, las consultas autenticadas a comercios pueden incluir filas propias no públicas. Por eso no se debe reenviar una sesión autenticada del usuario al catálogo del asistente ni permitir consultas SQL libres generadas por el modelo.
 
-## Diseño elegido para la primera versión
-Implementar una Edge Function de búsqueda con operaciones cerradas y consultas predefinidas. La función consultará el catálogo con el rol anónimo/público, sin reenviar JWT de propietarios y sin usar la clave `service_role`.
+## Implementación inicial en la rama de trabajo
+Se agregó `supabase/functions/asistente-catalogo/index.ts` y su bloque en `supabase/config.toml` (`verify_jwt = false`). La función consulta con `SUPABASE_ANON_KEY`, no reenvía JWT de propietarios y no utiliza `service_role`. Solo acepta POST JSON con `termino`, `localidad`, `categoria` y/o `tipo` (`producto` o `servicio`), con límites de tamaño y resultados. Incluye un límite en memoria por instancia, que es una defensa básica y no sustituye un rate limit global. La función aún no está desplegada ni conectada a la IA.
 
 ### Lista permitida de campos
 Comercio:
 - `id` (solo como identificador interno de resultado);
 - `nombre`, `rubro`, `localidad`, `provincia`;
 - `que_vende`, `cobertura_localidades`, `logo_url`;
-- `contacto` únicamente si el valor corresponde al medio de contacto publicado para clientes y se confirma ese uso.
+- No se devuelve `contacto`, `telefono` ni `direccion` en esta primera versión.
 
 Publicación:
 - `id`, `comercio_id`, `nombre`, `descripcion`, `categoria`;
@@ -72,7 +72,8 @@ No seleccionar ni devolver:
 5. Integrar el motor IA después de comprobar los límites de lectura.
 
 ## Estado al guardar este documento
-- Solo inspección de esquema, políticas y privilegios.
+- Se inspeccionaron esquema, políticas y privilegios.
+- Se agregaron el código de la Edge Function y su configuración únicamente en la rama de trabajo del repositorio.
 - No se modificó la base de datos.
 - No se crearon vistas, tablas, políticas ni secretos.
 - No se desplegó ninguna Edge Function.
