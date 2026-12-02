@@ -838,6 +838,9 @@ function renderProducts() {
       product.nombre,
       product.descripcion,
       product.categoria,
+      product.operacion_inmueble,
+      product.tipo_propiedad,
+      product.ubicacion_referencia,
       business?.nombre,
       business?.localidad,
       business?.provincia,
@@ -884,12 +887,15 @@ function renderProducts() {
       product.superficie_cubierta_m2 != null ? String(product.superficie_cubierta_m2) + " m² cubiertos" : ""
     ].filter(Boolean).map(fact => '<span class="seller-fact">' + escapeHTML(fact) + '</span>').join("") : "";
     const location = [business?.localidad, business?.provincia].filter(Boolean).join(", ");
+    const propertyLocation = isProperty && product.ubicacion_referencia
+      ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(product.ubicacion_referencia)}</span></span>`
+      : "";
 
     return `<article class="product">
       <div class="product-visual">
         ${product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
-          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isService ? "🧰" : "🛍️"}</span><strong>${isService ? "Servicio publicado" : "Producto publicado"}</strong><small>Consultá los detalles al comercio</small></div>`
+          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`
         }
         <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
@@ -904,6 +910,7 @@ function renderProducts() {
         <div class="seller-info">
           <span class="seller-label">Quién ofrece esta publicación</span>
           <strong>${escapeHTML(business?.nombre || "Comercio o prestador")}</strong>
+          ${propertyLocation}
           ${location
             ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
             : '<span class="seller-fact seller-missing">Localidad no informada</span>'
