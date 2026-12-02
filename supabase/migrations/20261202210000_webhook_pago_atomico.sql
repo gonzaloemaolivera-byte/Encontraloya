@@ -88,6 +88,8 @@ DECLARE
   v_es_duplicado boolean := false;
   v_estado_anterior text;
   v_pago_existia boolean := false;
+  v_pago_confirmo_pedido boolean := false;
+  v_pago_cobro_comision boolean := false;
 BEGIN
   IF jsonb_typeof(p_evento) <> 'object' THEN
     RAISE EXCEPTION 'Evento inválido';
@@ -176,6 +178,15 @@ BEGIN
 
   v_pago_existia := FOUND;
   v_estado_anterior := v_pago_actual.estado;
+  -- Recupera si este ID de pago fue el que confirmó la venta y liquidó
+  -- la comisión. Compatibilidad: un registro que ya estaba aprobado antes
+  -- de esta versión se considera previamente aplicado.
+  v_pago_confirmo_pedido :=
+    coalesce(v_pago_actual.datos_operativos->>'pedido_confirmado_por_este_pago' = 'true', false)
+    OR (v_pago_existia AND v_estado_anterior = 'aprobado');
+  v_pago_cobro_comision :=
+    coalesce(v_pago_actual.datos_operativos->>'comision_cobrada_por_este_pago' = 'true', false)
+    OR (v_pago_existia AND v_estado_anterior = 'aprobado');
   IF v_pago_existia AND v_pago_actual.pedido_id <> v_pedido_id THEN
     RAISE EXCEPTION 'El pago ya está asociado a otro pedido';
   END IF;
@@ -222,6 +233,7 @@ BEGIN
   IF v_estado_nuevo = 'aprobado'
      AND v_estado_anterior IS DISTINCT FROM 'aprobado'
      AND NOT v_es_duplicado
+     AND NOT v_pago_confirmo_pedido
      AND v_pedido.estado <> 'pendiente' THEN
     v_estado_nuevo := 'en_disputa';
   END IF;
@@ -231,12 +243,20 @@ BEGIN
   -- liquida la comisión ni confirma el pedido automáticamente.
   IF v_estado_nuevo = 'aprobado'
      AND v_estado_anterior IS DISTINCT FROM 'aprobado'
+     AND NOT v_pago_confirmo_pedido
      AND (v_marketplace_fee IS NULL
           OR abs(v_marketplace_fee - v_comision.importe_comision) > 0.01) THEN
     v_estado_nuevo := 'en_disputa';
   END IF;
 
+  IF v_estado_nuevo = 'aprobado' AND NOT v_es_duplicado THEN
+    v_pago_confirmo_pedido := true;
+    v_pago_cobro_comision := true;
+  END IF;
+
   v_datos := v_datos || jsonb_build_object(
+    'pedido_confirmado_por_este_pago', v_pago_confirmo_pedido,
+    'comision_cobrada_por_este_pago', v_pago_cobro_comision,
     'marketplace_fee_recibida', v_marketplace_fee,
     'marketplace_fee_esperada', v_comision.importe_comision,
     'marketplace_fee_validada',
@@ -291,18 +311,22 @@ BEGIN
     WHERE pedido_id = v_pedido_id;
   ELSIF v_estado_nuevo = 'reembolsado'
         AND v_estado_anterior IN ('aprobado', 'en_disputa') THEN
-    -- Un pago aprobado puede pasar primero por en_disputa (mediación o
-    -- revisión de comisión). Si luego se confirma el reembolso/contracargo,
-    -- también hay que revertir la comisión y actualizar el pedido.
-    UPDATE public.pedidos
-    SET estado = 'reembolsado', actualizado_at = now()
-    WHERE id = v_pedido_id;
+    -- Solo revertir la venta/comisión si este ID de pago las había aplicado.
+    -- Un cobro tardío, duplicado o retenido en disputa puede reembolsarse sin
+    -- deshacer el pedido original confirmado por otro medio.
+    IF v_pago_confirmo_pedido THEN
+      UPDATE public.pedidos
+      SET estado = 'reembolsado', actualizado_at = now()
+      WHERE id = v_pedido_id;
+    END IF;
 
-    UPDATE public.comisiones
-    SET estado = 'revertida',
-        importe_cobrado = 0,
-        actualizado_at = now()
-    WHERE pedido_id = v_pedido_id;
+    IF v_pago_cobro_comision THEN
+      UPDATE public.comisiones
+      SET estado = 'revertida',
+          importe_cobrado = 0,
+          actualizado_at = now()
+      WHERE pedido_id = v_pedido_id;
+    END IF;
   END IF;
 
   RETURN jsonb_build_object(
