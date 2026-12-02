@@ -161,9 +161,9 @@ BEGIN
     'venta',
     NULL,
     'departamento',
-    2,
-    1,
-    1,
+    2::smallint,
+    1::smallint,
+    1::smallint,
     55,
     48,
     'Centro, Moreno'
