@@ -324,7 +324,7 @@ footer strong{color:white}
 <form id="productForm">
 <input type="hidden" id="productId">
 <div class="form-grid">
-<div class="field"><label for="publicationType">¿Qué vas a publicar? *</label><select id="publicationType" required><option value="producto">Producto</option><option value="servicio">Servicio / trabajo</option></select></div>
+<div class="field"><label for="publicationType">¿Qué vas a publicar? *</label><select id="publicationType" required><option value="producto">Producto</option><option value="servicio">Servicio / trabajo</option><option value="inmueble">Inmueble</option></select></div>
 <div class="field full hidden" id="propertyFields">
   <div class="form-grid">
     <div class="field"><label for="propertyOperation">Operación *</label><select id="propertyOperation"><option value="">Elegí una opción</option><option value="venta">Venta</option><option value="alquiler">Alquiler</option></select></div>
@@ -1878,7 +1878,7 @@ $("productForm").addEventListener("submit", async event => {
     } else {
       $("productId").value = publicationId || "";
       $("productSubmit").textContent = "Guardar cambios";
-      $("formTitle").textContent = $("publicationType").value === "servicio" ? "Editar servicio" : "Editar producto";
+      $("formTitle").textContent = $("publicationType").value === "inmueble" ? "Editar inmueble" : ($("publicationType").value === "servicio" ? "Editar servicio" : "Editar producto");
       $("productCancel").classList.remove("hidden");
     }
     setMessage($("productMessage"), successText, imageSaved ? "ok" : "error");
@@ -1913,7 +1913,7 @@ function llenarParaEditar(producto) {
   setProductImagePreview(producto.imagen_url || "", producto.nombre || "Foto de la publicación");
   if (producto.imagen_url) $("productImageStatus").textContent = "Esta publicación ya tiene una foto. Elegí otra si querés reemplazarla.";
   $("productSubmit").textContent = "Guardar cambios";
-  $("formTitle").textContent = producto.tipo === "servicio" ? "Editar servicio" : "Editar producto";
+  $("formTitle").textContent = producto.tipo === "inmueble" ? "Editar inmueble" : (producto.tipo === "servicio" ? "Editar servicio" : "Editar producto");
   $("productCancel").classList.remove("hidden");
   $("productForm").scrollIntoView({ behavior: "smooth" });
   $("productName").focus({ preventScroll: true });
