@@ -8,13 +8,14 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_today_start timestamp with time zone :=
-    date_trunc('day', now() at time zone 'America/Argentina/Buenos_Aires')
-    at time zone 'America/Argentina/Buenos_Aires';
+  v_today_date date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+  v_today_start timestamp with time zone;
   v_yesterday_start timestamp with time zone;
   v_email text;
   v_result jsonb;
 begin
+  v_today_start := v_today_date::timestamp at time zone 'America/Argentina/Buenos_Aires';
+
   if auth.uid() is null then
     raise exception 'Acceso no autorizado' using errcode = '42501';
   end if;
@@ -33,25 +34,27 @@ begin
 
   select jsonb_build_object(
     'total', (select count(*) from private.analytics_visitas),
-    'hoy', (select count(*) from private.analytics_visitas where creado_at >= v_today_start),
+    'hoy', (select count(*) from private.analytics_visitas where creado_at >= v_today_start and creado_at < v_today_start + interval '1 day'),
     'ayer', (select count(*) from private.analytics_visitas where creado_at >= v_yesterday_start and creado_at < v_today_start),
-    'ultimos_7_dias', (select count(*) from private.analytics_visitas where creado_at >= v_today_start - interval '6 days'),
-    'ultimos_30_dias', (select count(*) from private.analytics_visitas where creado_at >= v_today_start - interval '29 days'),
+    'ultimos_7_dias', (select count(*) from private.analytics_visitas where creado_at >= v_today_start - interval '6 days' and creado_at < v_today_start + interval '1 day'),
+    'ultimos_30_dias', (select count(*) from private.analytics_visitas where creado_at >= v_today_start - interval '29 days' and creado_at < v_today_start + interval '1 day'),
     'ultima_visita', (select max(creado_at) from private.analytics_visitas),
     'origenes', coalesce((select jsonb_agg(jsonb_build_object('origen', origen, 'visitas', cantidad) order by cantidad desc) from (
       select origen, count(*) as cantidad from private.analytics_visitas
       where creado_at >= v_today_start - interval '29 days'
+        and creado_at < v_today_start + interval '1 day'
       group by origen
     ) s), '[]'::jsonb),
     'paginas', coalesce((select jsonb_agg(jsonb_build_object('pagina', pagina, 'visitas', cantidad) order by cantidad desc) from (
       select pagina, count(*) as cantidad from private.analytics_visitas
       where creado_at >= v_today_start - interval '29 days'
+        and creado_at < v_today_start + interval '1 day'
       group by pagina
     ) p), '[]'::jsonb),
     'diarias', coalesce((select jsonb_agg(jsonb_build_object('fecha', to_char(dia, 'YYYY-MM-DD'), 'visitas', coalesce(cantidad, 0)) order by dia)
       from generate_series(
-        (v_today_start - interval '29 days')::date,
-        v_today_start::date,
+        (v_today_date - 29)::timestamp,
+        v_today_date::timestamp,
         interval '1 day'
       ) dia
       left join (
