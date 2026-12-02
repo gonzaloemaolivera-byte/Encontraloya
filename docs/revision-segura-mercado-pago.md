@@ -84,6 +84,19 @@ Se agregó `20261202200000_checkout_lifetimes_y_pago_unico.sql` (no aplicada):
 
 La función nueva `crear-pedido` deberá guardar explícitamente ambos vencimientos (checkout breve y seguimiento más largo). `mp-create-preference` deberá validar solo `checkout_expira_at`. La consulta de seguimiento ya usa `seguimiento_expira_at` con compatibilidad temporal para registros previos. Hasta que esas funciones se adapten, el cambio de esquema por sí solo no completa el flujo.
 
+## Primera función recuperada: `crear-pedido`
+
+Se incorporó `supabase/functions/crear-pedido/index.ts` a esta rama, adaptada al esquema de vencimientos separado:
+
+- Conserva la validación de comercio, comprador, productos y cantidades; la RPC sigue siendo la autoridad para recalcular precios y comisión desde la base de datos.
+- Limita el cuerpo JSON a 32 KiB y exige `Content-Type: application/json`.
+- Sólo utiliza `cf-connecting-ip` como huella perimetral; no confía en `x-forwarded-for` ni `x-real-ip` que puedan llegar desde el cliente.
+- Emite un secreto aleatorio de 256 bits, almacena únicamente su SHA-256 y devuelve el secreto al comprador.
+- Fija vencimiento de checkout a 60 minutos y seguimiento a 90 días, manteniendo `expira_at` como compatibilidad con el trigger de reseñas existente.
+- Si el pedido se crea pero falla el guardado del token, devuelve el identificador del pedido y advierte que no debe repetirse el checkout automáticamente.
+
+**Pendiente antes de aprobar:** probar la función en entorno local/staging; verificar que el runtime inyecte alguna de las variables de clave soportadas; confirmar el header de IP confiable en el gateway real; y resolver la recuperación administrativa de pedidos creados cuando falle la inserción del token. La huella de rate-limit queda omitida si falta `CHECKOUT_RATE_SALT` o el header perimetral, por lo que esa limitación debe resolverse con rate limiting global antes de producción.
+
 ## Límites de esta revisión
 
 La inspección del repositorio no demuestra qué funciones o migraciones están desplegadas actualmente en Supabase. Eso requiere una verificación separada de solo lectura antes de planificar cualquier despliegue.
