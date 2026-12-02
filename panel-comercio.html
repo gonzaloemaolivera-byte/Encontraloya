@@ -328,6 +328,7 @@ footer strong{color:white}
 <div class="field full hidden" id="propertyFields">
   <div class="form-grid">
     <div class="field"><label for="propertyOperation">Operación *</label><select id="propertyOperation"><option value="">Elegí una opción</option><option value="venta">Venta</option><option value="alquiler">Alquiler</option></select></div>
+    <div class="field hidden" id="rentalPeriodField"><label for="rentalPeriod">Precio del alquiler *</label><select id="rentalPeriod"><option value="">Elegí la periodicidad</option><option value="mensual">Por mes</option><option value="semanal">Por semana</option><option value="diario">Por día</option><option value="temporario">Temporario / estadía</option></select></div>
     <div class="field"><label for="propertyType">Tipo de inmueble *</label><select id="propertyType"><option value="">Elegí una opción</option><option value="departamento">Departamento</option><option value="casa_duplex">Casa / dúplex</option><option value="terreno">Terreno</option><option value="local_comercial">Local comercial</option><option value="campo">Campo / propiedad rural</option></select></div>
     <div class="field"><label for="propertyRooms">Ambientes</label><input id="propertyRooms" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
     <div class="field"><label for="propertyBedrooms">Dormitorios</label><input id="propertyBedrooms" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
@@ -1774,6 +1775,9 @@ function syncPublicationFields() {
   $("propertyFields").classList.toggle("hidden", !isProperty);
   $("propertyOperation").required = isProperty;
   $("propertyType").required = isProperty;
+  const isRental = isProperty && $("propertyOperation").value === "alquiler";
+  $("rentalPeriodField").classList.toggle("hidden", !isRental);
+  $("rentalPeriod").required = isRental;
   $("productCategory").disabled = isProperty;
   if (isProperty) $("productCategory").value = "Inmuebles";
   $("formTitle").textContent = isProperty ? "Publicar un inmueble" : (isService ? "Publicar un servicio o trabajo" : "Publicar un producto");
@@ -1792,6 +1796,7 @@ function syncPublicationFields() {
     : (isService ? "Publicá cada trabajo por separado y nombralo como lo buscaría un cliente. Aclarar las localidades o barrios donde trabajás ayuda a recibir consultas adecuadas." : "Incluí marca, medida, peso o presentación cuando corresponda. Una foto clara ayuda a reconocer el producto; si no tenés foto, podés publicar igual.");
 }
 $("publicationType").addEventListener("change", syncPublicationFields);
+$("propertyOperation").addEventListener("change", syncPublicationFields);
 syncPublicationFields();
 
 $("productForm").addEventListener("submit", async event => {
@@ -1819,6 +1824,7 @@ $("productForm").addEventListener("submit", async event => {
           p_disponible: $("productAvailable").value === "true",
           p_tipo: $("publicationType").value,
           p_operacion_inmueble: $("publicationType").value === "inmueble" ? $("propertyOperation").value : null,
+          p_periodo_alquiler: $("publicationType").value === "inmueble" && $("propertyOperation").value === "alquiler" ? $("rentalPeriod").value : null,
           p_tipo_propiedad: $("publicationType").value === "inmueble" ? $("propertyType").value : null,
           p_ambientes: $("propertyRooms").value === "" ? null : Number($("propertyRooms").value),
           p_dormitorios: $("propertyBedrooms").value === "" ? null : Number($("propertyBedrooms").value),
@@ -1837,6 +1843,7 @@ $("productForm").addEventListener("submit", async event => {
           p_disponible: $("productAvailable").value === "true",
           p_tipo: $("publicationType").value,
           p_operacion_inmueble: $("publicationType").value === "inmueble" ? $("propertyOperation").value : null,
+          p_periodo_alquiler: $("publicationType").value === "inmueble" && $("propertyOperation").value === "alquiler" ? $("rentalPeriod").value : null,
           p_tipo_propiedad: $("publicationType").value === "inmueble" ? $("propertyType").value : null,
           p_ambientes: $("propertyRooms").value === "" ? null : Number($("propertyRooms").value),
           p_dormitorios: $("propertyBedrooms").value === "" ? null : Number($("propertyBedrooms").value),
@@ -1898,6 +1905,7 @@ function llenarParaEditar(producto) {
   $("productCategory").value = producto.categoria || "";
   $("publicationType").value = producto.tipo || "producto";
   $("propertyOperation").value = producto.operacion_inmueble || "";
+  $("rentalPeriod").value = producto.periodo_alquiler || "";
   $("propertyType").value = producto.tipo_propiedad || "";
   $("propertyRooms").value = producto.ambientes ?? "";
   $("propertyBedrooms").value = producto.dormitorios ?? "";
@@ -1930,7 +1938,7 @@ async function loadMisProductos() {
 
   try {
     const response = await authenticatedGet(
-      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
+      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
     );
 
     if (!response.ok) {
