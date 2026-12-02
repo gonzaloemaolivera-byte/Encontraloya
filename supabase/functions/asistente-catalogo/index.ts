@@ -4,6 +4,7 @@
 // No devuelve teléfono, dirección, contacto interno, propietario ni comisiones.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+import { cleanText, filterText } from "./search-utils.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
