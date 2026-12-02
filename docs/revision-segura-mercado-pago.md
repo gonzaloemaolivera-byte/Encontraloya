@@ -80,6 +80,8 @@ Se agregó `20261202200000_checkout_lifetimes_y_pago_unico.sql` (no aplicada):
 
 **Importante:** el índice es una última barrera atómica, no reemplaza el manejo de duplicados en el webhook. La función recuperada deberá capturar el conflicto de unicidad de un segundo pago aprobado, conservar sus datos con un estado de revisión (por ejemplo, `duplicado_revision`) y responder 200 al proveedor después de registrar el incidente, sin confirmar de nuevo el pedido ni cobrar otra comisión. No debe marcarse un segundo pago como aprobado ni sobrescribirse el pago ganador.
 
+- Al completar un pedido, el trigger existente de reseñas extiende ahora también `seguimiento_expira_at` a 90 días, manteniendo compatibilidad con las funciones de reseñas que todavía leen `expira_at`.
+
 La función nueva `crear-pedido` deberá guardar explícitamente ambos vencimientos (checkout breve y seguimiento más largo). `mp-create-preference` deberá validar solo `checkout_expira_at`. La consulta de seguimiento ya usa `seguimiento_expira_at` con compatibilidad temporal para registros previos. Hasta que esas funciones se adapten, el cambio de esquema por sí solo no completa el flujo.
 
 ## Límites de esta revisión
