@@ -1,5 +1,9 @@
 project_id = "egvchkzktjaitskcqlnr"
 
+# Búsqueda pública del catálogo: solo lectura y campos explícitos; sin service_role.
+[functions.asistente-catalogo]
+verify_jwt = false
+
 # El comprador consulta con un token aleatorio de 256 bits, no con una sesión.
 # La función valida ese token contra el hash privado y su vencimiento.
 [functions.estado-pedido]
