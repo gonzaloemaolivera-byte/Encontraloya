@@ -249,5 +249,7 @@ REVOKE ALL ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text
 REVOKE ALL ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.crear_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.actualizar_publicacion(uuid,text,text,text,numeric,text,boolean,text,text,text,text,smallint,smallint,smallint,numeric,numeric,text) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
