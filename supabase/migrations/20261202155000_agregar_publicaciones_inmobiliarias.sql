@@ -26,9 +26,15 @@ ALTER TABLE public.productos
   CHECK (
     (
       tipo = 'inmueble'
+      AND operacion_inmueble IS NOT NULL
       AND operacion_inmueble IN ('venta', 'alquiler')
+      AND tipo_propiedad IS NOT NULL
       AND tipo_propiedad IN ('departamento', 'casa_duplex', 'terreno', 'local_comercial', 'campo')
-      AND ((operacion_inmueble = 'alquiler' AND periodo_alquiler IN ('mensual','semanal','diario','temporario')) OR (operacion_inmueble = 'venta' AND periodo_alquiler IS NULL))
+      AND (
+        (operacion_inmueble = 'alquiler' AND periodo_alquiler IS NOT NULL AND periodo_alquiler IN ('mensual','semanal','diario','temporario'))
+        OR
+        (operacion_inmueble = 'venta' AND periodo_alquiler IS NULL)
+      )
     )
     OR
     (
