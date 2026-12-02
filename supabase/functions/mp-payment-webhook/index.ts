@@ -67,7 +67,7 @@ async function encrypt(value: string): Promise<string> {
   return btoa(String.fromCharCode(...iv)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "") +
     "." + btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-async function sellerToken(admin: ReturnType<typeof createClient>, row: any): Promise<string> {
+async function sellerToken(admin: any, row: any): Promise<string> {
   const access = await decrypt(row.access_token_enc);
   const expires = row.expires_at ? new Date(row.expires_at).getTime() : 0;
   if (Number.isFinite(expires) && expires > Date.now() + 30 * 24 * 60 * 60 * 1000) {
@@ -179,7 +179,7 @@ Deno.serve(async (req: Request) => {
 
     const key = serviceKey();
     if (!key) throw new Error("Supabase service key missing");
-    const admin = createClient(env("SUPABASE_URL"), key, {
+    const admin: any = createClient(env("SUPABASE_URL"), key, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
