@@ -291,3 +291,17 @@ Estas pruebas deben ejecutarse en un proyecto Supabase aislado y con cuentas Mer
 
 ### Criterio de aprobación
 No habilitar ni desplegar hasta que todos los casos aplicables pasen, la migración se ejecute en una base de ensayo PostgreSQL compatible, y el Deno check se complete sobre el HEAD exacto de la PR. Los casos de reembolso parcial y conciliación manual deben quedar explícitamente fuera de automatización hasta contar con datos suficientes.
+
+
+## Verificación de permisos del trigger de seguimiento (2026-12-02, solo lectura)
+
+Se consultó el catálogo de PostgreSQL y los privilegios efectivos del proyecto activo, sin ejecutar cambios:
+
+- El trigger `trg_extender_token_seguimiento_para_resena` está habilitado en `public.pedidos` (modo `O`, fires on origin).
+- Su función actual `public.extender_token_seguimiento_para_resena()` pertenece a `postgres`, es `SECURITY INVOKER` y fija `search_path = ''`.
+- En producción, `service_role` tiene privilegios efectivos `SELECT` y `UPDATE` sobre `checkout_tokens_privado`; `anon` y `authenticated` no tienen `SELECT`. La función de trigger no concede acceso directo a esos roles.
+- La versión de la función que está actualmente desplegada solo extiende `expira_at`. La versión propuesta en esta rama extiende tanto `expira_at` como `seguimiento_expira_at`, conservando compatibilidad con las funciones de reseñas antiguas.
+
+**Evaluación:** no se observa un bloqueo de permisos para las rutas privilegiadas que actualizan pedidos mediante `service_role` o funciones `SECURITY DEFINER` propiedad de `postgres`. El trigger no necesita ser llamado directamente por el cliente; revocar EXECUTE a `PUBLIC`, `anon` y `authenticated` no impide que PostgreSQL ejecute un trigger ya creado.
+
+**Límite:** esta comprobación no ejecuta una transición real a `completado`, ni demuestra todos los caminos de escritura de la aplicación. La extensión del vencimiento deberá verificarse en una base aislada con un pedido de prueba y un token sintético. No se modificaron permisos, funciones, triggers, tokens ni pedidos de producción.
