@@ -8,7 +8,6 @@ security definer
 set search_path = ''
 as $function$
 declare
-  v_now timestamp with time zone := now();
   v_today_start timestamp with time zone :=
     date_trunc('day', now() at time zone 'America/Argentina/Buenos_Aires')
     at time zone 'America/Argentina/Buenos_Aires';
@@ -52,13 +51,14 @@ begin
     'diarias', coalesce((select jsonb_agg(jsonb_build_object('fecha', to_char(dia, 'YYYY-MM-DD'), 'visitas', coalesce(cantidad, 0)) order by dia)
       from generate_series(
         (v_today_start - interval '29 days')::date,
-        (v_today_start - interval '1 day')::date,
+        v_today_start::date,
         interval '1 day'
       ) dia
       left join (
         select (creado_at at time zone 'America/Argentina/Buenos_Aires')::date as fecha, count(*) as cantidad
         from private.analytics_visitas
         where creado_at >= v_today_start - interval '29 days'
+          and creado_at < v_today_start + interval '1 day'
         group by 1
       ) x on x.fecha = dia::date
     ), '[]'::jsonb)
