@@ -134,6 +134,7 @@ CREATE FUNCTION public.actualizar_publicacion(
   p_disponible boolean,
   p_tipo text,
   p_operacion_inmueble text DEFAULT NULL,
+  p_periodo_alquiler text DEFAULT NULL,
   p_tipo_propiedad text DEFAULT NULL,
   p_ambientes smallint DEFAULT NULL,
   p_dormitorios smallint DEFAULT NULL,
@@ -153,6 +154,7 @@ DECLARE
   v_moneda text := pg_catalog.upper(pg_catalog.btrim(coalesce(p_moneda, 'ARS')));
   v_tipo text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_tipo, 'producto')));
   v_operacion text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_operacion_inmueble, '')));
+  v_periodo text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_periodo_alquiler, '')));
   v_propiedad text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_tipo_propiedad, '')));
 BEGIN
   IF v_uid IS NULL THEN
@@ -181,6 +183,10 @@ BEGIN
     IF v_operacion NOT IN ('venta','alquiler') THEN
       RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí si el inmueble está en venta o alquiler.');
     END IF;
+    IF v_operacion = 'alquiler' AND v_periodo NOT IN ('mensual','semanal','diario','temporario') THEN
+      RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí la periodicidad del alquiler.');
+    END IF;
+    IF v_operacion = 'venta' THEN v_periodo := ''; END IF;
     IF v_propiedad NOT IN ('departamento','casa_duplex','terreno','local_comercial','campo') THEN
       RETURN pg_catalog.jsonb_build_object('ok', false, 'mensaje', 'Elegí un tipo de inmueble válido.');
     END IF;
@@ -197,6 +203,7 @@ BEGIN
     END IF;
   ELSE
     v_operacion := '';
+    v_periodo := '';
     v_propiedad := '';
     p_ambientes := NULL;
     p_dormitorios := NULL;
