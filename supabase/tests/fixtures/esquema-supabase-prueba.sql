@@ -79,7 +79,9 @@ CREATE TABLE public.productos (
   precio numeric,
   moneda text DEFAULT 'ARS',
   disponible boolean DEFAULT true,
-  created_at timestamptz DEFAULT now()
+  created_at timestamptz DEFAULT now(),
+  tipo text NOT NULL DEFAULT 'producto',
+  CONSTRAINT productos_tipo_check CHECK (tipo = ANY (ARRAY['producto'::text, 'servicio'::text]))
 );
 
 ALTER TABLE public.comercios ENABLE ROW LEVEL SECURITY;
