@@ -8,6 +8,7 @@ on:
       - "supabase/functions/mp-create-preference/**"
       - "supabase/functions/mp-payment-webhook/**"
       - "supabase/migrations/**"
+      - "docs/revision-segura-mercado-pago.md"
       - ".github/workflows/validacion-checkout.yml"
   workflow_dispatch:
 
