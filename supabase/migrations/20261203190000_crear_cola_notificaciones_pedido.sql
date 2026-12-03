@@ -2,7 +2,7 @@
 -- No modifica pedidos, pagos, comisiones ni el checkout.
 create table public.notificaciones_pedido (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null references public.pedidos(id) on delete cascade,
+  pedido_id uuid not null references public.pedidos(id),
   evento text not null check (evento in (
     'pedido_creado',
     'pedido_confirmado',
