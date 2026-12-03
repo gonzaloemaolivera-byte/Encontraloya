@@ -85,6 +85,23 @@
 .property-lightbox-close,.property-lightbox-nav{position:absolute;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-size:1.2rem;font-weight:800;min-width:44px;min-height:44px}
 .property-lightbox-close{top:14px;right:14px}.property-lightbox-prev{left:12px}.property-lightbox-next{right:12px}
 .property-lightbox-caption{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;font-size:.9rem}
+.property-detail-backdrop{position:fixed;inset:0;z-index:1900;background:rgba(5,17,28,.72);display:flex;align-items:flex-start;justify-content:center;padding:18px 10px;overflow-y:auto}
+.property-detail-backdrop[hidden]{display:none}
+.property-detail-panel{position:relative;width:min(100%,760px);margin:auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.property-detail-close{position:absolute;top:12px;right:12px;z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:rgba(16,42,67,.88);color:#fff;font-size:1.35rem}
+.property-detail-gallery{position:relative;background:#102a43}
+.property-detail-gallery img{display:block;width:100%;height:min(58vh,430px);object-fit:contain;cursor:zoom-in}
+.property-detail-photo-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border:1px solid #fff;border-radius:50%;background:rgba(16,42,67,.8);color:#fff;font-size:1.5rem}
+.property-detail-photo-prev{left:10px}.property-detail-photo-next{right:10px}
+.property-detail-copy{padding:18px}
+.property-detail-copy h2{margin:5px 0 9px;color:#102a43;font-size:1.35rem}
+.property-detail-description{white-space:pre-wrap;color:#334e68}
+.property-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.property-detail-fact{padding:9px 10px;border-radius:9px;background:#eef5f8;color:#31556b;font-size:.88rem}
+.property-detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.property-detail-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:9px;background:#1769aa;color:#fff;text-decoration:none;font-weight:800}
+.property-detail-actions a.whatsapp{background:#16845b}
+@media(max-width:520px){.property-detail-backdrop{padding:8px}.property-detail-panel{border-radius:13px}.property-detail-copy{padding:14px}.property-detail-grid{grid-template-columns:1fr}.property-detail-gallery img{height:48vh}}
 @media(max-width:520px){.property-lightbox{padding-left:8px;padding-right:8px}.property-lightbox-prev{left:5px}.property-lightbox-next{right:5px}}
 
 :root{--navy:#102a43;--blue:#1769aa;--ink:#172b4d;--muted:#627d98;--line:#d9e2ec;--paper:#f5f8fb;--white:#fff;--green:#16845b;--shadow:0 12px 32px rgba(16,42,67,.09)}
@@ -1041,7 +1058,7 @@ function renderProducts() {
           ${isService
             ? `<button class="add-btn" type="button" data-request-service="${escapeHTML(product.id)}" data-service-name="${escapeHTML(product.nombre)}">Solicitar servicio gratis</button>`
             : (isProperty
-              ? '<span class="meta">Publicación inmobiliaria · Consultá al anunciante</span>'
+              ? '<button class="add-btn" type="button" data-property-details="' + escapeHTML(product.id) + '">Ver ficha completa</button>'
               : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
                 ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
                 : '<span class="meta">Consultá condiciones antes de comprar</span>'))
@@ -1208,6 +1225,94 @@ function openBusinessProfile(businessId) {
 }
 function closeBusinessProfile() { document.getElementById('businessProfileModal').classList.add('hidden'); document.body.style.overflow = ''; resetBusinessSeo(); }
 
+function openPropertyDetails(productId) {
+  const product = allProducts.find(item => String(item.id) === String(productId));
+  if (!product || product.tipo !== "inmueble") return;
+  const business = allBusinesses.find(item => String(item.id) === String(product.comercio_id));
+  const photos = Array.isArray(product.imagenes_urls) && product.imagenes_urls.length
+    ? product.imagenes_urls.slice(0, 8)
+    : (product.imagen_url ? [product.imagen_url] : []);
+  const facts = [
+    product.operacion_inmueble === "alquiler" ? "Operación: Alquiler" : "Operación: Venta",
+    product.tipo_propiedad ? "Tipo: " + product.tipo_propiedad.replace(/_/g, " ") : "",
+    product.periodo_alquiler ? "Período: " + product.periodo_alquiler : "",
+    product.ambientes != null ? "Ambientes: " + product.ambientes : "",
+    product.dormitorios != null ? "Dormitorios: " + product.dormitorios : "",
+    product.banos != null ? "Baños: " + product.banos : "",
+    product.superficie_total_m2 != null ? "Superficie total: " + product.superficie_total_m2 + " m²" : "",
+    product.superficie_cubierta_m2 != null ? "Superficie cubierta: " + product.superficie_cubierta_m2 + " m²" : "",
+    product.ubicacion_referencia ? "Ubicación: " + product.ubicacion_referencia : "",
+    business && business.nombre ? "Publicado por: " + business.nombre : "",
+    [business && business.localidad, business && business.provincia].filter(Boolean).join(", ")
+  ].filter(Boolean);
+  const whatsapp = whatsappLink(business && business.telefono, product.nombre, {
+    businessName: business && business.nombre,
+    location: [business && business.localidad, business && business.provincia].filter(Boolean).join(", "),
+    isProperty: true, price: product.precio, currency: product.moneda
+  });
+  let modal = document.getElementById("propertyDetailModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "propertyDetailModal";
+    modal.className = "property-detail-backdrop";
+    modal.hidden = true;
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Ficha del inmueble");
+    modal.innerHTML = '<section class="property-detail-panel"><button type="button" class="property-detail-close" aria-label="Cerrar">✕</button><div class="property-detail-gallery"><img alt=""></div><div class="property-detail-copy"><span class="product-category"></span><h2></h2><div class="property-detail-price"></div><p class="property-detail-description"></p><div class="property-detail-grid"></div><div class="property-detail-actions"></div></div></section>';
+    document.body.appendChild(modal);
+    modal.querySelector(".property-detail-close").addEventListener("click", closePropertyDetails);
+    modal.addEventListener("click", event => { if (event.target === modal) closePropertyDetails(); });
+  }
+  modal.dataset.photoIndex = "0";
+  const image = modal.querySelector(".property-detail-gallery img");
+  const gallery = modal.querySelector(".property-detail-gallery");
+  gallery.querySelectorAll(".property-detail-photo-nav").forEach(node => node.remove());
+  if (photos.length) {
+    image.src = photos[0];
+    image.alt = "Foto 1 de " + photos.length + " · " + (product.nombre || "Inmueble");
+    image.onclick = () => openPropertyGallery(productId, Number(modal.dataset.photoIndex || 0));
+    if (photos.length > 1) {
+      const prev = document.createElement("button");
+      prev.type = "button"; prev.className = "property-detail-photo-nav property-detail-photo-prev";
+      prev.textContent = "‹"; prev.setAttribute("aria-label", "Foto anterior");
+      const next = document.createElement("button");
+      next.type = "button"; next.className = "property-detail-photo-nav property-detail-photo-next";
+      next.textContent = "›"; next.setAttribute("aria-label", "Foto siguiente");
+      const paint = direction => {
+        const index = (Number(modal.dataset.photoIndex || 0) + direction + photos.length) % photos.length;
+        modal.dataset.photoIndex = String(index);
+        image.src = photos[index];
+        image.alt = "Foto " + (index + 1) + " de " + photos.length + " · " + (product.nombre || "Inmueble");
+      };
+      prev.addEventListener("click", () => paint(-1));
+      next.addEventListener("click", () => paint(1));
+      gallery.append(prev, next);
+    }
+  } else {
+    image.removeAttribute("src");
+    image.alt = "Inmueble sin fotografías";
+    image.onclick = null;
+  }
+  modal.querySelector(".product-category").textContent = product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta";
+  modal.querySelector("h2").textContent = product.nombre || "Inmueble";
+  modal.querySelector(".property-detail-price").textContent = money(product.precio, product.moneda);
+  modal.querySelector(".property-detail-description").textContent = product.descripcion || "El anunciante no agregó una descripción.";
+  modal.querySelector(".property-detail-grid").innerHTML = facts.map(fact => '<div class="property-detail-fact">' + escapeHTML(fact) + '</div>').join("");
+  const actions = modal.querySelector(".property-detail-actions");
+  actions.innerHTML = whatsapp
+    ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Consultar y coordinar visita por WhatsApp</a>'
+    : '<span class="meta">El anunciante todavía no informó un WhatsApp de contacto.</span>';
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+  modal.querySelector(".property-detail-close").focus();
+}
+function closePropertyDetails() {
+  const modal = document.getElementById("propertyDetailModal");
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
 function openPropertyGallery(productId, startIndex = 0) {
   const product = allProducts.find(item => String(item.id) === String(productId));
   const photos = Array.isArray(product?.imagenes_urls) && product.imagenes_urls.length
@@ -1249,6 +1354,8 @@ function closePropertyGallery() {
   document.body.style.overflow = "";
 }
 document.getElementById('productGrid').addEventListener('click', event => {
+  const detailButton = event.target.closest('[data-property-details]');
+  if (detailButton) { event.preventDefault(); openPropertyDetails(detailButton.dataset.propertyDetails); return; }
   const photoNav = event.target.closest('[data-property-gallery-nav]');
   if (photoNav) {
     event.preventDefault();
@@ -1278,6 +1385,8 @@ document.getElementById('productGrid').addEventListener('click', event => {
   openBusinessProfile(trigger.dataset.viewBusiness);
 });
 document.addEventListener("keydown", event => {
+  const detailModal = document.getElementById("propertyDetailModal");
+  if (detailModal && !detailModal.hidden && event.key === "Escape") closePropertyDetails();
   const viewer = document.getElementById("propertyPhotoViewer");
   if (!viewer || viewer.hidden) return;
   if (event.key === "Escape") closePropertyGallery();
