@@ -487,6 +487,7 @@ footer strong{color:white}
 <button class="chip" data-category="Costura y arreglos de ropa">Costura y arreglos de ropa</button>
 <button class="chip" data-category="Otros comercios o servicios">Otros comercios o servicios</button>
 </nav>
+<div class="categories hidden" id="propertyOperationFilters" aria-label="Filtrar inmuebles por operación"><button class="chip active" type="button" data-property-operation="todos">Todos los inmuebles</button><button class="chip" type="button" data-property-operation="venta">En venta</button><button class="chip" type="button" data-property-operation="alquiler">En alquiler</button></div>
 <div class="status" id="catalogStatus" role="status">Conectando con el catálogo…</div>
 <div class="grid" id="productGrid"></div>
 <section class="business-profile-backdrop hidden" id="businessProfileModal" role="dialog" aria-modal="true" aria-labelledby="businessProfileTitle">
@@ -726,6 +727,7 @@ const merchantSubmit = document.getElementById("merchantSubmit");
 let allProducts = [];
 let allBusinesses = [];
 let selectedCategory = "Todos";
+let selectedPropertyOperation = "todos";
 let cart = { comercio_id: null, items: [] };
 
 const headers = {
@@ -906,8 +908,14 @@ function renderProducts() {
   const filtered = allProducts.filter(product => {
     const categoryMatch =
       selectedCategory === "Todos" ||
-      normalizeCatalogSearch(product.categoria) ===
-      normalizeCatalogSearch(selectedCategory);
+      (selectedCategory === "Inmuebles"
+        ? product.tipo === "inmueble"
+        : normalizeCatalogSearch(product.categoria) ===
+          normalizeCatalogSearch(selectedCategory));
+    const propertyOperationMatch =
+      selectedCategory !== "Inmuebles" ||
+      selectedPropertyOperation === "todos" ||
+      product.operacion_inmueble === selectedPropertyOperation;
 
     const business = businessMap.get(product.comercio_id);
     const searchableText = [
@@ -926,7 +934,7 @@ function renderProducts() {
       business?.cobertura_localidades
     ].filter(Boolean).join(" ");
 
-    return categoryMatch && catalogTextMatches(searchableText, term);
+    return categoryMatch && propertyOperationMatch && catalogTextMatches(searchableText, term);
   });
 
   if (!filtered.length) {
@@ -1435,11 +1443,31 @@ document.getElementById("categories").addEventListener("click", event => {
   if (!button) return;
 
   selectedCategory = button.dataset.category;
+  selectedPropertyOperation = "todos";
+  const propertyFilters = document.getElementById("propertyOperationFilters");
+  propertyFilters.classList.toggle("hidden", selectedCategory !== "Inmuebles");
+  propertyFilters.querySelectorAll("button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip.dataset.propertyOperation === "todos");
+  });
 
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.querySelectorAll("#categories .chip").forEach(chip => {
     chip.classList.toggle("active", chip === button);
   });
 
+  renderProducts();
+  
+  if (selectedCategory === "Inmuebles") {
+    propertyFilters.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+
+document.getElementById("propertyOperationFilters").addEventListener("click", event => {
+  const button = event.target.closest("button[data-property-operation]");
+  if (!button) return;
+  selectedPropertyOperation = button.dataset.propertyOperation;
+  document.querySelectorAll("#propertyOperationFilters button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip === button);
+  });
   renderProducts();
 });
 
