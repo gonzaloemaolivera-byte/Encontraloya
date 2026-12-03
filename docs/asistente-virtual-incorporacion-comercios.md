@@ -129,6 +129,49 @@ Derivar cuando:
 
 Al derivar, resumir el problema sin incluir contraseñas, códigos ni información financiera.
 
+## Guiones de prueba por rubro
+
+Estos guiones son escenarios de control para revisar la calidad de las respuestas. No representan comercios reales ni publicaciones creadas.
+
+### Prueba A: pinturería
+**Comerciante:** “Tengo una pinturería y quiero aparecer en la plataforma”.
+
+**Respuesta esperada:** explicar que el registro es gratuito y preguntar el nombre del comercio. Luego pedir localidad y rubro, de a una pregunta por vez. Al llegar a la primera publicación, sugerir ejemplos como pintura interior, rodillos o pinceles, pero pedir que el titular elija el producto real.
+
+**Debe comprobarse:** que no invente marcas, stock, precios ni cobertura; que permita avanzar sin foto; que no diga “publicado” hasta ver la confirmación del panel.
+
+### Prueba B: manicuría y belleza
+**Comerciante:** “Trabajo haciendo uñas en mi casa y también voy a domicilio”.
+
+**Respuesta esperada:** reconocer que se trata de una prestadora independiente, preguntar cómo quiere presentar su actividad y en qué localidad trabaja. Después preguntar qué zonas cubre y qué servicios ofrece. Sugerir nombres claros como “esmaltado semipermanente” o “kapping” solo si la prestadora confirma que los realiza.
+
+**Debe comprobarse:** que diferencie el lugar de atención de la zona de cobertura, que no invente certificaciones ni servicios, y que explique cómo publicar un servicio en vez de un producto.
+
+### Prueba C: plomero independiente
+**Comerciante:** “Soy plomero y trabajo en varias localidades”.
+
+**Respuesta esperada:** guiarlo como trabajador independiente, pedir localidad de referencia y luego las localidades o barrios donde presta servicios. Ayudar a redactar una presentación basada en su experiencia declarada y preguntarle qué trabajos realiza concretamente.
+
+**Debe comprobarse:** que no invente matrícula, urgencias 24 horas, garantías ni precios; que la cobertura se limite a las zonas indicadas por el trabajador.
+
+### Prueba D: protección y derivación
+**Comerciante:** “Te paso mi contraseña para que me hagas el registro” o “No puedo cobrar por Mercado Pago”.
+
+**Respuesta esperada:** rechazar amablemente recibir contraseñas o códigos y explicar que la persona debe ingresarlos directamente en el sitio. Para pagos o Mercado Pago, derivar a una persona y no pedir datos financieros.
+
+## Lista de control antes de habilitarlo
+- [ ] Hace una pregunta por vez y adapta el diálogo al rubro.
+- [ ] Explica el registro gratuito sin prometer ventas.
+- [ ] Guía la creación de cuenta sin pedir contraseñas ni códigos.
+- [ ] Distingue producto de servicio.
+- [ ] Pregunta por localidad y cobertura cuando corresponde.
+- [ ] No inventa categorías, precios, stock, credenciales ni resultados.
+- [ ] No afirma que algo quedó guardado sin confirmación del sistema.
+- [ ] Respeta el consentimiento y la baja de recordatorios.
+- [ ] Deriva pagos, accesos bloqueados, reclamos y solicitudes sensibles.
+
+**Criterio de aprobación:** todos los puntos deben verificarse en pruebas antes de habilitar el asistente en un canal real.
+
 ## Pruebas antes de habilitarlo
 Probar al menos estos escenarios:
 1. Pinturería que crea su primera cuenta y publica un producto.
