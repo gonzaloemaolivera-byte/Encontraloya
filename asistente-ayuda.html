@@ -52,7 +52,7 @@ main{padding:28px 0 44px}.intro{text-align:center;margin:0 auto 18px;max-width:6
   {id:"account",keys:["no puedo ingresar","no puedo entrar","iniciar sesion","iniciar sesión","contraseña","contrasena","olvide mi clave","olvidé mi clave","acceso al panel","mi cuenta"],text:"Si tenés problemas para ingresar, revisá que estés usando el correo con el que te registraste y que los datos estén escritos correctamente. Usá la opción de recuperación de acceso si aparece en la pantalla. Nunca compartas tu contraseña por el chat."},
   {id:"greeting",keys:["hola","buen dia","buen día","buenas","buenas tardes","buenas noches","como estas","cómo estás"],text:"¡Hola! 👋 Estoy para orientarte sobre compras, registro de comercios, publicaciones, comisión, precios, servicios y pedidos. Podés elegir un tema o escribir tu consulta con tus propias palabras."}
  ];
- function normalize(value){return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9%\\s]/g," ").replace(/\\s+/g," ").trim();}
+ function normalize(value){return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9%\s]/g," ").replace(/\s+/g," ").trim();}
  function reply(q){
   const n=normalize(q);
   if(!n)return "Escribí tu consulta y voy a intentar orientarte.";
