@@ -41,6 +41,12 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
 <section id="dashboard" class="hidden">
 <div class="toolbar"><div class="muted" id="signedInAs"></div><div class="actions"><button class="secondary" id="refreshBtn" type="button">Actualizar datos</button><button class="secondary" id="logoutBtn" type="button">Cerrar sesión</button></div></div>
 <section class="card" style="margin-bottom:16px">
+ <h2 style="margin:0 0 6px">Prueba de correo electrónico</h2>
+ <p class="sub">Enviá un único correo de prueba a la cuenta administradora para verificar la conexión con Resend. No contacta a compradores ni comercios.</p>
+ <button class="primary" id="sendTestEmailBtn" type="button">Enviar correo de prueba</button>
+ <p class="msg" id="testEmailMessage" role="status" aria-live="polite"></p>
+</section>
+<section class="card" style="margin-bottom:16px">
  <h2 style="margin:0 0 6px">Acceso permanente con contraseña</h2>
  <p class="sub">Configurá o actualizá tu contraseña una vez. Después vas a poder entrar sin solicitar enlaces por correo.</p>
  <form id="setPasswordForm" class="actions" style="align-items:end">
@@ -354,6 +360,23 @@ $("loginForm").addEventListener("submit",async e=>{
  $("sendLink").disabled=false;
  $("loginMessage").textContent=error?"No se pudo enviar el enlace: "+error.message:"Revisá el correo de administración y abrí el enlace desde este dispositivo.";
  $("loginMessage").className="msg "+(error?"error":"ok");
+});
+$("sendTestEmailBtn").addEventListener("click",async()=>{
+ const button=$("sendTestEmailBtn");
+ if(!window.confirm("¿Enviar un único correo de prueba a administracionencontraloya@gmail.com?"))return;
+ button.disabled=true;button.textContent="Enviando…";
+ setMessage("testEmailMessage","Solicitando el envío de prueba…");
+ const {data,error}=await client.functions.invoke("enviar-email-prueba",{body:{action:"test"}});
+ button.disabled=false;button.textContent="Enviar correo de prueba";
+ if(error){
+  setMessage("testEmailMessage","No se pudo completar la prueba. Revisá la sesión y la configuración de Resend; no se enviaron avisos a clientes.","error");
+  return;
+ }
+ if(!data?.ok){
+  setMessage("testEmailMessage","Resend rechazó la prueba: "+(data?.error||"respuesta no válida")+(data?.status?" (HTTP "+data.status+")":""),"error");
+  return;
+ }
+ setMessage("testEmailMessage","Resend aceptó el correo de prueba. Revisá la bandeja de entrada y spam de administracionencontraloya@gmail.com. ID: "+(data.id||"confirmación recibida"),"ok");
 });
 $("refreshBtn").addEventListener("click",loadDashboard);
 $("logoutBtn").addEventListener("click",async()=>{clearClaimCodeDisplay();await client.auth.signOut();showDashboard(false);});
