@@ -1,6 +1,7 @@
 -- Galería de hasta 8 fotos para publicaciones inmobiliarias.
 -- Aditiva y compatible: conserva imagen_url como portada para clientes existentes.
 ALTER TABLE public.productos
+  ADD COLUMN IF NOT EXISTS imagen_url text,
   ADD COLUMN IF NOT EXISTS imagenes_urls jsonb NOT NULL DEFAULT '[]'::jsonb;
 
 UPDATE public.productos
@@ -63,7 +64,7 @@ BEGIN
   SELECT count(DISTINCT e.value), coalesce(bool_or(
       pg_catalog.jsonb_typeof(e.value) <> 'string'
       OR pg_catalog.btrim(e.value #>> '{}') = ''
-      OR pg_catalog.position('/storage/v1/object/public/productos/' IN (e.value #>> '{}')) = 0
+      OR pg_catalog.strpos((e.value #>> '{}'), '/storage/v1/object/public/productos/') = 0
       OR pg_catalog.split_part(e.value #>> '{}', '/storage/v1/object/public/productos/', 2)
          NOT LIKE v_comercio_id::text || '/' || p_publicacion_id::text || '/%'
     ), false)
