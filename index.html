@@ -989,7 +989,9 @@ function renderProducts() {
     const business = businessMap.get(product.comercio_id);
     const isService = product.tipo === "servicio";
     const isProperty = product.tipo === "inmueble";
-    const whatsapp = whatsappLink(business?.telefono, product.nombre, { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService, isProperty, price: product.precio, currency: product.moneda });
+    const whatsapp = whatsappLink(business?.telefono, product.nombre, isProperty
+      ? { location: product.ubicacion_referencia || "", isProperty: true, price: product.precio, currency: product.moneda }
+      : { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService, price: product.precio, currency: product.moneda });
     const category = product.categoria
       ? `<span class="product-category">${escapeHTML(product.categoria)}</span>`
       : "";
