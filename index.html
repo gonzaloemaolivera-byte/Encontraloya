@@ -1241,13 +1241,12 @@ function openPropertyDetails(productId) {
     product.banos != null ? "Baños: " + product.banos : "",
     product.superficie_total_m2 != null ? "Superficie total: " + product.superficie_total_m2 + " m²" : "",
     product.superficie_cubierta_m2 != null ? "Superficie cubierta: " + product.superficie_cubierta_m2 + " m²" : "",
-    product.ubicacion_referencia ? "Ubicación: " + product.ubicacion_referencia : "",
-    business && business.nombre ? "Publicado por: " + business.nombre : "",
-    [business && business.localidad, business && business.provincia].filter(Boolean).join(", ")
+    product.ubicacion_referencia ? "Ubicación: " + product.ubicacion_referencia : ""
   ].filter(Boolean);
+  // En inmuebles mostramos la ubicación de la propiedad, no la localidad administrativa del vendedor.
+  // El teléfono sigue siendo el contacto asociado al comercio que publicó el aviso.
   const whatsapp = whatsappLink(business && business.telefono, product.nombre, {
-    businessName: business && business.nombre,
-    location: [business && business.localidad, business && business.provincia].filter(Boolean).join(", "),
+    location: product.ubicacion_referencia || "",
     isProperty: true, price: product.precio, currency: product.moneda
   });
   let modal = document.getElementById("propertyDetailModal");
