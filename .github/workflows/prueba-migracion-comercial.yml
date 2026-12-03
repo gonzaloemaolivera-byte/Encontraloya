@@ -8,6 +8,7 @@ on:
       - "supabase/migrations/20261129235900_habilitar_reclamos_comercio_sandbox.sql"
       - "supabase/migrations/20261202155000_agregar_publicaciones_inmobiliarias.sql"
       - "supabase/migrations/20261202161000_ampliar_rpc_publicaciones_inmuebles.sql"
+      - "supabase/migrations/20261203205000_restringir_rpc_publicaciones_inmuebles.sql"
       - "supabase/tests/verificar-publicaciones-inmobiliarias.sql"
       - "supabase/tests/fixtures/esquema-supabase-prueba.sql"
       - "index.html"
