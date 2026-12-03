@@ -1301,7 +1301,7 @@ function openPropertyDetails(productId) {
   modal.querySelector(".property-detail-grid").innerHTML = facts.map(fact => '<div class="property-detail-fact">' + escapeHTML(fact) + '</div>').join("");
   const actions = modal.querySelector(".property-detail-actions");
   actions.innerHTML = whatsapp
-    ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Consultar y coordinar visita por WhatsApp</a>'
+    ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Contactar a la vendedora por WhatsApp</a>'
     : '<span class="meta">El anunciante todavía no informó un WhatsApp de contacto.</span>';
   modal.hidden = false;
   document.body.style.overflow = "hidden";
