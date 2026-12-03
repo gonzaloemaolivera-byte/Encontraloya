@@ -9,6 +9,7 @@ on:
       - "supabase/migrations/20261202155000_agregar_publicaciones_inmobiliarias.sql"
       - "supabase/migrations/20261202161000_ampliar_rpc_publicaciones_inmuebles.sql"
       - "supabase/migrations/20261203205000_restringir_rpc_publicaciones_inmuebles.sql"
+      - "supabase/migrations/20261203220000_galeria_fotos_inmuebles.sql"
       - "supabase/tests/verificar-publicaciones-inmobiliarias.sql"
       - "supabase/tests/fixtures/esquema-supabase-prueba.sql"
       - "index.html"
@@ -58,6 +59,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202155000_agregar_publicaciones_inmobiliarias.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202161000_ampliar_rpc_publicaciones_inmuebles.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261203220000_galeria_fotos_inmuebles.sql
 
       - name: Verificar alta, edición, periodicidad y permisos de inmuebles
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-publicaciones-inmobiliarias.sql
