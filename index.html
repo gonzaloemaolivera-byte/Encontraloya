@@ -1148,13 +1148,31 @@ function openBusinessProfile(businessId) {
   }
   publicationList.innerHTML = publications.length ? publications.map(item => {
     const isService = item.tipo === 'servicio';
+    const isProperty = item.tipo === 'inmueble';
+    const isRental = isProperty && item.operacion_inmueble === 'alquiler';
+    const publicationType = isProperty
+      ? 'Inmueble · ' + (isRental ? 'Alquiler' : 'Venta')
+      : (isService ? 'Servicio / trabajo' : 'Producto');
+    const placeholder = isProperty ? '🏠' : (isService ? '🛠️' : '📦');
     const image = item.imagen_url
-      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + (isService ? '🛠️' : '📦') + '\'}))">'
-      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + (isService ? '🛠️' : '📦') + '</div>';
+      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\\'div\\'),{className:\\'business-profile-item-placeholder\\',textContent:\\'' + placeholder + '\\'}))">'
+      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + placeholder + '</div>';
+    const priceLabel = isProperty ? 'Valor de referencia: ' : 'Precio de referencia: ';
     const price = item.precio !== null && item.precio !== undefined && item.precio !== ''
-      ? '<span class="business-profile-item-price">Precio de referencia: ' + escapeHTML(money(item.precio, item.moneda)) + '</span>'
-      : '<span class="business-profile-item-price">Consultar precio</span>';
-    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + (isService ? 'Servicio / trabajo' : 'Producto') + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(item.categoria || 'Sin categoría') + (item.descripcion ? ' · ' + escapeHTML(item.descripcion) : '') + '</p>' + price + '</div></div>';
+      ? '<span class="business-profile-item-price">' + priceLabel + escapeHTML(money(item.precio, item.moneda)) + '</span>'
+      : '<span class="business-profile-item-price">' + (isProperty ? 'Consultar valor y condiciones' : 'Consultar precio') + '</span>';
+    const propertyFacts = isProperty ? [
+      item.tipo_propiedad || '',
+      item.ambientes ? item.ambientes + ' ambientes' : '',
+      item.dormitorios ? item.dormitorios + ' dormitorios' : '',
+      item.banos ? item.banos + ' baños' : '',
+      item.superficie_total_m2 ? item.superficie_total_m2 + ' m² totales' : '',
+      item.superficie_cubierta_m2 ? item.superficie_cubierta_m2 + ' m² cubiertos' : '',
+      item.ubicacion_referencia || '',
+      isRental && item.periodo_alquiler ? 'Alquiler ' + item.periodo_alquiler : ''
+    ].filter(Boolean).join(' · ') : '';
+    const description = [item.categoria || '', item.descripcion || '', propertyFacts].filter(Boolean).join(' · ');
+    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + publicationType + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(description || 'Consultá directamente al anunciante.') + '</p>' + price + '</div></div>';
   }).join('') : '<p class="sub">Este comercio todavía no tiene publicaciones disponibles.</p>';
   const shareUrl = new URL(window.location.href);
   shareUrl.searchParams.set('comercio', String(business.id));
