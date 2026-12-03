@@ -74,6 +74,7 @@
 <meta name="google-site-verification" content="jFFTaoSb6_HrmtvcA_I4QIsr5qnaACUoPV_IBJXCDok" />
 <title>Encontralo Ya | Productos, comercios y servicios cerca tuyo</title>
 <style>
+.property-public-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}.property-public-gallery .product-image{width:100%;aspect-ratio:4/3;object-fit:cover;margin:0}.property-public-gallery .product-image:first-child{grid-column:1/-1;aspect-ratio:16/9}
 :root{--navy:#102a43;--blue:#1769aa;--ink:#172b4d;--muted:#627d98;--line:#d9e2ec;--paper:#f5f8fb;--white:#fff;--green:#16845b;--shadow:0 12px 32px rgba(16,42,67,.09)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
@@ -980,9 +981,11 @@ function renderProducts() {
 
     return `<article class="product">
       <div class="product-visual">
-        ${product.imagen_url
+        ${isProperty && Array.isArray(product.imagenes_urls) && product.imagenes_urls.length
+          ? `<div class="property-public-gallery" aria-label="Fotos del inmueble">${product.imagenes_urls.slice(0, 8).map((url, photoIndex) => `<img class="product-image" src="${escapeHTML(url)}" alt="Foto ${photoIndex + 1} de ${escapeHTML(product.nombre || "inmueble")}" loading="lazy">`).join("")}</div>`
+          : (product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
-          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`
+          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`)}
         }
         <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
@@ -1207,7 +1210,7 @@ async function loadCatalog() {
       // la migración inmobiliaria. En ese caso, conservar operativo el
       // catálogo tradicional mientras se prepara el esquema nuevo.
       allProducts = await supabaseGet(
-        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&disponible=eq.true&order=nombre.asc&limit=200"
+        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,imagenes_urls,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&disponible=eq.true&order=nombre.asc&limit=200"
       );
     } catch (propertySchemaError) {
       console.warn(
