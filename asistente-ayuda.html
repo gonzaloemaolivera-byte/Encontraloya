@@ -22,10 +22,12 @@ main{padding:28px 0 44px}.intro{text-align:center;margin:0 auto 18px;max-width:6
 <div class="chat-head"><div class="avatar">✦</div><div><strong>Asistente virtual</strong><small>Respuestas automáticas · disponible siempre</small></div><span class="online">● En línea</span></div>
 <div class="messages" id="messages" aria-live="polite"><div class="msg bot">¡Bienvenido/a! 👋 Puedo orientarte sobre cómo comprar, registrarte, publicar productos o servicios y contactar a un comercio. ¿Qué necesitás?</div></div>
 <div class="quick" id="quick">
-<button type="button" data-q="Quiero comprar">Quiero comprar</button>
+<button type="button" data-q="Quiero comprar un producto">Quiero comprar</button>
 <button type="button" data-q="Quiero registrar mi comercio">Registrar mi comercio</button>
 <button type="button" data-q="Quiero publicar un producto o servicio">Publicar</button>
-<button type="button" data-q="¿Cómo funcionan los precios?">Precios y disponibilidad</button>
+<button type="button" data-q="¿Qué comisión cobra Encontralo Ya por cada venta?">Comisión y registro</button>
+<button type="button" data-q="Busco un plomero o profesional">Servicios y oficios</button>
+<button type="button" data-q="¿Cómo funcionan los precios y la disponibilidad?">Precios y disponibilidad</button>
 <button type="button" data-q="Necesito ayuda con un pedido">Ayuda con un pedido</button>
 </div>
 <form class="composer" id="form"><input id="question" maxlength="500" autocomplete="off" placeholder="Escribí tu consulta..." aria-label="Escribí tu consulta"><button type="submit">Enviar</button></form>
@@ -38,17 +40,36 @@ main{padding:28px 0 44px}.intro{text-align:center;margin:0 auto 18px;max-width:6
  const messages=document.getElementById("messages"),form=document.getElementById("form"),input=document.getElementById("question"),quick=document.getElementById("quick");
  const add=(text,kind)=>{const el=document.createElement("div");el.className="msg "+kind;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;};
  const answers=[
-  {keys:["registr","registro","alta de comercio"],text:"El registro para comercios y trabajadores independientes es gratuito. Entrá en “Acceso para comercios” desde la página principal y seguí el formulario. Completá los datos reales del negocio y una localidad de atención."},
-  {keys:["comisi","comision","porcentaje","por cada venta","cada venta","comision por venta","cuanto cobra","cuanto cobran","cobra por venta","cobran por venta","venta","tarifa"],text:"La comisión vigente de Encontralo Ya es del 2% por venta y es configurable. El registro de comercios y trabajadores independientes es gratuito."},
-  {keys:["public","carg","subir","foto","producto","oficio"],text:"Una vez registrado e ingresado al panel del comercio, buscá la opción para administrar publicaciones. Cargá un título claro, rubro, descripción y precio de referencia cuando corresponda. Usá fotos propias y datos actualizados."},
-  {keys:["precio","stock","dispon","garant","costo"],text:"Los precios publicados son de referencia y pueden cambiar. La disponibilidad también puede variar. Antes de comprar o contratar, confirmá precio final, stock, entrega y condiciones directamente con el comercio o profesional."},
-  {keys:["pedido","compra","pago","mercado pago","seguimiento"],text:"Si hiciste una compra, utilizá el código de seguimiento que recibiste para consultar el estado del pedido en la plataforma. El aviso de regreso de Mercado Pago por sí solo no confirma que el pago esté acreditado."},
-  {keys:["whatsapp","contact","hablar","comunicar"],text:"Abrí la publicación y entrá en la ficha del comercio. Cuando el negocio tenga WhatsApp habilitado, vas a encontrar la opción para enviarle una consulta directa."},
-  {keys:["servicio","plomero","electric","pintor","albañil","profesional"],text:"Encontralo Ya también permite encontrar profesionales, oficios y servicios. Buscá por actividad y localidad, revisá la cobertura indicada y acordá los detalles directamente con el prestador."},
-  {keys:["compr","buscar","encontr","producto","servicio"],text:"Para buscar, volvé a la página principal y usá el buscador o explorá los rubros. Abrí una publicación para conocer los datos del comercio o profesional. Si tiene WhatsApp habilitado, podés consultarle directamente."}
+  {id:"commission",keys:["comisi","porcentaje","por cada venta","cada venta","cuanto cobra","cuanto cobran","cobra por venta","cobran por venta","tarifa de venta","comision"],text:"La comisión vigente de Encontralo Ya es del 2% por venta y es configurable. El registro de comercios y trabajadores independientes es gratuito."},
+  {id:"registration",keys:["registr","registro","darme de alta","crear cuenta de comercio","abrir cuenta","inscribir","anotarme","ser parte","unirme como comercio","es gratis","gratis registr","cobran por registr","cuesta registr"],text:"El registro para comercios y trabajadores independientes es gratuito. Entrá en “Acceso para comercios” desde la página principal y seguí el formulario. Completá los datos reales del negocio y la localidad o zona donde atendés."},
+  {id:"orders",keys:["seguimiento","estado del pedido","mi pedido","pedido","orden","no llego","no llegó","demora","reclamo de compra"],text:"Si ya realizaste una compra, usá el código de seguimiento que recibiste para consultar el estado del pedido en la plataforma. Si necesitás resolver un problema, contactá al comercio desde su publicación. No compartas contraseñas ni datos completos de tarjetas."},
+  {id:"payments",keys:["mercado pago","mercadopago","pague","pagué","pago","pagado","acredito","acreditó","devolucion","devolución","reembolso","tarjeta","efectivo"],text:"Para una compra, seguí las indicaciones que aparecen durante el pago. Volver desde Mercado Pago a la plataforma no confirma por sí solo que el dinero esté acreditado. Verificá el estado del pedido y, si hay una diferencia, consultá al comercio o a administración."},
+  {id:"publishing",keys:["public","publicar","publicacion","publicación","cargar producto","subir producto","subir foto","agregar producto","vender","ofrecer mi servicio","poner a la venta"],text:"Para publicar, primero registrate e ingresá al panel del comercio. Buscá la opción para administrar publicaciones y completá un título claro, rubro, descripción y precio de referencia cuando corresponda. Usá fotos propias y mantené los datos actualizados."},
+  {id:"pricing",keys:["precio","precios","cuanto sale","cuánto sale","cuanto cuesta","cuánto cuesta","stock","dispon","hay existencia","valor","costo de envio","costo de envío"],text:"Los precios publicados son de referencia y pueden cambiar. La disponibilidad también puede variar. Antes de comprar o contratar, confirmá el precio final, stock, entrega y condiciones directamente con el comercio o profesional."},
+  {id:"services",keys:["plomero","plomeria","plomería","electricista","electricidad","pintor","pintura","albañil","albanil","jardinero","cortar pasto","gasista","profesional","oficio","servicio","manicura","uñas"],text:"Encontralo Ya también permite encontrar profesionales, oficios y servicios. Buscá por actividad y localidad, revisá la zona de cobertura indicada y acordá los detalles directamente con el prestador."},
+  {id:"contact",keys:["whatsapp","contactar","contacto","hablar con","comunicarme","telefono","teléfono","mensaje al comercio","consultar al vendedor"],text:"Abrí la publicación y revisá la ficha del comercio o profesional. Cuando tenga WhatsApp habilitado, vas a encontrar la opción para enviarle una consulta directa. La disponibilidad de respuesta depende de cada negocio."},
+  {id:"search",keys:["comprar","compra","buscar","busco","encontrar","encontralo","producto","comercio","tienda","localidad","cerca"],text:"Para encontrar lo que necesitás, volvé a la página principal y usá el buscador o explorá los rubros. Podés buscar productos, comercios, profesionales y servicios. Abrí una publicación para revisar sus detalles y contactar al vendedor."},
+  {id:"account",keys:["no puedo ingresar","no puedo entrar","iniciar sesion","iniciar sesión","contraseña","contrasena","olvide mi clave","olvidé mi clave","acceso al panel","mi cuenta"],text:"Si tenés problemas para ingresar, revisá que estés usando el correo con el que te registraste y que los datos estén escritos correctamente. Usá la opción de recuperación de acceso si aparece en la pantalla. Nunca compartas tu contraseña por el chat."},
+  {id:"greeting",keys:["hola","buen dia","buen día","buenas","buenas tardes","buenas noches","como estas","cómo estás"],text:"¡Hola! 👋 Estoy para orientarte sobre compras, registro de comercios, publicaciones, comisión, precios, servicios y pedidos. Podés elegir un tema o escribir tu consulta con tus propias palabras."}
  ];
- function reply(q){const n=q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");const found=answers.find(a=>a.keys.some(k=>n.includes(k)));if(found)return found.text;return "Puedo ayudarte con compras, registro de comercios, publicaciones, precios, contacto y seguimiento de pedidos. Probá escribir tu consulta con alguna de esas palabras o elegí uno de los temas sugeridos. Si es un caso particular, contactá directamente al comercio desde su publicación.";}
- function send(q){const clean=q.trim();if(!clean)return;add(clean,"user");input.value="";window.setTimeout(()=>add(reply(clean),"bot"),180);}
+ function normalize(value){return value.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9%\\s]/g," ").replace(/\\s+/g," ").trim();}
+ function reply(q){
+  const n=normalize(q);
+  if(!n)return "Escribí tu consulta y voy a intentar orientarte.";
+  const ordered=["commission","registration","orders","payments","publishing","pricing","services","contact","account","search","greeting"];
+  for(const id of ordered){
+   const answer=answers.find(a=>a.id===id);
+   if(answer && answer.keys.some(k=>n.includes(normalize(k))))return answer.text;
+  }
+  return "Puedo orientarte sobre compras, registro gratuito, comisión por venta, publicaciones, precios, servicios, contacto y seguimiento de pedidos. Probá escribir tu consulta de otra manera o elegí uno de los temas sugeridos. Si es una situación particular, contactá directamente al comercio desde su publicación.";
+ }
+ function send(q){
+  const clean=q.trim();
+  if(!clean)return;
+  add(clean,"user");
+  input.value="";
+  window.setTimeout(()=>add(reply(clean),"bot"),120);
+ }
  form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
  quick.addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(b)send(b.dataset.q);});
 })();
