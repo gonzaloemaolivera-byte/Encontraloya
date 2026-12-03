@@ -871,13 +871,13 @@ function searchVariants(token) {
 function catalogTextMatches(text, query) {
   const normalizedText = normalizeCatalogSearch(text);
   if (!query) return true;
-  if (normalizedText.includes(query)) return true;
 
   const textWords = normalizedText.split(" ").filter(Boolean);
   const terms = query.split(" ").filter(word =>
     word.length > 1 && !SEARCH_STOP_WORDS.has(word)
   );
   if (!terms.length) return false;
+  if (normalizedText.includes(query)) return true;
 
   return terms.every(term => {
     const variants = searchVariants(term);
