@@ -209,6 +209,8 @@ footer strong{color:white}
 .seller-info strong{color:#183b56;font-size:.9rem}
 .seller-label{display:flex;align-items:center;gap:6px;color:#486581;font-size:.73rem;font-weight:850;letter-spacing:.45px;text-transform:uppercase}
 .seller-fact{display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.property-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.property-facts .seller-fact{padding:4px 8px;border-radius:7px;background:#eef5f8;color:#31556b;font-size:.76rem;font-weight:650}
 .seller-fact .fact-icon{flex:0 0 16px}
 .seller-trust-note{margin-top:8px;padding:9px 10px;border-radius:9px;background:#eef6f9;color:#486581;font-size:.72rem;line-height:1.4}
 .seller-trust-note strong{color:#244e69;font-size:inherit}
@@ -392,6 +394,7 @@ footer strong{color:white}
 </div>
 <nav class="categories" id="categories" aria-label="Filtrar por categoría">
 <button class="chip active" data-category="Todos">Todos</button>
+<button class="chip" data-category="Inmuebles">Inmuebles</button>
 <button class="chip" data-category="Almacén">Almacén</button>
 <button class="chip" data-category="Kiosco">Kiosco</button>
 <button class="chip" data-category="Supermercado">Supermercado</button>
@@ -484,6 +487,7 @@ footer strong{color:white}
 <button class="chip" data-category="Costura y arreglos de ropa">Costura y arreglos de ropa</button>
 <button class="chip" data-category="Otros comercios o servicios">Otros comercios o servicios</button>
 </nav>
+<div class="categories hidden" id="propertyOperationFilters" aria-label="Filtrar inmuebles por operación"><button class="chip active" type="button" data-property-operation="todos">Todos los inmuebles</button><button class="chip" type="button" data-property-operation="venta">En venta</button><button class="chip" type="button" data-property-operation="alquiler">En alquiler</button></div>
 <div class="status" id="catalogStatus" role="status">Conectando con el catálogo…</div>
 <div class="grid" id="productGrid"></div>
 <section class="business-profile-backdrop hidden" id="businessProfileModal" role="dialog" aria-modal="true" aria-labelledby="businessProfileTitle">
@@ -723,6 +727,7 @@ const merchantSubmit = document.getElementById("merchantSubmit");
 let allProducts = [];
 let allBusinesses = [];
 let selectedCategory = "Todos";
+let selectedPropertyOperation = "todos";
 let cart = { comercio_id: null, items: [] };
 
 const headers = {
@@ -786,9 +791,11 @@ function whatsappLink(phoneRaw, productName, context = {}) {
     location ? "Localidad: " + location : "",
     price ? "Precio de referencia publicado: " + price : ""
   ].filter(Boolean);
-  details.push(isService
-    ? "¿Me contás si trabajás en mi zona y cómo puedo pedir un presupuesto?"
-    : "¿Me confirmás el precio final, la disponibilidad y las opciones de entrega o retiro?");
+  details.push(context.isProperty === true
+    ? "¿Me confirmás si la propiedad sigue disponible y cuáles son las condiciones para coordinar una visita?"
+    : (isService
+      ? "¿Me contás si trabajás en mi zona y cómo puedo pedir un presupuesto?"
+      : "¿Me confirmás el precio final, la disponibilidad y las opciones de entrega o retiro?"));
   const message = encodeURIComponent(details.join("\n"));
 
   return `https://wa.me/${international}?text=${message}`;
@@ -901,8 +908,14 @@ function renderProducts() {
   const filtered = allProducts.filter(product => {
     const categoryMatch =
       selectedCategory === "Todos" ||
-      normalizeCatalogSearch(product.categoria) ===
-      normalizeCatalogSearch(selectedCategory);
+      (selectedCategory === "Inmuebles"
+        ? product.tipo === "inmueble"
+        : normalizeCatalogSearch(product.categoria) ===
+          normalizeCatalogSearch(selectedCategory));
+    const propertyOperationMatch =
+      selectedCategory !== "Inmuebles" ||
+      selectedPropertyOperation === "todos" ||
+      product.operacion_inmueble === selectedPropertyOperation;
 
     const business = businessMap.get(product.comercio_id);
     const searchableText = [
@@ -910,6 +923,9 @@ function renderProducts() {
       product.descripcion,
       product.categoria,
       product.tipo,
+      product.operacion_inmueble,
+      product.tipo_propiedad,
+      product.ubicacion_referencia,
       business?.nombre,
       business?.rubro,
       business?.que_vende,
@@ -918,7 +934,7 @@ function renderProducts() {
       business?.cobertura_localidades
     ].filter(Boolean).join(" ");
 
-    return categoryMatch && catalogTextMatches(searchableText, term);
+    return categoryMatch && propertyOperationMatch && catalogTextMatches(searchableText, term);
   });
 
   if (!filtered.length) {
@@ -941,23 +957,38 @@ function renderProducts() {
 
   grid.innerHTML = filtered.map(product => {
     const business = businessMap.get(product.comercio_id);
-    const whatsapp = whatsappLink(business?.telefono, product.nombre, { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService: product.tipo === "servicio", price: product.precio, currency: product.moneda });
     const isService = product.tipo === "servicio";
+    const isProperty = product.tipo === "inmueble";
+    const whatsapp = whatsappLink(business?.telefono, product.nombre, { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService, isProperty, price: product.precio, currency: product.moneda });
     const category = product.categoria
       ? `<span class="product-category">${escapeHTML(product.categoria)}</span>`
       : "";
+    const propertyFacts = isProperty ? [
+      product.operacion_inmueble === "alquiler" ? "Alquiler" : "Venta",
+      product.operacion_inmueble === "alquiler" ? (product.periodo_alquiler === "mensual" ? "Precio por mes" : product.periodo_alquiler === "semanal" ? "Precio por semana" : product.periodo_alquiler === "diario" ? "Precio por día" : product.periodo_alquiler === "temporario" ? "Alquiler temporario" : "") : "",
+      product.tipo_propiedad === "departamento" ? "Departamento" : product.tipo_propiedad === "casa_duplex" ? "Casa / dúplex" : product.tipo_propiedad === "terreno" ? "Terreno" : product.tipo_propiedad === "local_comercial" ? "Local comercial" : product.tipo_propiedad === "campo" ? "Campo" : "Inmueble",
+      product.ambientes != null ? String(product.ambientes) + " ambientes" : "",
+      product.dormitorios != null ? String(product.dormitorios) + " dormitorios" : "",
+      product.banos != null ? String(product.banos) + " baños" : "",
+      product.superficie_total_m2 != null ? String(product.superficie_total_m2) + " m² totales" : "",
+      product.superficie_cubierta_m2 != null ? String(product.superficie_cubierta_m2) + " m² cubiertos" : ""
+    ].filter(Boolean).map(fact => '<span class="seller-fact">' + escapeHTML(fact) + '</span>').join("") : "";
     const location = [business?.localidad, business?.provincia].filter(Boolean).join(", ");
+    const propertyLocation = isProperty && product.ubicacion_referencia
+      ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(product.ubicacion_referencia)}</span></span>`
+      : "";
 
     return `<article class="product">
       <div class="product-visual">
         ${product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
-          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isService ? "🧰" : "🛍️"}</span><strong>${isService ? "Servicio publicado" : "Producto publicado"}</strong><small>Consultá los detalles al comercio</small></div>`
+          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`
         }
-        <span class="publication-badge ${isService ? "service" : "item"}">${isService ? "Servicio / trabajo" : "Producto"}</span>
+        <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
       <div class="product-card-content">
         ${category}
+        ${isProperty ? '<div class="property-facts">' + propertyFacts + '</div>' : ""}
         <h3>${escapeHTML(product.nombre || "Publicación")}</h3>
         ${product.descripcion
           ? `<p class="desc">${escapeHTML(product.descripcion)}</p>`
@@ -966,6 +997,7 @@ function renderProducts() {
         <div class="seller-info">
           <span class="seller-label">Quién ofrece esta publicación</span>
           <strong>${escapeHTML(business?.nombre || "Comercio o prestador")}</strong>
+          ${propertyLocation}
           ${location
             ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
             : '<span class="seller-fact seller-missing">Localidad no informada</span>'
@@ -993,9 +1025,11 @@ function renderProducts() {
           }
           ${isService
             ? `<button class="add-btn" type="button" data-request-service="${escapeHTML(product.id)}" data-service-name="${escapeHTML(product.nombre)}">Solicitar servicio gratis</button>`
-            : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
-              ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
-              : '<span class="meta">Consultá condiciones antes de comprar</span>')
+            : (isProperty
+              ? '<span class="meta">Publicación inmobiliaria · Consultá al anunciante</span>'
+              : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
+                ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
+                : '<span class="meta">Consultá condiciones antes de comprar</span>'))
           }
         </div>
       </div>
@@ -1122,13 +1156,31 @@ function openBusinessProfile(businessId) {
   }
   publicationList.innerHTML = publications.length ? publications.map(item => {
     const isService = item.tipo === 'servicio';
+    const isProperty = item.tipo === 'inmueble';
+    const isRental = isProperty && item.operacion_inmueble === 'alquiler';
+    const publicationType = isProperty
+      ? 'Inmueble · ' + (isRental ? 'Alquiler' : 'Venta')
+      : (isService ? 'Servicio / trabajo' : 'Producto');
+    const placeholder = isProperty ? '🏠' : (isService ? '🛠️' : '📦');
     const image = item.imagen_url
-      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + (isService ? '🛠️' : '📦') + '\'}))">'
-      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + (isService ? '🛠️' : '📦') + '</div>';
+      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + placeholder + '\'}))">'
+      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + placeholder + '</div>';
+    const priceLabel = isProperty ? 'Valor de referencia: ' : 'Precio de referencia: ';
     const price = item.precio !== null && item.precio !== undefined && item.precio !== ''
-      ? '<span class="business-profile-item-price">Precio de referencia: ' + escapeHTML(money(item.precio, item.moneda)) + '</span>'
-      : '<span class="business-profile-item-price">Consultar precio</span>';
-    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + (isService ? 'Servicio / trabajo' : 'Producto') + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(item.categoria || 'Sin categoría') + (item.descripcion ? ' · ' + escapeHTML(item.descripcion) : '') + '</p>' + price + '</div></div>';
+      ? '<span class="business-profile-item-price">' + priceLabel + escapeHTML(money(item.precio, item.moneda)) + '</span>'
+      : '<span class="business-profile-item-price">' + (isProperty ? 'Consultar valor y condiciones' : 'Consultar precio') + '</span>';
+    const propertyFacts = isProperty ? [
+      item.tipo_propiedad || '',
+      item.ambientes ? item.ambientes + ' ambientes' : '',
+      item.dormitorios ? item.dormitorios + ' dormitorios' : '',
+      item.banos ? item.banos + ' baños' : '',
+      item.superficie_total_m2 ? item.superficie_total_m2 + ' m² totales' : '',
+      item.superficie_cubierta_m2 ? item.superficie_cubierta_m2 + ' m² cubiertos' : '',
+      item.ubicacion_referencia || '',
+      isRental && item.periodo_alquiler ? 'Alquiler ' + item.periodo_alquiler : ''
+    ].filter(Boolean).join(' · ') : '';
+    const description = [item.categoria || '', item.descripcion || '', propertyFacts].filter(Boolean).join(' · ');
+    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + publicationType + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(description || 'Consultá directamente al anunciante.') + '</p>' + price + '</div></div>';
   }).join('') : '<p class="sub">Este comercio todavía no tiene publicaciones disponibles.</p>';
   const shareUrl = new URL(window.location.href);
   shareUrl.searchParams.set('comercio', String(business.id));
@@ -1150,9 +1202,22 @@ async function loadCatalog() {
   grid.innerHTML = "";
 
   try {
-    allProducts = await supabaseGet(
-      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url&disponible=eq.true&order=nombre.asc&limit=200"
-    );
+    try {
+      // La vista previa puede apuntar a una base que todavía no recibió
+      // la migración inmobiliaria. En ese caso, conservar operativo el
+      // catálogo tradicional mientras se prepara el esquema nuevo.
+      allProducts = await supabaseGet(
+        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&disponible=eq.true&order=nombre.asc&limit=200"
+      );
+    } catch (propertySchemaError) {
+      console.warn(
+        "No están disponibles todavía las columnas inmobiliarias; se carga el catálogo compatible.",
+        propertySchemaError
+      );
+      allProducts = await supabaseGet(
+        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url&disponible=eq.true&order=nombre.asc&limit=200"
+      );
+    }
 
     const ids = [
       ...new Set(allProducts.map(item => item.comercio_id).filter(Boolean))
@@ -1378,11 +1443,31 @@ document.getElementById("categories").addEventListener("click", event => {
   if (!button) return;
 
   selectedCategory = button.dataset.category;
+  selectedPropertyOperation = "todos";
+  const propertyFilters = document.getElementById("propertyOperationFilters");
+  propertyFilters.classList.toggle("hidden", selectedCategory !== "Inmuebles");
+  propertyFilters.querySelectorAll("button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip.dataset.propertyOperation === "todos");
+  });
 
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.querySelectorAll("#categories .chip").forEach(chip => {
     chip.classList.toggle("active", chip === button);
   });
 
+  renderProducts();
+  
+  if (selectedCategory === "Inmuebles") {
+    propertyFilters.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+
+document.getElementById("propertyOperationFilters").addEventListener("click", event => {
+  const button = event.target.closest("button[data-property-operation]");
+  if (!button) return;
+  selectedPropertyOperation = button.dataset.propertyOperation;
+  document.querySelectorAll("#propertyOperationFilters button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip === button);
+  });
   renderProducts();
 });
 
