@@ -363,20 +363,35 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("sendTestEmailBtn").addEventListener("click",async()=>{
  const button=$("sendTestEmailBtn");
- if(!window.confirm("¿Enviar un único correo de prueba a administracionencontraloya@gmail.com?"))return;
+ if(!window.confirm("¿Enviar un único correo de prueba a gonzaloemaolivera@gmail.com?"))return;
  button.disabled=true;button.textContent="Enviando…";
  setMessage("testEmailMessage","Solicitando el envío de prueba…");
- const {data,error}=await client.functions.invoke("enviar-email-prueba",{body:{action:"test"}});
- button.disabled=false;button.textContent="Enviar correo de prueba";
- if(error){
-  setMessage("testEmailMessage","No se pudo completar la prueba. Revisá la sesión y la configuración de Resend; no se enviaron avisos a clientes.","error");
-  return;
+ try{
+  const {data,error}=await client.functions.invoke("enviar-email-prueba",{body:{action:"test"}});
+  if(error){
+   let detail="";
+   try{
+    const response=error.context;
+    if(response&&typeof response.clone==="function"){
+     const payload=await response.clone().json();
+     detail=payload?.error||payload?.message||"";
+     if(payload?.status)detail+=" (HTTP "+payload.status+")";
+    }
+   }catch{}
+   setMessage("testEmailMessage","No se pudo completar la prueba: "+(detail||error.message||"error de conexión")+". No se enviaron avisos a clientes.","error");
+   return;
+  }
+  if(!data?.ok){
+   setMessage("testEmailMessage","Resend rechazó la prueba: "+(data?.error||"respuesta no válida")+(data?.status?" (HTTP "+data.status+")":""),"error");
+   return;
+  }
+  const recipient=data.recipient||"gonzaloemaolivera@gmail.com";
+  setMessage("testEmailMessage","Resend aceptó el correo de prueba enviado a "+recipient+". Revisá también Spam. ID: "+(data.id||"confirmación recibida"),"ok");
+ }catch(error){
+  setMessage("testEmailMessage","No se pudo completar la prueba: "+(error?.message||"error inesperado")+". No se enviaron avisos a clientes.","error");
+ }finally{
+  button.disabled=false;button.textContent="Enviar correo de prueba";
  }
- if(!data?.ok){
-  setMessage("testEmailMessage","Resend rechazó la prueba: "+(data?.error||"respuesta no válida")+(data?.status?" (HTTP "+data.status+")":""),"error");
-  return;
- }
- setMessage("testEmailMessage","Resend aceptó el correo de prueba. Revisá la bandeja de entrada y spam de administracionencontraloya@gmail.com. ID: "+(data.id||"confirmación recibida"),"ok");
 });
 $("refreshBtn").addEventListener("click",loadDashboard);
 $("logoutBtn").addEventListener("click",async()=>{clearClaimCodeDisplay();await client.auth.signOut();showDashboard(false);});
