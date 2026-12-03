@@ -1808,7 +1808,7 @@ missingActivityForm.addEventListener("submit", async event => {
       headers: { ...headers, Prefer: "return=minimal" },
       body: JSON.stringify({
         producto: "Actividad o servicio solicitado: " + activity,
-        localidad,
+        localidad: locality,
         detalle: [
           province ? "Provincia: " + province : "",
           detail ? "Necesidad: " + detail : "",
