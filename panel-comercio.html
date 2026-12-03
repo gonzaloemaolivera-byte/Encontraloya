@@ -324,9 +324,22 @@ footer strong{color:white}
 <form id="productForm">
 <input type="hidden" id="productId">
 <div class="form-grid">
-<div class="field"><label for="publicationType">¿Qué vas a publicar? *</label><select id="publicationType" required><option value="producto">Producto</option><option value="servicio">Servicio / trabajo</option></select></div>
-<div class="field full"><label for="productName">Nombre del producto o servicio *</label><input id="productName" required maxlength="120"></div>
-<div class="field"><label for="productCategory">Categoría</label><select id="productCategory"><option value="">Sin categoría</option><optgroup label="Comercios generales"><option>Almacén</option><option>Kiosco</option><option>Supermercado</option><option>Autoservicio</option><option>Mayorista</option><option>Polirrubro</option></optgroup><optgroup label="Gastronomía y alimentos"><option>Pizzería</option><option>Panadería</option><option>Confitería y pastelería</option><option>Rotisería</option><option>Restaurante</option><option>Cafetería</option><option>Heladería</option><option>Bar</option><option>Carnicería</option><option>Pollería</option><option>Pescadería</option><option>Verdulería y frutería</option><option>Dietética</option><option>Fábrica de pastas</option><option>Servicio de catering</option></optgroup><optgroup label="Belleza y cuidado personal"><option>Peluquería</option><option>Barbería</option><option>Centro de estética</option><option>Manicuría y uñas</option><option>Cosmética y perfumería</option><option>Spa y masajes</option></optgroup><optgroup label="Indumentaria y accesorios"><option>Indumentaria</option><option>Calzado</option><option>Marroquinería</option><option>Accesorios y bijouterie</option><option>Ropa deportiva</option><option>Lencería</option></optgroup><optgroup label="Hogar, construcción y mantenimiento"><option>Ferretería</option><option>Materiales para construcción</option><option>Pinturería</option><option>Electricidad</option><option>Plomería y sanitarios</option><option>Gas y calefacción</option><option>Muebles</option><option>Bazar y hogar</option><option>Decoración</option><option>Iluminación</option><option>Jardinería y vivero</option><option>Vivero</option><option>Energía solar y paneles solares</option><option>Limpieza</option><option>Aberturas y vidriería</option></optgroup><optgroup label="Automotor, movilidad y repuestos"><option>Repuestos automotores</option><option>Taller mecánico</option><option>Gomería</option><option>Bicicletería</option><option>Motos y repuestos</option><option>Concesionaria de vehículos</option><option>Lavadero de autos</option></optgroup><optgroup label="Tecnología y entretenimiento"><option>Celulares y accesorios</option><option>Informática</option><option>Electrónica</option><option>Audio y video</option><option>Juguetería</option><option>Deportes y camping</option><option>Instrumentos musicales</option><option>Fotografía</option></optgroup><optgroup label="Salud, mascotas y óptica"><option>Farmacia</option><option>Perfumería</option><option>Óptica</option><option>Veterinaria</option><option>Pet shop</option><option>Alimentos para mascotas</option><option>Ortopedia</option></optgroup><optgroup label="Librería, educación y oficina"><option>Librería</option><option>Papelería y artículos de oficina</option><option>Imprenta y gráfica</option></optgroup><optgroup label="Servicios profesionales y personales"><option>Electricista</option><option>Plomero</option><option>Gasista matriculado</option><option>Pintor</option><option>Albañil y contratista</option><option>Carpintería</option><option>Herrero</option><option>Servicio técnico</option><option>Diseño y fotografía</option><option>Clases y apoyo escolar</option><option>Servicios de informática</option><option>Fletes y mudanzas</option><option>Cerrajería</option><option>Costura y arreglos de ropa</option></optgroup><optgroup label="Otros"><option>Otros comercios o servicios</option></optgroup></select></div>
+<div class="field"><label for="publicationType">¿Qué vas a publicar? *</label><select id="publicationType" required><option value="producto">Producto</option><option value="servicio">Servicio / trabajo</option><option value="inmueble">Inmueble</option></select></div>
+<div class="field full hidden" id="propertyFields">
+  <div class="form-grid">
+    <div class="field"><label for="propertyOperation">Operación *</label><select id="propertyOperation"><option value="">Elegí una opción</option><option value="venta">Venta</option><option value="alquiler">Alquiler</option></select></div>
+    <div class="field hidden" id="rentalPeriodField"><label for="rentalPeriod">Precio del alquiler *</label><select id="rentalPeriod"><option value="">Elegí la periodicidad</option><option value="mensual">Por mes</option><option value="semanal">Por semana</option><option value="diario">Por día</option><option value="temporario">Temporario / estadía</option></select></div>
+    <div class="field"><label for="propertyType">Tipo de inmueble *</label><select id="propertyType"><option value="">Elegí una opción</option><option value="departamento">Departamento</option><option value="casa_duplex">Casa / dúplex</option><option value="terreno">Terreno</option><option value="local_comercial">Local comercial</option><option value="campo">Campo / propiedad rural</option></select></div>
+    <div class="field"><label for="propertyRooms">Ambientes</label><input id="propertyRooms" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="propertyBedrooms">Dormitorios</label><input id="propertyBedrooms" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="propertyBathrooms">Baños</label><input id="propertyBathrooms" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="propertyTotalArea">Superficie total (m²)</label><input id="propertyTotalArea" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
+    <div class="field"><label for="propertyCoveredArea">Superficie cubierta (m²)</label><input id="propertyCoveredArea" type="number" min="0.01" step="0.01" inputmode="decimal"></div>
+    <div class="field full"><label for="propertyLocation">Zona o referencia de ubicación</label><input id="propertyLocation" maxlength="160" placeholder="Ej. Centro, Moreno, Buenos Aires"><small class="image-upload-help">No publiques el domicilio exacto si no querés hacerlo público.</small></div>
+  </div>
+</div>
+<div class="field full"><label for="productName">Nombre del producto, servicio o inmueble *</label><input id="productName" required maxlength="120"></div>
+<div class="field"><label for="productCategory">Categoría</label><select id="productCategory"><option value="">Sin categoría</option><option value="Inmuebles" hidden>Inmuebles</option><optgroup label="Comercios generales"><option>Almacén</option><option>Kiosco</option><option>Supermercado</option><option>Autoservicio</option><option>Mayorista</option><option>Polirrubro</option></optgroup><optgroup label="Gastronomía y alimentos"><option>Pizzería</option><option>Panadería</option><option>Confitería y pastelería</option><option>Rotisería</option><option>Restaurante</option><option>Cafetería</option><option>Heladería</option><option>Bar</option><option>Carnicería</option><option>Pollería</option><option>Pescadería</option><option>Verdulería y frutería</option><option>Dietética</option><option>Fábrica de pastas</option><option>Servicio de catering</option></optgroup><optgroup label="Belleza y cuidado personal"><option>Peluquería</option><option>Barbería</option><option>Centro de estética</option><option>Manicuría y uñas</option><option>Cosmética y perfumería</option><option>Spa y masajes</option></optgroup><optgroup label="Indumentaria y accesorios"><option>Indumentaria</option><option>Calzado</option><option>Marroquinería</option><option>Accesorios y bijouterie</option><option>Ropa deportiva</option><option>Lencería</option></optgroup><optgroup label="Hogar, construcción y mantenimiento"><option>Ferretería</option><option>Materiales para construcción</option><option>Pinturería</option><option>Electricidad</option><option>Plomería y sanitarios</option><option>Gas y calefacción</option><option>Muebles</option><option>Bazar y hogar</option><option>Decoración</option><option>Iluminación</option><option>Jardinería y vivero</option><option>Vivero</option><option>Energía solar y paneles solares</option><option>Limpieza</option><option>Aberturas y vidriería</option></optgroup><optgroup label="Automotor, movilidad y repuestos"><option>Repuestos automotores</option><option>Taller mecánico</option><option>Gomería</option><option>Bicicletería</option><option>Motos y repuestos</option><option>Concesionaria de vehículos</option><option>Lavadero de autos</option></optgroup><optgroup label="Tecnología y entretenimiento"><option>Celulares y accesorios</option><option>Informática</option><option>Electrónica</option><option>Audio y video</option><option>Juguetería</option><option>Deportes y camping</option><option>Instrumentos musicales</option><option>Fotografía</option></optgroup><optgroup label="Salud, mascotas y óptica"><option>Farmacia</option><option>Perfumería</option><option>Óptica</option><option>Veterinaria</option><option>Pet shop</option><option>Alimentos para mascotas</option><option>Ortopedia</option></optgroup><optgroup label="Librería, educación y oficina"><option>Librería</option><option>Papelería y artículos de oficina</option><option>Imprenta y gráfica</option></optgroup><optgroup label="Servicios profesionales y personales"><option>Electricista</option><option>Plomero</option><option>Gasista matriculado</option><option>Pintor</option><option>Albañil y contratista</option><option>Carpintería</option><option>Herrero</option><option>Servicio técnico</option><option>Diseño y fotografía</option><option>Clases y apoyo escolar</option><option>Servicios de informática</option><option>Fletes y mudanzas</option><option>Cerrajería</option><option>Costura y arreglos de ropa</option></optgroup><optgroup label="Otros"><option>Otros comercios o servicios</option></optgroup></select></div>
 <div class="field"><label for="productPrice">Precio de referencia (opcional)</label><input id="productPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Dejá vacío si es a consultar"><small class="image-upload-help" id="priceHelp">Indicá el precio vigente o aproximado. El comercio debe confirmarlo antes de la compra.</small></div>
 <div class="field"><label for="productCurrency">Moneda</label><select id="productCurrency"><option value="ARS">ARS</option><option value="USD">USD</option></select></div>
 <div class="field"><label for="productAvailable">Disponibilidad</label><select id="productAvailable"><option value="true">Disponible</option><option value="false">No disponible</option></select></div>
@@ -1756,23 +1769,34 @@ $("productCancel").addEventListener("click", clearProductForm);
 
 // Ajusta las indicaciones según el tipo de publicación elegido.
 function syncPublicationFields() {
-  const isService = $("publicationType").value === "servicio";
-  $("formTitle").textContent = isService ? "Publicar un servicio o trabajo" : "Publicar un producto";
-  $("productSubmit").textContent = $("productId").value ? "Guardar cambios" : (isService ? "Publicar servicio" : "Publicar producto");
-  $("productName").placeholder = isService
-    ? "Ej. Pintura de interiores, colocación de cerámicos, manicura"
-    : "Ej. Rodillo para pintar, cemento 50 kg, esmalte semipermanente";
-  $("productDescription").placeholder = isService
-    ? "Describí qué trabajo realizás, experiencia, materiales incluidos y zonas donde trabajás. Si el valor depende del trabajo, dejá el precio vacío."
-    : "Agregá marca, modelo, medida, peso, presentación, color u otros detalles que ayuden a identificar el producto.";
-  $("priceHelp").textContent = isService
-    ? "Si cada trabajo requiere presupuesto, dejá el precio vacío. Podés indicar un valor desde o por hora si corresponde."
-    : "Indicá un precio vigente o aproximado. El comercio debe confirmar el valor y la disponibilidad antes de la compra.";
-  $("publicationTip").querySelector("span").textContent = isService
-    ? "Publicá cada trabajo por separado y nombralo como lo buscaría un cliente. Aclarar las localidades o barrios donde trabajás ayuda a recibir consultas adecuadas."
-    : "Incluí marca, medida, peso o presentación cuando corresponda. Una foto clara ayuda a reconocer el producto; si no tenés foto, podés publicar igual.";
+  const type = $("publicationType").value;
+  const isService = type === "servicio";
+  const isProperty = type === "inmueble";
+  $("propertyFields").classList.toggle("hidden", !isProperty);
+  $("propertyOperation").required = isProperty;
+  $("propertyType").required = isProperty;
+  const isRental = isProperty && $("propertyOperation").value === "alquiler";
+  $("rentalPeriodField").classList.toggle("hidden", !isRental);
+  $("rentalPeriod").required = isRental;
+  $("productCategory").disabled = isProperty;
+  if (isProperty) $("productCategory").value = "Inmuebles";
+  $("formTitle").textContent = isProperty ? "Publicar un inmueble" : (isService ? "Publicar un servicio o trabajo" : "Publicar un producto");
+  $("productSubmit").textContent = $("productId").value ? "Guardar cambios" : (isProperty ? "Publicar inmueble" : (isService ? "Publicar servicio" : "Publicar producto"));
+  $("productName").placeholder = isProperty
+    ? "Ej. Departamento 3 ambientes en Moreno"
+    : (isService ? "Ej. Pintura de interiores, colocación de cerámicos, manicura" : "Ej. Rodillo para pintar, cemento 50 kg, esmalte semipermanente");
+  $("productDescription").placeholder = isProperty
+    ? "Describí estado, características, condiciones y detalles importantes de la propiedad."
+    : (isService ? "Describí qué trabajo realizás, experiencia, materiales incluidos y zonas donde trabajás. Si el valor depende del trabajo, dejá el precio vacío." : "Agregá marca, modelo, medida, peso, presentación, color u otros detalles que ayuden a identificar el producto.");
+  $("priceHelp").textContent = isProperty
+    ? "Indicá el precio de venta o alquiler y seleccioná la moneda. Las condiciones deben confirmarse con el anunciante."
+    : (isService ? "Si cada trabajo requiere presupuesto, dejá el precio vacío. Podés indicar un valor desde o por hora si corresponde." : "Indicá un precio vigente o aproximado. El comercio debe confirmar el valor y la disponibilidad antes de la compra.");
+  $("publicationTip").querySelector("span").textContent = isProperty
+    ? "Completá operación, tipo de propiedad y características. Usá una referencia de ubicación y agregá fotos claras; no hace falta publicar la dirección exacta."
+    : (isService ? "Publicá cada trabajo por separado y nombralo como lo buscaría un cliente. Aclarar las localidades o barrios donde trabajás ayuda a recibir consultas adecuadas." : "Incluí marca, medida, peso o presentación cuando corresponda. Una foto clara ayuda a reconocer el producto; si no tenés foto, podés publicar igual.");
 }
 $("publicationType").addEventListener("change", syncPublicationFields);
+$("propertyOperation").addEventListener("change", syncPublicationFields);
 syncPublicationFields();
 
 $("productForm").addEventListener("submit", async event => {
@@ -1798,7 +1822,16 @@ $("productForm").addEventListener("submit", async event => {
           p_precio: $("productPrice").value === "" ? null : Number($("productPrice").value),
           p_moneda: $("productCurrency").value,
           p_disponible: $("productAvailable").value === "true",
-          p_tipo: $("publicationType").value
+          p_tipo: $("publicationType").value,
+          p_operacion_inmueble: $("publicationType").value === "inmueble" ? $("propertyOperation").value : null,
+          p_periodo_alquiler: $("publicationType").value === "inmueble" && $("propertyOperation").value === "alquiler" ? $("rentalPeriod").value : null,
+          p_tipo_propiedad: $("publicationType").value === "inmueble" ? $("propertyType").value : null,
+          p_ambientes: $("propertyRooms").value === "" ? null : Number($("propertyRooms").value),
+          p_dormitorios: $("propertyBedrooms").value === "" ? null : Number($("propertyBedrooms").value),
+          p_banos: $("propertyBathrooms").value === "" ? null : Number($("propertyBathrooms").value),
+          p_superficie_total_m2: $("propertyTotalArea").value === "" ? null : Number($("propertyTotalArea").value),
+          p_superficie_cubierta_m2: $("propertyCoveredArea").value === "" ? null : Number($("propertyCoveredArea").value),
+          p_ubicacion_referencia: $("propertyLocation").value.trim() || null
         }
       : {
           p_comercio_id: comercio.id,
@@ -1808,7 +1841,16 @@ $("productForm").addEventListener("submit", async event => {
           p_precio: $("productPrice").value === "" ? null : Number($("productPrice").value),
           p_moneda: $("productCurrency").value,
           p_disponible: $("productAvailable").value === "true",
-          p_tipo: $("publicationType").value
+          p_tipo: $("publicationType").value,
+          p_operacion_inmueble: $("publicationType").value === "inmueble" ? $("propertyOperation").value : null,
+          p_periodo_alquiler: $("publicationType").value === "inmueble" && $("propertyOperation").value === "alquiler" ? $("rentalPeriod").value : null,
+          p_tipo_propiedad: $("publicationType").value === "inmueble" ? $("propertyType").value : null,
+          p_ambientes: $("propertyRooms").value === "" ? null : Number($("propertyRooms").value),
+          p_dormitorios: $("propertyBedrooms").value === "" ? null : Number($("propertyBedrooms").value),
+          p_banos: $("propertyBathrooms").value === "" ? null : Number($("propertyBathrooms").value),
+          p_superficie_total_m2: $("propertyTotalArea").value === "" ? null : Number($("propertyTotalArea").value),
+          p_superficie_cubierta_m2: $("propertyCoveredArea").value === "" ? null : Number($("propertyCoveredArea").value),
+          p_ubicacion_referencia: $("propertyLocation").value.trim() || null
         };
 
     const fn = editando ? "actualizar_publicacion" : "crear_publicacion";
@@ -1843,7 +1885,7 @@ $("productForm").addEventListener("submit", async event => {
     } else {
       $("productId").value = publicationId || "";
       $("productSubmit").textContent = "Guardar cambios";
-      $("formTitle").textContent = $("publicationType").value === "servicio" ? "Editar servicio" : "Editar producto";
+      $("formTitle").textContent = $("publicationType").value === "inmueble" ? "Editar inmueble" : ($("publicationType").value === "servicio" ? "Editar servicio" : "Editar producto");
       $("productCancel").classList.remove("hidden");
     }
     setMessage($("productMessage"), successText, imageSaved ? "ok" : "error");
@@ -1862,6 +1904,15 @@ function llenarParaEditar(producto) {
   $("productDescription").value = producto.descripcion || "";
   $("productCategory").value = producto.categoria || "";
   $("publicationType").value = producto.tipo || "producto";
+  $("propertyOperation").value = producto.operacion_inmueble || "";
+  $("rentalPeriod").value = producto.periodo_alquiler || "";
+  $("propertyType").value = producto.tipo_propiedad || "";
+  $("propertyRooms").value = producto.ambientes ?? "";
+  $("propertyBedrooms").value = producto.dormitorios ?? "";
+  $("propertyBathrooms").value = producto.banos ?? "";
+  $("propertyTotalArea").value = producto.superficie_total_m2 ?? "";
+  $("propertyCoveredArea").value = producto.superficie_cubierta_m2 ?? "";
+  $("propertyLocation").value = producto.ubicacion_referencia || "";
   $("productPrice").value = producto.precio ?? "";
   $("productCurrency").value = producto.moneda || "ARS";
   $("productAvailable").value = producto.disponible === false ? "false" : "true";
@@ -1870,7 +1921,7 @@ function llenarParaEditar(producto) {
   setProductImagePreview(producto.imagen_url || "", producto.nombre || "Foto de la publicación");
   if (producto.imagen_url) $("productImageStatus").textContent = "Esta publicación ya tiene una foto. Elegí otra si querés reemplazarla.";
   $("productSubmit").textContent = "Guardar cambios";
-  $("formTitle").textContent = producto.tipo === "servicio" ? "Editar servicio" : "Editar producto";
+  $("formTitle").textContent = producto.tipo === "inmueble" ? "Editar inmueble" : (producto.tipo === "servicio" ? "Editar servicio" : "Editar producto");
   $("productCancel").classList.remove("hidden");
   $("productForm").scrollIntoView({ behavior: "smooth" });
   $("productName").focus({ preventScroll: true });
@@ -1887,7 +1938,7 @@ async function loadMisProductos() {
 
   try {
     const response = await authenticatedGet(
-      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
+      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
     );
 
     if (!response.ok) {
@@ -1913,7 +1964,7 @@ async function loadMisProductos() {
       const disponible = producto.disponible !== false;
       return `<article class="product">
         ${producto.imagen_url ? `<img class="product-image" src="${escapeHTML(producto.imagen_url)}" alt="Foto de ${escapeHTML(producto.nombre || "publicación")}" loading="lazy">` : `<div class="product-placeholder" aria-label="Publicación sin foto">📦</div>`}
-        <span class="product-kind">${producto.tipo === "servicio" ? "SERVICIO / TRABAJO" : "PRODUCTO"}</span>
+        <span class="product-kind">${producto.tipo === "inmueble" ? "INMUEBLE · " + (producto.operacion_inmueble === "alquiler" ? "ALQUILER" : "VENTA") : (producto.tipo === "servicio" ? "SERVICIO / TRABAJO" : "PRODUCTO")}</span>
         <h3>${escapeHTML(producto.nombre || "Publicación")}</h3>
         <p class="desc">${escapeHTML(producto.descripcion || producto.categoria || "Sin descripción cargada.")}</p>
         <div class="meta">${escapeHTML(producto.categoria || "Sin categoría")}</div>
@@ -1934,7 +1985,7 @@ $("productsGrid").addEventListener("click", event => {
   if (!button) return;
 
   authenticatedGet(
-    `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url&id=eq.${encodeURIComponent(button.dataset.edit)}`
+    `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia&id=eq.${encodeURIComponent(button.dataset.edit)}`
   )
     .then(response => response.json())
     .then(rows => {

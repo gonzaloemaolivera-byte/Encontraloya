@@ -6,6 +6,11 @@ on:
       - "supabase/migracion-comercial-para-revision.sql"
       - "supabase/migrations/20261129235000_emitir_codigo_reclamo_administracion.sql"
       - "supabase/migrations/20261129235900_habilitar_reclamos_comercio_sandbox.sql"
+      - "supabase/migrations/20261202155000_agregar_publicaciones_inmobiliarias.sql"
+      - "supabase/migrations/20261202161000_ampliar_rpc_publicaciones_inmuebles.sql"
+      - "supabase/tests/verificar-publicaciones-inmobiliarias.sql"
+      - "supabase/tests/fixtures/esquema-supabase-prueba.sql"
+      - "index.html"
       - "supabase/sandbox/**"
       - "supabase/tests/**"
       - "panel-comercio.html"
@@ -48,6 +53,14 @@ jobs:
       - name: Crear esquema ficticio de Supabase
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-supabase-prueba.sql
 
+      - name: Aplicar soporte de publicaciones inmobiliarias en la base descartable
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202155000_agregar_publicaciones_inmobiliarias.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202161000_ampliar_rpc_publicaciones_inmuebles.sql
+
+      - name: Verificar alta, edición, periodicidad y permisos de inmuebles
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-publicaciones-inmobiliarias.sql
+
       - name: Ejecutar migración en la base descartable
         run: psql -v ON_ERROR_STOP=1 -f supabase/migracion-comercial-para-revision.sql
 
@@ -68,12 +81,13 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
-          for page in ("panel-comercio.html", "panel-administracion.html"):
+          for page in ("index.html", "panel-comercio.html", "panel-administracion.html"):
               html = Path(page).read_text()
               scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
               if not scripts:
                   raise SystemExit(f"No se encontró JavaScript inline en {page}")
               Path(f"/tmp/{page}.js").write_text(scripts[-1])
           PY
+          node --check /tmp/index.html.js
           node --check /tmp/panel-comercio.html.js
           node --check /tmp/panel-administracion.html.js
