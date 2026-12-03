@@ -1155,7 +1155,7 @@ function openBusinessProfile(businessId) {
       : (isService ? 'Servicio / trabajo' : 'Producto');
     const placeholder = isProperty ? '🏠' : (isService ? '🛠️' : '📦');
     const image = item.imagen_url
-      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\\'div\\'),{className:\\'business-profile-item-placeholder\\',textContent:\\'' + placeholder + '\\'}))">'
+      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + placeholder + '\'}))">'
       : '<div class="business-profile-item-placeholder" aria-hidden="true">' + placeholder + '</div>';
     const priceLabel = isProperty ? 'Valor de referencia: ' : 'Precio de referencia: ';
     const price = item.precio !== null && item.precio !== undefined && item.precio !== ''
