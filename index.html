@@ -91,7 +91,10 @@ header{background:var(--navy);color:white;padding:17px 0}
 .welcome-intro{text-align:center;margin:0 auto 18px;max-width:650px}
 .welcome-intro h1{font-size:clamp(1.55rem,4vw,2.15rem);letter-spacing:-.8px;margin:0 0 7px}
 .welcome-intro p{color:var(--muted);margin:0}
-.access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:850px;margin:auto}
+.access-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1050px;margin:auto}
+.access-card.assistant{background:#eef7fb;border-color:#c8e1ee}
+.access-card.assistant:hover{border-color:var(--blue)}
+.access-card.assistant .access-cta{color:var(--blue)}
 .access-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px;border:2px solid var(--line);border-radius:16px;background:var(--white);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s;min-height:150px}
 .access-card:hover{border-color:var(--blue);transform:translateY(-2px)}
 .access-card .access-icon{font-size:1.65rem}
@@ -145,7 +148,7 @@ textarea{min-height:85px;resize:vertical}
 .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 footer{background:var(--navy);color:#d7e7f5;padding:23px 0;font-size:.85rem}
 footer strong{color:white}
-@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-note{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-note{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.access-grid{grid-template-columns:1fr}.access-card{min-height:132px}.wrap{width:min(100% - 24px,1120px)}.tag{display:none}.register-link{font-size:.8rem;padding:8px 10px}.hero{padding:34px 0 26px}.searchbox{flex-direction:column}.searchbox .primary{width:100%}.grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:17px}}
 
 .hidden{display:none!important}
@@ -331,6 +334,12 @@ footer strong{color:white}
         <strong>Tengo un comercio</strong>
         <span>Quiero sumar mi comercio o servicio y publicar lo que ofrezco.</span>
         <span class="access-cta">Registrar mi comercio →</span>
+      </a>
+      <a class="access-card assistant" href="asistente-ayuda.html" id="assistantAccess">
+        <span class="access-icon" aria-hidden="true">💬</span>
+        <strong>Necesito ayuda</strong>
+        <span>Consultá cómo comprar, publicar, registrarte o usar Encontralo Ya.</span>
+        <span class="access-cta">Hablar con el asistente →</span>
       </a>
     </div>
   </div>
@@ -824,8 +833,72 @@ async function supabaseGet(path) {
   return response.json();
 }
 
+function normalizeCatalogSearch(value) {
+  return String(value ?? "")
+    .toLocaleLowerCase("es-AR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const SEARCH_STOP_WORDS = new Set([
+  "a", "al", "algun", "alguna", "algunas", "algunos", "alrededor",
+  "alquilo", "busco", "buscar", "con", "como", "comprar", "de", "del",
+  "donde", "el", "ella", "en", "es", "esta", "estoy", "hay", "la", "las",
+  "lo", "los", "me", "mi", "necesito", "para", "por", "que", "quiero",
+  "se", "un", "una", "unos", "venden", "venta", "y"
+]);
+
+const SEARCH_SYNONYMS = [
+  ["plomero", "plomeria", "gasista", "sanitarista"],
+  ["electricista", "electricidad", "electrico"],
+  ["albanil", "albanileria", "construccion", "obra"],
+  ["pintor", "pintura", "pintureria", "pinturerias"],
+  ["jardinero", "jardineria", "parquero", "cortar pasto", "corte de pasto"],
+  ["manicura", "manicuria", "unas", "nail", "esmaltado"],
+  ["peluqueria", "peluquero", "barberia", "barbero"],
+  ["panaderia", "pan", "facturas"],
+  ["pizzeria", "pizza", "pizzas"],
+  ["lavadero", "lavado", "lavar"],
+  ["ferreteria", "herramientas", "tornillos", "tarugos"],
+  ["rodillo", "rodillos", "pincel", "pinceles"],
+  ["vanitory", "vanitiry", "bacha", "lavatorio"],
+  ["pata", "patas", "pie", "pies"]
+];
+
+function searchVariants(token) {
+  const group = SEARCH_SYNONYMS.find(items => items.includes(token));
+  return group || [token];
+}
+
+function catalogTextMatches(text, query) {
+  const normalizedText = normalizeCatalogSearch(text);
+  if (!query) return true;
+
+  const textWords = normalizedText.split(" ").filter(Boolean);
+  const terms = query.split(" ").filter(word =>
+    word.length > 1 && !SEARCH_STOP_WORDS.has(word)
+  );
+  if (!terms.length) return false;
+  if (normalizedText.includes(query)) return true;
+
+  return terms.every(term => {
+    const variants = searchVariants(term);
+    return variants.some(variant => {
+      if (variant.includes(" ")) return normalizedText.includes(variant);
+      return textWords.some(word =>
+        word === variant ||
+        (variant.length >= 4 && word.startsWith(variant)) ||
+        (word.length >= 4 && variant.startsWith(word))
+      );
+    });
+  });
+}
+
 function renderProducts() {
-  const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
+  const term = normalizeCatalogSearch(searchInput.value);
   const businessMap = new Map(
     allBusinesses.map(business => [business.id, business])
   );
@@ -833,24 +906,27 @@ function renderProducts() {
   const filtered = allProducts.filter(product => {
     const categoryMatch =
       selectedCategory === "Todos" ||
-      String(product.categoria || "").toLocaleLowerCase("es-AR") ===
-      selectedCategory.toLocaleLowerCase("es-AR");
+      normalizeCatalogSearch(product.categoria) ===
+      normalizeCatalogSearch(selectedCategory);
 
     const business = businessMap.get(product.comercio_id);
-    const text = [
+    const searchableText = [
       product.nombre,
       product.descripcion,
       product.categoria,
+      product.tipo,
       product.operacion_inmueble,
       product.tipo_propiedad,
       product.ubicacion_referencia,
       business?.nombre,
+      business?.rubro,
+      business?.que_vende,
       business?.localidad,
       business?.provincia,
       business?.cobertura_localidades
-    ].filter(Boolean).join(" ").toLocaleLowerCase("es-AR");
+    ].filter(Boolean).join(" ");
 
-    return categoryMatch && (!term || text.includes(term));
+    return categoryMatch && catalogTextMatches(searchableText, term);
   });
 
   if (!filtered.length) {
