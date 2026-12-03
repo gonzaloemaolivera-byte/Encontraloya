@@ -75,6 +75,17 @@
 <title>Encontralo Ya | Productos, comercios y servicios cerca tuyo</title>
 <style>
 .property-public-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}.property-public-gallery .product-image{width:100%;aspect-ratio:4/3;object-fit:cover;margin:0}.property-public-gallery .product-image:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.property-gallery-cover{position:relative;cursor:zoom-in;display:block;width:100%;border:0;padding:0;background:#edf4f8;text-align:left}
+.property-gallery-cover img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.property-gallery-count{position:absolute;right:12px;bottom:12px;background:rgba(10,32,48,.82);color:#fff;border-radius:999px;padding:7px 11px;font-size:.8rem;font-weight:800}
+.property-lightbox{position:fixed;inset:0;z-index:2000;background:rgba(5,17,28,.96);display:flex;align-items:center;justify-content:center;padding:58px 14px 76px}
+.property-lightbox[hidden]{display:none}
+.property-lightbox-image{max-width:min(100%,1100px);max-height:100%;object-fit:contain}
+.property-lightbox-close,.property-lightbox-nav{position:absolute;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-size:1.2rem;font-weight:800;min-width:44px;min-height:44px}
+.property-lightbox-close{top:14px;right:14px}.property-lightbox-prev{left:12px}.property-lightbox-next{right:12px}
+.property-lightbox-caption{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;font-size:.9rem}
+@media(max-width:520px){.property-lightbox{padding-left:8px;padding-right:8px}.property-lightbox-prev{left:5px}.property-lightbox-next{right:5px}}
+
 :root{--navy:#102a43;--blue:#1769aa;--ink:#172b4d;--muted:#627d98;--line:#d9e2ec;--paper:#f5f8fb;--white:#fff;--green:#16845b;--shadow:0 12px 32px rgba(16,42,67,.09)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
@@ -982,7 +993,7 @@ function renderProducts() {
     return `<article class="product">
       <div class="product-visual">
         ${isProperty && Array.isArray(product.imagenes_urls) && product.imagenes_urls.length
-          ? `<div class="property-public-gallery" aria-label="Fotos del inmueble">${product.imagenes_urls.slice(0, 8).map((url, photoIndex) => `<img class="product-image" src="${escapeHTML(url)}" alt="Foto ${photoIndex + 1} de ${escapeHTML(product.nombre || "inmueble")}" loading="lazy">`).join("")}</div>`
+          ? `<button class="property-gallery-cover" type="button" data-property-gallery="${escapeHTML(product.id)}" aria-label="Ver ${product.imagenes_urls.length} fotos de ${escapeHTML(product.nombre || "inmueble")}"><img src="${escapeHTML(product.imagenes_urls[0])}" alt="Foto principal de ${escapeHTML(product.nombre || "inmueble")}" loading="lazy"><span class="property-gallery-count">▣ Ver ${product.imagenes_urls.length} fotos</span></button>`
           : (product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
           : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`)}
@@ -1195,7 +1206,63 @@ function openBusinessProfile(businessId) {
   modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; document.getElementById('closeBusinessProfile').focus();
 }
 function closeBusinessProfile() { document.getElementById('businessProfileModal').classList.add('hidden'); document.body.style.overflow = ''; resetBusinessSeo(); }
-document.getElementById('productGrid').addEventListener('click', event => { const trigger = event.target.closest('[data-view-business]'); if (!trigger) return; event.preventDefault(); openBusinessProfile(trigger.dataset.viewBusiness); });
+
+function openPropertyGallery(productId, startIndex = 0) {
+  const product = allProducts.find(item => String(item.id) === String(productId));
+  const photos = Array.isArray(product?.imagenes_urls) && product.imagenes_urls.length
+    ? product.imagenes_urls.slice(0, 8)
+    : (product?.imagen_url ? [product.imagen_url] : []);
+  if (!photos.length) return;
+  let index = Math.max(0, Math.min(startIndex, photos.length - 1));
+  let viewer = document.getElementById("propertyPhotoViewer");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "propertyPhotoViewer";
+    viewer.className = "property-lightbox";
+    viewer.hidden = true;
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-modal", "true");
+    viewer.setAttribute("aria-label", "Galería de fotos del inmueble");
+    viewer.innerHTML = '<button type="button" class="property-lightbox-close" aria-label="Cerrar">✕</button><button type="button" class="property-lightbox-nav property-lightbox-prev" aria-label="Foto anterior">‹</button><img class="property-lightbox-image" alt=""><button type="button" class="property-lightbox-nav property-lightbox-next" aria-label="Foto siguiente">›</button><div class="property-lightbox-caption" aria-live="polite"></div>';
+    document.body.appendChild(viewer);
+    viewer.querySelector(".property-lightbox-close").addEventListener("click", closePropertyGallery);
+    viewer.querySelector(".property-lightbox-prev").addEventListener("click", () => { index = (index - 1 + photos.length) % photos.length; paint(); });
+    viewer.querySelector(".property-lightbox-next").addEventListener("click", () => { index = (index + 1) % photos.length; paint(); });
+    viewer.addEventListener("click", event => { if (event.target === viewer) closePropertyGallery(); });
+  }
+  function paint() {
+    viewer.querySelector(".property-lightbox-image").src = photos[index];
+    viewer.querySelector(".property-lightbox-image").alt = "Foto " + (index + 1) + " de " + photos.length + " · " + (product.nombre || "Inmueble");
+    viewer.querySelector(".property-lightbox-caption").textContent = (product.nombre || "Inmueble") + " · Foto " + (index + 1) + " de " + photos.length;
+    viewer.querySelector(".property-lightbox-prev").hidden = photos.length < 2;
+    viewer.querySelector(".property-lightbox-next").hidden = photos.length < 2;
+  }
+  paint();
+  viewer.hidden = false;
+  document.body.style.overflow = "hidden";
+  viewer.querySelector(".property-lightbox-close").focus();
+}
+function closePropertyGallery() {
+  const viewer = document.getElementById("propertyPhotoViewer");
+  if (viewer) viewer.hidden = true;
+  document.body.style.overflow = "";
+}
+document.getElementById('productGrid').addEventListener('click', event => {
+  const gallery = event.target.closest('[data-property-gallery]');
+  if (gallery) { event.preventDefault(); openPropertyGallery(gallery.dataset.propertyGallery); return; }
+  const trigger = event.target.closest('[data-view-business]');
+  if (!trigger) return;
+  event.preventDefault();
+  openBusinessProfile(trigger.dataset.viewBusiness);
+});
+document.addEventListener("keydown", event => {
+  const viewer = document.getElementById("propertyPhotoViewer");
+  if (!viewer || viewer.hidden) return;
+  if (event.key === "Escape") closePropertyGallery();
+  if (event.key === "ArrowRight") viewer.querySelector(".property-lightbox-next").click();
+  if (event.key === "ArrowLeft") viewer.querySelector(".property-lightbox-prev").click();
+});
+
 document.getElementById('closeBusinessProfile').addEventListener('click', closeBusinessProfile);
 document.getElementById('businessProfileModal').addEventListener('click', event => { if (event.target.id === 'businessProfileModal') closeBusinessProfile(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !document.getElementById('businessProfileModal').classList.contains('hidden')) closeBusinessProfile(); });
