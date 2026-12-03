@@ -91,7 +91,10 @@ header{background:var(--navy);color:white;padding:17px 0}
 .welcome-intro{text-align:center;margin:0 auto 18px;max-width:650px}
 .welcome-intro h1{font-size:clamp(1.55rem,4vw,2.15rem);letter-spacing:-.8px;margin:0 0 7px}
 .welcome-intro p{color:var(--muted);margin:0}
-.access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:850px;margin:auto}
+.access-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1050px;margin:auto}
+.access-card.assistant{background:#eef7fb;border-color:#c8e1ee}
+.access-card.assistant:hover{border-color:var(--blue)}
+.access-card.assistant .access-cta{color:var(--blue)}
 .access-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px;border:2px solid var(--line);border-radius:16px;background:var(--white);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s;min-height:150px}
 .access-card:hover{border-color:var(--blue);transform:translateY(-2px)}
 .access-card .access-icon{font-size:1.65rem}
@@ -145,7 +148,7 @@ textarea{min-height:85px;resize:vertical}
 .hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 footer{background:var(--navy);color:#d7e7f5;padding:23px 0;font-size:.85rem}
 footer strong{color:white}
-@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-note{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero-grid{grid-template-columns:1fr}.hero-note{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.access-grid{grid-template-columns:1fr}.access-card{min-height:132px}.wrap{width:min(100% - 24px,1120px)}.tag{display:none}.register-link{font-size:.8rem;padding:8px 10px}.hero{padding:34px 0 26px}.searchbox{flex-direction:column}.searchbox .primary{width:100%}.grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:17px}}
 
 .hidden{display:none!important}
@@ -329,6 +332,12 @@ footer strong{color:white}
         <strong>Tengo un comercio</strong>
         <span>Quiero sumar mi comercio o servicio y publicar lo que ofrezco.</span>
         <span class="access-cta">Registrar mi comercio →</span>
+      </a>
+      <a class="access-card assistant" href="asistente-ayuda.html" id="assistantAccess">
+        <span class="access-icon" aria-hidden="true">💬</span>
+        <strong>Necesito ayuda</strong>
+        <span>Consultá cómo comprar, publicar, registrarte o usar Encontralo Ya.</span>
+        <span class="access-cta">Hablar con el asistente →</span>
       </a>
     </div>
   </div>
