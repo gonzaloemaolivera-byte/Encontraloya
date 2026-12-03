@@ -828,8 +828,71 @@ async function supabaseGet(path) {
   return response.json();
 }
 
+function normalizeCatalogSearch(value) {
+  return String(value ?? "")
+    .toLocaleLowerCase("es-AR")
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[^a-z0-9\\s]/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+const SEARCH_STOP_WORDS = new Set([
+  "a", "al", "algun", "alguna", "algunas", "algunos", "alrededor",
+  "alquilo", "busco", "buscar", "con", "como", " comprar", "de", "del",
+  "donde", "el", "ella", "en", "es", "esta", "estoy", "hay", "la", "las",
+  "lo", "los", "me", "mi", "necesito", "para", "por", "que", "quiero",
+  "se", "un", "una", "unas", "unos", "venden", "venta", "y"
+]);
+
+const SEARCH_SYNONYMS = [
+  ["plomero", "plomeria", "gasista", "sanitarista"],
+  ["electricista", "electricidad", "electrico"],
+  ["albanil", "albanileria", "construccion", "obra"],
+  ["pintor", "pintura", "pintureria", "pinturerias"],
+  ["jardinero", "jardineria", "parquero", "cortar pasto", "corte de pasto"],
+  ["manicura", "manicuria", "unas", "nail", "esmaltado"],
+  ["peluqueria", "peluquero", "barberia", "barbero"],
+  ["panaderia", "pan", "facturas"],
+  ["pizzeria", "pizza", "pizzas"],
+  ["lavadero", "lavado", "lavar"],
+  ["ferreteria", "herramientas", "tornillos", "tarugos"],
+  ["rodillo", "rodillos", "pincel", "pinceles"],
+  ["vanitory", "vanitiry", "bacha", "lavatorio"],
+  ["pata", "patas", "pie", "pies"]
+];
+
+function searchVariants(token) {
+  const group = SEARCH_SYNONYMS.find(items => items.includes(token));
+  return group || [token];
+}
+
+function catalogTextMatches(text, query) {
+  const normalizedText = normalizeCatalogSearch(text);
+  if (!query) return true;
+  if (normalizedText.includes(query)) return true;
+
+  const textWords = normalizedText.split(" ").filter(Boolean);
+  const terms = query.split(" ").filter(word =>
+    word.length > 1 && !SEARCH_STOP_WORDS.has(word)
+  );
+
+  return terms.every(term => {
+    const variants = searchVariants(term);
+    return variants.some(variant => {
+      if (variant.includes(" ")) return normalizedText.includes(variant);
+      return textWords.some(word =>
+        word === variant ||
+        (variant.length >= 4 && word.startsWith(variant)) ||
+        (word.length >= 4 && variant.startsWith(word))
+      );
+    });
+  });
+}
+
 function renderProducts() {
-  const term = searchInput.value.trim().toLocaleLowerCase("es-AR");
+  const term = normalizeCatalogSearch(searchInput.value);
   const businessMap = new Map(
     allBusinesses.map(business => [business.id, business])
   );
@@ -837,21 +900,24 @@ function renderProducts() {
   const filtered = allProducts.filter(product => {
     const categoryMatch =
       selectedCategory === "Todos" ||
-      String(product.categoria || "").toLocaleLowerCase("es-AR") ===
-      selectedCategory.toLocaleLowerCase("es-AR");
+      normalizeCatalogSearch(product.categoria) ===
+      normalizeCatalogSearch(selectedCategory);
 
     const business = businessMap.get(product.comercio_id);
-    const text = [
+    const searchableText = [
       product.nombre,
       product.descripcion,
       product.categoria,
+      product.tipo,
       business?.nombre,
+      business?.rubro,
+      business?.que_vende,
       business?.localidad,
       business?.provincia,
       business?.cobertura_localidades
-    ].filter(Boolean).join(" ").toLocaleLowerCase("es-AR");
+    ].filter(Boolean).join(" ");
 
-    return categoryMatch && (!term || text.includes(term));
+    return categoryMatch && catalogTextMatches(searchableText, term);
   });
 
   if (!filtered.length) {
