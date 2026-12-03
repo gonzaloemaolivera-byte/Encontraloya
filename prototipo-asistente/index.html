@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Encontralo Ya | Asistente virtual - Prototipo</title>
+<style>
+:root{--blue:#123f78;--blue2:#1766a8;--green:#19a66a;--ink:#183047;--muted:#647789;--bg:#f2f6fa;--line:#dce6ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:18px}
+.shell{width:min(100%,760px);display:flex;flex-direction:column;min-height:calc(100vh - 36px);background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 12px 40px #153b5b12}
+header{background:linear-gradient(115deg,var(--blue),var(--blue2));color:#fff;padding:20px;display:flex;gap:14px;align-items:center}
+.logo{width:46px;height:46px;border-radius:15px;background:#ffffff20;display:grid;place-items:center;font-size:24px}header h1{font-size:18px;margin:0}header p{margin:3px 0 0;color:#d9eafa;font-size:13px}
+.pill{margin-left:auto;border:1px solid #ffffff55;border-radius:30px;padding:6px 10px;font-size:11px;white-space:nowrap}
+.notice{padding:10px 16px;background:#eef8f3;color:#226a4b;font-size:12px;border-bottom:1px solid #d7eee2}
+#chat{padding:18px;display:flex;flex-direction:column;gap:12px;flex:1;overflow:auto;min-height:320px}
+.msg{max-width:88%;padding:12px 14px;border-radius:16px;line-height:1.45;font-size:14px;white-space:pre-wrap}
+.bot{background:#edf3f8;border-bottom-left-radius:5px;align-self:flex-start}
+.user{background:#e1f5eb;border-bottom-right-radius:5px;align-self:flex-end}
+.small{font-size:11px;color:var(--muted);text-align:center}
+#choices{padding:0 16px 12px;display:flex;gap:8px;flex-wrap:wrap}
+.choice{border:1px solid #b9d2e7;color:var(--blue);background:#fff;border-radius:22px;padding:9px 13px;font-size:13px;cursor:pointer}
+.choice:hover{background:#edf6ff}
+.composer{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px}
+input{flex:1;min-width:0;border:1px solid #cbd8e4;border-radius:25px;padding:12px 15px;font:inherit;font-size:14px;outline-color:var(--blue2)}
+button.send{background:var(--green);border:0;color:white;border-radius:25px;padding:0 18px;font-weight:700;cursor:pointer}
+footer{padding:0 16px 14px;color:#8291a0;font-size:11px;text-align:center}
+@media(max-width:480px){body{padding:0}.shell{min-height:100vh;border-radius:0;border:0}.pill{font-size:10px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><div class="logo">🔎</div><div><h1>Encontralo Ya</h1><p>Asistente virtual para comercios y profesionales</p></div><span class="pill">PROTOTIPO</span></header>
+<div class="notice">Simulación de prueba · No crea cuentas ni publicaciones y no envía mensajes reales.</div>
+<section id="chat" aria-live="polite"><div class="msg bot">¡Hola! 👋 Soy el asistente virtual de Encontralo Ya. Te ayudo a presentar tu comercio o actividad y preparar tu primera publicación. El registro es gratuito.\n\n¿Con qué tipo de actividad querés empezar?</div></section>
+<div id="choices"></div>
+<form class="composer" id="form"><input id="reply" autocomplete="off" placeholder="Escribí tu respuesta..." aria-label="Tu respuesta"><button class="send" type="submit">Enviar</button></form>
+<footer>Prototipo local de conversación. No compartas contraseñas, códigos ni datos bancarios.</footer>
+</main>
+<script>
+const chat=document.getElementById('chat'), choices=document.getElementById('choices'), input=document.getElementById('reply');
+let stage='type', profile={};
+function say(text,who='bot'){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function options(items){choices.replaceChildren();items.forEach(v=>{const b=document.createElement('button');b.className='choice';b.type='button';b.textContent=v;b.onclick=()=>answer(v);choices.appendChild(b)})}
+function ask(text,items=[]){say(text);options(items)}
+function answer(value){choices.replaceChildren();say(value,'user');
+if(stage==='type'){profile.type=value;stage='name';ask('¡Buenísimo! ¿Cómo se llama tu comercio o cómo querés presentar tu actividad?')}
+else if(stage==='name'){profile.name=value;stage='place';ask('Gracias. ¿En qué localidad trabajás?')}
+else if(stage==='place'){profile.place=value;stage='coverage';if(profile.type.includes('Servicio')||profile.type.includes('Independiente'))ask('¿En qué barrios o localidades ofrecés tus servicios?');else{profile.coverage='Atención en el local (a confirmar)';stage='offer';ask('¿Qué producto o servicio real te gustaría publicar primero? Por ejemplo, pintura interior, esmaltado semipermanente o reparación de pérdidas.')} }
+else if(stage==='coverage'){profile.coverage=value;stage='offer';ask('Perfecto. ¿Qué servicio concreto querés ofrecer primero?')}
+else if(stage==='offer'){profile.offer=value;stage='details';ask('¿Querés agregar una breve descripción? Contame qué incluye el producto o trabajo, sin inventar características.')}
+else if(stage==='details'){profile.details=value;stage='price';ask('¿Tenés un precio confirmado para mostrar? Si todavía no lo sabés, podés elegir “A confirmar”.',['Tengo el precio confirmado','A confirmar'])}
+else if(stage==='price'){profile.price=value;stage='photo';ask('¿Tenés una foto para acompañar la publicación?',['Sí, tengo una foto','No por ahora'])}
+else if(stage==='photo'){profile.photo=value;stage='summary';say('¡Listo! Armé un borrador para revisar. Esto todavía no se publicó.');const summary='BORRADOR DE PUBLICACIÓN\nActividad: '+profile.type+'\nNombre: '+profile.name+'\nLocalidad: '+profile.place+'\nCobertura: '+(profile.coverage||'No indicada')+'\nOferta: '+profile.offer+'\nDescripción: '+profile.details+'\nPrecio: '+profile.price+'\nFoto: '+profile.photo;say(summary);ask('¿Querés revisar este borrador o empezar de nuevo?',['Revisar borrador','Empezar de nuevo'])}
+else if(stage==='summary'){if(value==='Empezar de nuevo'){profile={};stage='type';ask('Reiniciamos. ¿Con qué tipo de actividad querés empezar?',['Comercio / tienda','Servicio profesional','Trabajador independiente']);}else{stage='done';ask('Para publicarlo de verdad, ingresá al panel de comercios de Encontralo Ya, iniciá sesión y cargá los datos allí. Después verificá que aparezca en “Mis productos” o “Mis publicaciones”. Yo no puedo confirmar una publicación desde esta simulación.',['Probar otro rubro','Finalizar'])}}
+else if(stage==='done'){profile={};stage='type';ask('¡Gracias por probar el asistente! ¿Qué tipo de actividad querés simular ahora?',['Comercio / tienda','Servicio profesional','Trabajador independiente'])}
+}
+document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();const v=input.value.trim();if(!v)return;input.value='';answer(v)});
+options(['Comercio / tienda','Servicio profesional','Trabajador independiente']);
+</script>
+</body></html>
