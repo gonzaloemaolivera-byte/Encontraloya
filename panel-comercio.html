@@ -87,7 +87,7 @@ footer strong{color:white}
 .publication-tip{display:flex;flex-direction:column;gap:4px;background:#edf7fb;border:1px solid #cfe1e8;border-radius:12px;padding:13px 15px;margin:0 0 16px;color:#486581;font-size:.88rem}.publication-tip strong{color:var(--navy)}
 .product-image{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:11px;background:#edf2f7;margin:0 0 12px}
 .image-upload-help{display:block;color:var(--muted);font-size:.82rem;margin-top:4px}
-.image-preview{display:block;width:min(100%,320px);max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:10px}
+.image-preview{display:block;width:min(100%,320px);max-height:220px;object-fit:cover;border-radius:12px;border:1px solid var(--line);margin-top:10px}.property-gallery-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.property-gallery-preview img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;border:1px solid var(--line)}@media(max-width:480px){.property-gallery-preview{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .image-choice-status{margin-top:8px;padding:10px 12px;border-radius:10px;background:#f2f6fa;color:#486581;font-size:.84rem;overflow-wrap:anywhere}.image-choice-status.is-ready{background:#eaf7ef;color:#17633b;font-weight:700}
 .order-card{border:1px solid var(--line);border-radius:14px;padding:15px;margin:10px 0;background:#fff}
 .order-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -344,7 +344,8 @@ footer strong{color:white}
 <div class="field"><label for="productCurrency">Moneda</label><select id="productCurrency"><option value="ARS">ARS</option><option value="USD">USD</option></select></div>
 <div class="field"><label for="productAvailable">Disponibilidad</label><select id="productAvailable"><option value="true">Disponible</option><option value="false">No disponible</option></select></div>
 <div class="field full"><label for="productDescription">Descripción</label><textarea id="productDescription" maxlength="500" placeholder="Contá qué ofrecés, tus habilidades, experiencia, zona de trabajo, materiales o detalles importantes…"></textarea></div>
-<div class="field full"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. JPG, PNG o WEBP, hasta 5 MB. La foto se puede cambiar o quitar antes de publicar.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
+<div class="field full" id="productSingleImageField"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. JPG, PNG o WEBP, hasta 5 MB. La foto se puede cambiar o quitar antes de publicar.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
+<div class="field full hidden" id="propertyGalleryField"><label for="propertyGalleryFiles">Fotos del inmueble (hasta 8)</label><input id="propertyGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="image-upload-help">Elegí hasta 8 fotos JPG, PNG o WEBP, de máximo 5 MB cada una. Si seleccionás fotos nuevas al editar, reemplazarán la galería anterior.</small><div class="image-choice-status" id="propertyGalleryStatus" role="status" aria-live="polite">Podés publicar con una sola foto o sin fotos.</div><div id="propertyGalleryPreview" class="property-gallery-preview"></div><button class="ghost hidden" id="propertyGalleryRemove" type="button" style="margin-top:10px;min-height:44px">Quitar selección nueva</button></div>
 </div>
 <div class="form-foot">
 <button class="primary" id="productSubmit" type="submit">Publicar producto</button>
@@ -491,6 +492,8 @@ async function authenticatedRpc(name, body) {
 }
 
 let productPreviewObjectUrl = null;
+let propertyGalleryObjectUrls = [];
+let existingPropertyGalleryUrls = [];
 function setProductImagePreview(url, altText) {
   const preview = $("productImagePreview");
   if (!url) {
@@ -527,6 +530,59 @@ $("productImageFile").addEventListener("change", () => {
   $("productImageRemove").classList.remove("hidden");
 });
 $("productImageRemove").addEventListener("click", resetProductImageSelection);
+function clearPropertyGalleryPreviews() {
+  propertyGalleryObjectUrls.forEach(url => URL.revokeObjectURL(url));
+  propertyGalleryObjectUrls = [];
+  $("propertyGalleryPreview").innerHTML = "";
+}
+function renderPropertyGallery(urls) {
+  $("propertyGalleryPreview").innerHTML = urls.map((url, index) =>
+    `<img src="${escapeHTML(url)}" alt="Foto ${index + 1} del inmueble" loading="lazy">`
+  ).join("");
+}
+function resetPropertyGallerySelection() {
+  $("propertyGalleryFiles").value = "";
+  clearPropertyGalleryPreviews();
+  renderPropertyGallery(existingPropertyGalleryUrls);
+  $("propertyGalleryRemove").classList.add("hidden");
+  $("propertyGalleryStatus").textContent = existingPropertyGalleryUrls.length
+    ? `El inmueble conserva sus ${existingPropertyGalleryUrls.length} foto(s). Elegí nuevas para reemplazarlas.`
+    : "Podés publicar con una sola foto o sin fotos.";
+  $("propertyGalleryStatus").classList.toggle("is-ready", existingPropertyGalleryUrls.length > 0);
+}
+function validatePropertyGallery(files) {
+  if (files.length > 8) {
+    setMessage($("productMessage"), "Podés elegir como máximo 8 fotos por inmueble.", "error");
+    return false;
+  }
+  for (const file of files) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setMessage($("productMessage"), "Todas las fotos deben ser JPG, PNG o WEBP.", "error");
+      return false;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage($("productMessage"), "Cada foto debe pesar como máximo 5 MB.", "error");
+      return false;
+    }
+  }
+  return true;
+}
+$("propertyGalleryFiles").addEventListener("change", () => {
+  const files = Array.from($("propertyGalleryFiles").files || []);
+  if (!validatePropertyGallery(files)) {
+    resetPropertyGallerySelection();
+    return;
+  }
+  clearPropertyGalleryPreviews();
+  propertyGalleryObjectUrls = files.map(file => URL.createObjectURL(file));
+  renderPropertyGallery(propertyGalleryObjectUrls);
+  $("propertyGalleryStatus").textContent = files.length
+    ? `${files.length} foto(s) seleccionada(s). La primera será la portada.`
+    : "No seleccionaste fotos nuevas.";
+  $("propertyGalleryStatus").classList.toggle("is-ready", files.length > 0);
+  $("propertyGalleryRemove").classList.toggle("hidden", files.length === 0);
+});
+$("propertyGalleryRemove").addEventListener("click", resetPropertyGallerySelection);
 function validateProductImage(file) {
   if (!file) return true;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -538,6 +594,37 @@ function validateProductImage(file) {
     return false;
   }
   return true;
+}
+async function uploadPropertyGalleryImage(publicationId, file) {
+  const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+  const path = `${comercio.id}/${publicationId}/${crypto.randomUUID()}.${extension}`;
+  const response = await fetch(`${SUPABASE_URL}/storage/v1/object/productos/${path}`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${session?.access_token || ""}`,
+      "Content-Type": file.type,
+      "x-upsert": "false"
+    },
+    body: file
+  });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(detail.message || detail.error || "No pudimos subir una de las fotos.");
+  }
+  return `${SUPABASE_URL}/storage/v1/object/public/productos/${path}`;
+}
+async function savePropertyGallery(publicationId, files) {
+  const urls = [];
+  for (const file of files) urls.push(await uploadPropertyGalleryImage(publicationId, file));
+  const response = await authenticatedRpc("actualizar_galeria_publicacion", {
+    p_publicacion_id: publicationId,
+    p_imagenes_urls: urls
+  });
+  const data = await response.json().catch(() => ({}));
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!response.ok || !result?.ok) throw new Error(result?.mensaje || "No pudimos guardar la galería del inmueble.");
+  return urls;
 }
 async function uploadPublicationImage(publicationId, file) {
   const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
@@ -1754,6 +1841,8 @@ $("ordersList").addEventListener("click", async event => {
 // ---------- Productos ----------
 
 function clearProductForm() {
+  existingPropertyGalleryUrls = [];
+  clearPropertyGalleryPreviews();
   $("productId").value = "";
   $("productForm").reset();
   $("productAvailable").value = "true";
@@ -1773,6 +1862,8 @@ function syncPublicationFields() {
   const isService = type === "servicio";
   const isProperty = type === "inmueble";
   $("propertyFields").classList.toggle("hidden", !isProperty);
+  $("productSingleImageField").classList.toggle("hidden", isProperty);
+  $("propertyGalleryField").classList.toggle("hidden", !isProperty);
   $("propertyOperation").required = isProperty;
   $("propertyType").required = isProperty;
   const isRental = isProperty && $("propertyOperation").value === "alquiler";
@@ -1803,8 +1894,10 @@ $("productForm").addEventListener("submit", async event => {
   event.preventDefault();
   if (!$("productForm").reportValidity() || !comercio) return;
 
-  const imageFile = $("productImageFile").files?.[0] || null;
-  if (!validateProductImage(imageFile)) return;
+  const isProperty = $("publicationType").value === "inmueble";
+  const imageFile = isProperty ? null : ($("productImageFile").files?.[0] || null);
+  const propertyFiles = isProperty ? Array.from($("propertyGalleryFiles").files || []) : [];
+  if (isProperty ? !validatePropertyGallery(propertyFiles) : !validateProductImage(imageFile)) return;
 
   const submit = $("productSubmit");
   const editando = Boolean($("productId").value);
@@ -1870,6 +1963,16 @@ $("productForm").addEventListener("submit", async event => {
     let successText = resultado.mensaje;
     let imageSaved = true;
     const publicationId = resultado.id || $("productId").value;
+    if (isProperty && propertyFiles.length && publicationId) {
+      try {
+        await savePropertyGallery(publicationId, propertyFiles);
+        successText += ` Galería guardada: ${propertyFiles.length} foto(s).`;
+      } catch (galleryError) {
+        console.error(galleryError);
+        imageSaved = false;
+        successText += " La publicación quedó guardada, pero no pudimos guardar la galería. Editala y volvé a intentar.";
+      }
+    }
     if (imageFile && publicationId) {
       try {
         await uploadPublicationImage(publicationId, imageFile);
@@ -1918,6 +2021,9 @@ function llenarParaEditar(producto) {
   $("productAvailable").value = producto.disponible === false ? "false" : "true";
   syncPublicationFields();
   resetProductImageSelection();
+  existingPropertyGalleryUrls = Array.isArray(producto.imagenes_urls) && producto.imagenes_urls.length
+    ? producto.imagenes_urls : (producto.imagen_url ? [producto.imagen_url] : []);
+  resetPropertyGallerySelection();
   setProductImagePreview(producto.imagen_url || "", producto.nombre || "Foto de la publicación");
   if (producto.imagen_url) $("productImageStatus").textContent = "Esta publicación ya tiene una foto. Elegí otra si querés reemplazarla.";
   $("productSubmit").textContent = "Guardar cambios";
@@ -1938,7 +2044,7 @@ async function loadMisProductos() {
 
   try {
     const response = await authenticatedGet(
-      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
+      `${SUPABASE_URL}/rest/v1/productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,tipo,imagen_url,imagenes_urls,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&comercio_id=eq.${encodeURIComponent(comercio.id)}&order=nombre.asc`
     );
 
     if (!response.ok) {
