@@ -344,8 +344,8 @@ footer strong{color:white}
 <div class="field full" id="productCurrencyField" style="padding:12px;border:2px solid var(--green);border-radius:12px;background:#f0f8f3"><label for="productCurrency" id="productCurrencyLabel" style="font-weight:850">Moneda del precio</label><select id="productCurrency" aria-label="Elegir moneda del precio" style="min-height:48px;font-weight:750"><option value="ARS">Pesos argentinos (ARS)</option><option value="USD">Dólares estadounidenses (USD)</option></select><small class="image-upload-help" id="productCurrencyHelp">Elegí en qué moneda está expresado el precio publicado.</small></div>
 <div class="field"><label for="productAvailable">Disponibilidad</label><select id="productAvailable"><option value="true">Disponible</option><option value="false">No disponible</option></select></div>
 <div class="field full"><label for="productDescription">Descripción</label><textarea id="productDescription" maxlength="500" placeholder="Contá qué ofrecés, tus habilidades, experiencia, zona de trabajo, materiales o detalles importantes…"></textarea></div>
-<div class="field full" id="productSingleImageField"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. JPG, PNG o WEBP, hasta 5 MB. La foto se puede cambiar o quitar antes de publicar.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
-<div class="field full hidden" id="propertyGalleryField"><label for="propertyGalleryFiles">Fotos del inmueble (hasta 8)</label><input id="propertyGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="image-upload-help">Elegí hasta 8 fotos JPG, PNG o WEBP, de máximo 5 MB cada una. Si seleccionás fotos nuevas al editar, reemplazarán la galería anterior.</small><div class="image-choice-status" id="propertyGalleryStatus" role="status" aria-live="polite">Podés publicar con una sola foto o sin fotos.</div><div id="propertyGalleryPreview" class="property-gallery-preview"></div><button class="ghost hidden" id="propertyGalleryRemove" type="button" style="margin-top:10px;min-height:44px">Quitar selección nueva</button></div>
+<div class="field full" id="productSingleImageField"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/*" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. JPG, PNG o WEBP, hasta 5 MB. La foto se puede cambiar o quitar antes de publicar.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
+<div class="field full hidden" id="propertyGalleryField"><label for="propertyGalleryFiles">Fotos del inmueble (hasta 8)</label><input id="propertyGalleryFiles" type="file" accept="image/*" multiple><small class="image-upload-help">Elegí hasta 8 fotos JPG, PNG o WEBP, de máximo 5 MB cada una. Si seleccionás fotos nuevas al editar, reemplazarán la galería anterior.</small><div class="image-choice-status" id="propertyGalleryStatus" role="status" aria-live="polite">Podés publicar con una sola foto o sin fotos.</div><div id="propertyGalleryPreview" class="property-gallery-preview"></div><button class="ghost hidden" id="propertyGalleryRemove" type="button" style="margin-top:10px;min-height:44px">Quitar selección nueva</button></div>
 </div>
 <div class="form-foot">
 <button class="primary" id="productSubmit" type="submit">Publicar producto</button>
@@ -583,20 +583,57 @@ $("propertyGalleryFiles").addEventListener("change", () => {
   $("propertyGalleryRemove").classList.toggle("hidden", files.length === 0);
 });
 $("propertyGalleryRemove").addEventListener("click", resetPropertyGallerySelection);
+async function prepareImageForUpload(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("Elegí una foto válida desde tu galería o cámara.");
+  if (file.size > 20 * 1024 * 1024) throw new Error("La foto original supera los 20 MB. Elegí una más liviana.");
+  let bitmap;
+  try {
+    if (typeof createImageBitmap === "function") {
+      bitmap = await createImageBitmap(file);
+    } else {
+      bitmap = await new Promise((resolve, reject) => {
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+        image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Este formato de foto no se pudo abrir. En el iPhone, elegí Compartir > Guardar imagen como JPEG o configurá Cámara > Formatos > Más compatible.")); };
+        image.src = url;
+      });
+    }
+  } catch {
+    throw new Error("No pudimos leer esta foto. En el iPhone, probá Cámara > Formatos > Más compatible y volvé a elegirla.");
+  }
+  const width = bitmap.width || bitmap.naturalWidth;
+  const height = bitmap.height || bitmap.naturalHeight;
+  if (!width || !height) throw new Error("La foto no tiene un tamaño válido.");
+  const scale = Math.min(1, 1600 / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No pudimos preparar la foto en este dispositivo.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  if (typeof bitmap.close === "function") bitmap.close();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  if (!blob) throw new Error("No pudimos convertir la foto. Probá con otra imagen.");
+  if (blob.size > 4 * 1024 * 1024) throw new Error("La foto sigue siendo demasiado pesada. Elegí otra imagen.");
+  const baseName = (file.name || "foto").replace(/\\.[^.]+$/, "");
+  return new File([blob], baseName + ".jpg", { type: "image/jpeg", lastModified: Date.now() });
+}
 function validateProductImage(file) {
   if (!file) return true;
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    setMessage($("productMessage"), "La foto debe ser JPG, PNG o WEBP.", "error");
+  if (!file.type.startsWith("image/")) {
+    setMessage($("productMessage"), "Elegí una imagen desde tu galería o cámara.", "error");
     return false;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    setMessage($("productMessage"), "La foto no puede superar los 5 MB.", "error");
+  if (file.size > 20 * 1024 * 1024) {
+    setMessage($("productMessage"), "La foto original no puede superar los 20 MB.", "error");
     return false;
   }
   return true;
 }
 async function uploadPropertyGalleryImage(publicationId, file) {
-  const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+  file = await prepareImageForUpload(file);
+  const extension = "jpg";
   const path = `${comercio.id}/${publicationId}/${crypto.randomUUID()}.${extension}`;
   const response = await fetch(`${SUPABASE_URL}/storage/v1/object/productos/${path}`, {
     method: "POST",
@@ -627,7 +664,8 @@ async function savePropertyGallery(publicationId, files) {
   return urls;
 }
 async function uploadPublicationImage(publicationId, file) {
-  const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+  file = await prepareImageForUpload(file);
+  const extension = "jpg";
   const path = `${comercio.id}/${publicationId}/${crypto.randomUUID()}.${extension}`;
   const url = `${SUPABASE_URL}/storage/v1/object/productos/${path}`;
   const send = () => fetch(url, {
@@ -944,23 +982,24 @@ $("businessLogoSave").addEventListener("click", async () => {
   if (!comercio?.id || !session?.access_token) return;
   const file = $("businessLogoFile").files?.[0];
   if (!file) { setMessage($("businessLogoMessage"), "Elegí primero una imagen.", "error"); return; }
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    setMessage($("businessLogoMessage"), "La imagen debe ser JPG, PNG o WEBP.", "error"); return;
+  if (!file.type.startsWith("image/")) {
+    setMessage($("businessLogoMessage"), "Elegí una imagen desde tu galería o cámara.", "error"); return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    setMessage($("businessLogoMessage"), "La imagen no puede superar los 5 MB.", "error"); return;
+  if (file.size > 20 * 1024 * 1024) {
+    setMessage($("businessLogoMessage"), "La foto original no puede superar los 20 MB.", "error"); return;
   }
   const button = $("businessLogoSave");
   button.disabled = true;
   setMessage($("businessLogoMessage"), "Subiendo imagen…");
   try {
-    const extension = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+    const uploadFile = await prepareImageForUpload(file);
+    const extension = "jpg";
     const path = `${comercio.id}/logo/${crypto.randomUUID()}.${extension}`;
     const uploadUrl = `${SUPABASE_URL}/storage/v1/object/productos/${path}`;
     const send = () => fetch(uploadUrl, {
       method: "POST",
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || ""}`, "Content-Type": file.type, "x-upsert": "false" },
-      body: file
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || ""}`, "Content-Type": uploadFile.type, "x-upsert": "false" },
+      body: uploadFile
     });
     let uploaded = await send();
     if (uploaded.status === 401 && await refreshAccessToken()) uploaded = await send();
