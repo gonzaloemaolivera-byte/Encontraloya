@@ -34,7 +34,6 @@ function textoSeguro(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const valueTrimmed = value.trim();
   if (!valueTrimmed || valueTrimmed.length > max) return null;
-  // Evita operadores/sintaxis de PostgREST dentro de filtros.
   if (!/^[\p{L}\p{N}\s.'-]+$/u.test(valueTrimmed)) return null;
   return valueTrimmed;
 }
@@ -100,7 +99,7 @@ Deno.serve(async (req) => {
     const existingOr = params.get("or");
     if (existingOr) {
       params.delete("or");
-      params.set("and", `(${existingOr.slice(1, -1)},${searchOr})`);
+      params.set("and", `(or${existingOr},${searchOr})`);
     } else {
       params.set("or", `(nombre.ilike.${pattern},descripcion.ilike.${pattern},categoria.ilike.${pattern})`);
     }
