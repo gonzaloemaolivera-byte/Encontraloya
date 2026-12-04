@@ -51,6 +51,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.enviar_mensaje_servicio(uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.enviar_mensaje_servicio(uuid,text) TO anon,authenticated,service_role;
 REVOKE ALL ON FUNCTION public.enviar_mensaje_servicio_prestador(uuid,text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.enviar_mensaje_servicio_prestador(uuid,text) FROM anon;
 GRANT EXECUTE ON FUNCTION public.enviar_mensaje_servicio_prestador(uuid,text) TO authenticated,service_role;
 REVOKE ALL ON FUNCTION public.listar_mensajes_servicio(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.listar_mensajes_servicio(uuid,uuid) TO anon,authenticated,service_role;
