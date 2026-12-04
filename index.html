@@ -1301,9 +1301,8 @@ function openPropertyDetails(productId) {
   modal.querySelector(".property-detail-description").textContent = product.descripcion || "El anunciante no agregó una descripción.";
   modal.querySelector(".property-detail-grid").innerHTML = facts.map(fact => '<div class="property-detail-fact">' + escapeHTML(fact) + '</div>').join("");
   const actions = modal.querySelector(".property-detail-actions");
-  const shareUrl = new URL(window.location.href);
-  shareUrl.search = "";
-  shareUrl.hash = "";
+  // Los enlaces compartidos siempre deben usar el sitio público, nunca el dominio privado de una vista previa.
+  const shareUrl = new URL("https://genuine-nasturtium-f4db10.netlify.app/");
   shareUrl.searchParams.set("publicacion", String(product.id));
   const shareLocation = product.ubicacion_referencia || "";
   const shareText = "Mirá esta publicación en Encontralo Ya: " + (product.nombre || "Inmueble") +
