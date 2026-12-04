@@ -571,7 +571,7 @@ footer strong{color:white}
   <div id="serviceRequestSuccess" class="hidden">
     <p><strong>¡Solicitud enviada!</strong> Guardá los dos códigos por separado. El primero sirve para conversar; el segundo protege las confirmaciones y acciones importantes.</p>
     <p>Código de conversación: <code id="serviceCustomerToken"></code> <button class="small-btn" type="button" id="copyServiceToken">Copiar código de conversación</button></p>
-    <p>Código de confirmación: <code id="serviceConfirmationToken"></code> <button class="small-btn" type="button" id="copyServiceConfirmationToken">Copiar código de confirmación</button></p>
+    <p id="serviceConfirmationCodeRow" class="hidden">Código de confirmación: <code id="serviceConfirmationToken"></code> <button class="small-btn" type="button" id="copyServiceConfirmationToken">Copiar código de confirmación</button></p>
     <p>Número de solicitud: <code id="serviceRequestId"></code></p>
     <button class="primary" type="button" id="openServiceChat">Abrir conversación y seguimiento</button>
   </div>
@@ -1882,9 +1882,11 @@ document.getElementById("serviceRequestForm").addEventListener("submit", async e
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.message || data.msg || "No pudimos enviar la solicitud.");
     document.getElementById("serviceCustomerToken").textContent = data.token_chat;
-    document.getElementById("serviceConfirmationToken").textContent = data.token_confirmacion;
+    const confirmationToken = data.token_confirmacion || "";
+    document.getElementById("serviceConfirmationToken").textContent = confirmationToken;
+    document.getElementById("serviceConfirmationCodeRow").classList.toggle("hidden", !confirmationToken);
     document.getElementById("serviceRequestId").textContent = data.solicitud_id;
-    window.__eyService = {id:data.solicitud_id, token:data.token_chat, confirmationToken:data.token_confirmacion};
+    window.__eyService = {id:data.solicitud_id, token:data.token_chat, confirmationToken:confirmationToken || null};
     document.getElementById("serviceRequestForm").classList.add("hidden");
     document.getElementById("serviceRequestSuccess").classList.remove("hidden");
     message.textContent = "";
