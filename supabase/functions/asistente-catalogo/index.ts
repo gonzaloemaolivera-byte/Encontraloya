@@ -17,9 +17,11 @@ const PRODUCT_FIELDS = [
   "disponible", "tipo", "imagen_url", "imagenes_urls",
   "operacion_inmueble", "periodo_alquiler", "tipo_propiedad",
   "ambientes", "dormitorios", "banos", "superficie_total_m2",
-  "superficie_cubierta_m2", "ubicacion_referencia",
+  "superficie_cubierta_m2",
 ].join(",");
 
+// Solo se devuelven datos públicos de identificación del comercio.
+// No incluir teléfono, dirección, contacto, propietario ni comisión.
 const COMMERCE_FIELDS =
   "comercio:comercios!inner(id,nombre,rubro,localidad,provincia,cobertura_localidades,logo_url)";
 
