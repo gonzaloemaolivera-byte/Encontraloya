@@ -34,6 +34,9 @@ No seleccionar `telefono`, `contacto`, `direccion`, `propietario_id`, `porcentaj
 La respuesta está limitada a 10 publicaciones vigentes. Los filtros pueden combinarse. Si no hay coincidencias, la función lo informa sin inventar alternativas.
 
 ## Pruebas de integración realizadas en Preview
+- HTTP 200 buscando un producto por texto y tipo: devolvió una coincidencia de prueba.
+- HTTP 200 buscando inmuebles en venta por localidad (Moreno): devolvió la publicación de inmueble de prueba esperada.
+- No hay publicaciones de tipo servicio activas en el conjunto de datos de Preview para probar una coincidencia real de servicio; esa prueba queda pendiente y no se agregaron datos ficticios nuevos.
 - HTTP 200 con `codigo_postal=1744`: devolvió dos publicaciones activas del comercio de prueba en Moreno, con localidad, provincia y código postal; sin teléfonos ni direcciones exactas. Los registros de Preview incluyen datos expresamente ficticios/de prueba y no deben presentarse como ofertas reales.
 - HTTP 200 con `codigo_postal=B1744ABC`: el CPA completo pasó la validación; devolvió cero coincidencias porque no hay una ficha con ese CPA cargada en el entorno de prueba.
 - HTTP 400 con `codigo_postal=123`: rechazado con mensaje de formato inválido.
