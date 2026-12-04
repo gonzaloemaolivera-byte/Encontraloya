@@ -30,7 +30,7 @@ test("el filtro por rubro valida el texto antes de consultar", () => {
 });
 
 test("los campos seleccionados no exponen datos privados ni service_role", () => {
-  const productFields = source.match(/const PRODUCT_FIELDS = \\[([\\s\\S]*?)\\]\\.join\\(",? ?"\\);/)?.[1] ?? "";
+  const productFields = source.match(/const PRODUCT_FIELDS = \[([\s\S]*?)\]\.join\(", ?"\);/)?.[1] ?? "";
   const commerceFields = source.match(/const COMMERCE_FIELDS =\s*\n\s*"([^"]+)"/)?.[1] ?? "";
   assert.ok(productFields.length > 0, "falta la lista explícita de campos de productos");
   assert.ok(commerceFields.length > 0, "falta la lista explícita de campos de comercios");
