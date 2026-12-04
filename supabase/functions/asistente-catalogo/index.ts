@@ -40,6 +40,14 @@ function textoSeguro(value: unknown, max: number): string | null {
   return valueTrimmed;
 }
 
+function codigoPostalSeguro(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().replace(/\s+/g, "").toUpperCase();
+  return /^(\d{4}|[A-Z]\d{4}[A-Z]{3})$/.test(normalized)
+    ? normalized
+    : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS_HEADERS });
   if (req.method !== "POST") return json(405, { ok: false, mensaje: "Método no permitido." });
@@ -58,6 +66,7 @@ Deno.serve(async (req) => {
   const localidad = body?.localidad == null ? null : textoSeguro(body.localidad, 80);
   const provincia = body?.provincia == null ? null : textoSeguro(body.provincia, 80);
   const rubro = body?.rubro == null ? null : textoSeguro(body.rubro, 80);
+  const codigoPostal = body?.codigo_postal == null ? null : codigoPostalSeguro(body.codigo_postal);
   const tipo = body?.tipo == null ? null : body.tipo;
   const operacion = body?.operacion == null ? null : body.operacion;
 
@@ -73,13 +82,16 @@ Deno.serve(async (req) => {
   if (body?.rubro != null && !rubro) {
     return json(400, { ok: false, mensaje: "El rubro no es válido." });
   }
+  if (body?.codigo_postal != null && !codigoPostal) {
+    return json(400, { ok: false, mensaje: "El código postal debe ser de 4 números o un CPA argentino completo." });
+  }
   if (tipo != null && !["producto", "servicio", "inmueble"].includes(String(tipo))) {
     return json(400, { ok: false, mensaje: "El tipo de publicación no es válido." });
   }
   if (operacion != null && !["venta", "alquiler"].includes(String(operacion))) {
     return json(400, { ok: false, mensaje: "La operación inmobiliaria no es válida." });
   }
-  if (!termino && !localidad && !provincia && !rubro && !tipo && !operacion) {
+  if (!termino && !localidad && !provincia && !rubro && !codigoPostal && !tipo && !operacion) {
     return json(400, { ok: false, mensaje: "Indicá qué producto, servicio o inmueble querés encontrar." });
   }
 
@@ -99,6 +111,7 @@ Deno.serve(async (req) => {
   if (localidad) params.set("comercio.localidad", `ilike.*${localidad}*`);
   if (provincia) params.set("comercio.provincia", `ilike.*${provincia}*`);
   if (rubro) params.set("comercio.rubro", `ilike.*${rubro}*`);
+  if (codigoPostal) params.set("comercio.codigo_postal", `eq.${codigoPostal}`);
 
   if (termino) {
     const pattern = `*${termino}*`;
