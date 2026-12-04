@@ -1459,7 +1459,30 @@ async function loadCatalog() {
     const sharedParams = new URLSearchParams(window.location.search);
     const sharedPublicationId = sharedParams.get("publicacion");
     if (sharedPublicationId) {
-      const sharedPublication = allProducts.find(item => String(item.id) === String(sharedPublicationId));
+      let sharedPublication = allProducts.find(item => String(item.id) === String(sharedPublicationId));
+      // Resolver el enlace por ID directamente: la publicación puede quedar fuera
+      // del límite/página del catálogo y aun así debe abrirse desde su enlace compartido.
+      if (!sharedPublication && /^[0-9a-f-]{36}$/i.test(sharedPublicationId)) {
+        try {
+          const matches = await supabaseGet(
+            "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,imagenes_urls,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&id=eq." +
+            encodeURIComponent(sharedPublicationId) + "&disponible=eq.true&limit=1"
+          );
+          sharedPublication = matches[0] || null;
+          if (sharedPublication && sharedPublication.tipo === "inmueble") {
+            allProducts = [sharedPublication, ...allProducts];
+            if (sharedPublication.comercio_id && !allBusinesses.some(item => String(item.id) === String(sharedPublication.comercio_id))) {
+              const owners = await supabaseGet(
+                "comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&id=eq." +
+                encodeURIComponent(sharedPublication.comercio_id) + "&limit=1"
+              );
+              allBusinesses = [...allBusinesses, ...owners];
+            }
+          }
+        } catch (sharedLookupError) {
+          console.warn("No se pudo resolver la publicación compartida por ID.", sharedLookupError);
+        }
+      }
       if (sharedPublication && sharedPublication.tipo === "inmueble") {
         openPropertyDetails(sharedPublication.id);
       } else {
