@@ -68,6 +68,6 @@ test("el panel carga, valida y guarda el código postal con la sesión del comer
 test("la ficha pública carga el código postal y solo lo muestra si fue informado", () => {
   assert.match(publicPageSource, /localidad,provincia,codigo_postal/);
   assert.match(publicPageSource, /business\?\.codigo_postal/);
-  assert.match(publicPageSource, /Código postal:<\\/strong>/);
+  assert.match(publicPageSource, /Código postal:<\/strong>/);
   assert.match(publicPageSource, /escapeHTML\(business\.codigo_postal\)/);
 });
