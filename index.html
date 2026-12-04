@@ -74,6 +74,36 @@
 <meta name="google-site-verification" content="jFFTaoSb6_HrmtvcA_I4QIsr5qnaACUoPV_IBJXCDok" />
 <title>Encontralo Ya | Productos, comercios y servicios cerca tuyo</title>
 <style>
+.property-public-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:12px}.property-public-gallery .product-image{width:100%;aspect-ratio:4/3;object-fit:cover;margin:0}.property-public-gallery .product-image:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.property-gallery-cover{position:relative;cursor:zoom-in;display:block;width:100%;border:0;padding:0;background:#edf4f8;text-align:left}
+.property-gallery-cover img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.property-card-photo-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;min-width:38px;border:1px solid rgba(255,255,255,.8);border-radius:50%;background:rgba(16,42,67,.78);color:#fff;font-size:1.65rem;line-height:1;display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.22)}.property-card-photo-prev{left:9px}.property-card-photo-next{right:9px}.property-card-photo-nav[hidden]{display:none}
+.property-gallery-count{position:absolute;right:12px;bottom:12px;background:rgba(10,32,48,.82);color:#fff;border-radius:999px;padding:7px 11px;font-size:.8rem;font-weight:800}
+.property-lightbox{position:fixed;inset:0;z-index:2000;background:rgba(5,17,28,.96);display:flex;align-items:center;justify-content:center;padding:58px 14px 76px}
+.property-lightbox[hidden]{display:none}
+.property-lightbox-image{max-width:min(100%,1100px);max-height:100%;object-fit:contain}
+.property-lightbox-close,.property-lightbox-nav{position:absolute;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-size:1.2rem;font-weight:800;min-width:44px;min-height:44px}
+.property-lightbox-close{top:14px;right:14px}.property-lightbox-prev{left:12px}.property-lightbox-next{right:12px}
+.property-lightbox-caption{position:absolute;bottom:18px;left:12px;right:12px;text-align:center;color:#fff;font-size:.9rem}
+.property-detail-backdrop{position:fixed;inset:0;z-index:1900;background:rgba(5,17,28,.72);display:flex;align-items:flex-start;justify-content:center;padding:18px 10px;overflow-y:auto}
+.property-detail-backdrop[hidden]{display:none}
+.property-detail-panel{position:relative;width:min(100%,760px);margin:auto;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.3)}
+.property-detail-close{position:absolute;top:12px;right:12px;z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:rgba(16,42,67,.88);color:#fff;font-size:1.35rem}
+.property-detail-gallery{position:relative;background:#102a43}
+.property-detail-gallery img{display:block;width:100%;height:min(58vh,430px);object-fit:contain;cursor:zoom-in}
+.property-detail-photo-nav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border:1px solid #fff;border-radius:50%;background:rgba(16,42,67,.8);color:#fff;font-size:1.5rem}
+.property-detail-photo-prev{left:10px}.property-detail-photo-next{right:10px}
+.property-detail-copy{padding:18px}
+.property-detail-copy h2{margin:5px 0 9px;color:#102a43;font-size:1.35rem}
+.property-detail-description{white-space:pre-wrap;color:#334e68}
+.property-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.property-detail-fact{padding:9px 10px;border-radius:9px;background:#eef5f8;color:#31556b;font-size:.88rem}
+.property-detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.property-detail-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 15px;border-radius:9px;background:#1769aa;color:#fff;text-decoration:none;font-weight:800}
+.property-detail-actions a.whatsapp{background:#16845b}
+@media(max-width:520px){.property-detail-backdrop{padding:8px}.property-detail-panel{border-radius:13px}.property-detail-copy{padding:14px}.property-detail-grid{grid-template-columns:1fr}.property-detail-gallery img{height:48vh}}
+@media(max-width:520px){.property-lightbox{padding-left:8px;padding-right:8px}.property-lightbox-prev{left:5px}.property-lightbox-next{right:5px}}
+
 :root{--navy:#102a43;--blue:#1769aa;--ink:#172b4d;--muted:#627d98;--line:#d9e2ec;--paper:#f5f8fb;--white:#fff;--green:#16845b;--shadow:0 12px 32px rgba(16,42,67,.09)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
@@ -209,6 +239,8 @@ footer strong{color:white}
 .seller-info strong{color:#183b56;font-size:.9rem}
 .seller-label{display:flex;align-items:center;gap:6px;color:#486581;font-size:.73rem;font-weight:850;letter-spacing:.45px;text-transform:uppercase}
 .seller-fact{display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.property-facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.property-facts .seller-fact{padding:4px 8px;border-radius:7px;background:#eef5f8;color:#31556b;font-size:.76rem;font-weight:650}
 .seller-fact .fact-icon{flex:0 0 16px}
 .seller-trust-note{margin-top:8px;padding:9px 10px;border-radius:9px;background:#eef6f9;color:#486581;font-size:.72rem;line-height:1.4}
 .seller-trust-note strong{color:#244e69;font-size:inherit}
@@ -392,6 +424,7 @@ footer strong{color:white}
 </div>
 <nav class="categories" id="categories" aria-label="Filtrar por categoría">
 <button class="chip active" data-category="Todos">Todos</button>
+<button class="chip" data-category="Inmuebles">Inmuebles</button>
 <button class="chip" data-category="Almacén">Almacén</button>
 <button class="chip" data-category="Kiosco">Kiosco</button>
 <button class="chip" data-category="Supermercado">Supermercado</button>
@@ -484,6 +517,7 @@ footer strong{color:white}
 <button class="chip" data-category="Costura y arreglos de ropa">Costura y arreglos de ropa</button>
 <button class="chip" data-category="Otros comercios o servicios">Otros comercios o servicios</button>
 </nav>
+<div class="categories hidden" id="propertyOperationFilters" aria-label="Filtrar inmuebles por operación"><button class="chip active" type="button" data-property-operation="todos">Todos los inmuebles</button><button class="chip" type="button" data-property-operation="venta">En venta</button><button class="chip" type="button" data-property-operation="alquiler">En alquiler</button></div>
 <div class="status" id="catalogStatus" role="status">Conectando con el catálogo…</div>
 <div class="grid" id="productGrid"></div>
 <section class="business-profile-backdrop hidden" id="businessProfileModal" role="dialog" aria-modal="true" aria-labelledby="businessProfileTitle">
@@ -710,8 +744,8 @@ footer strong{color:white}
 
 // Clave publicable: puede utilizarse en el navegador.
 // Nunca colocar aquí una clave secret o service_role.
-const SUPABASE_URL = "https://egvchkzktjaitskcqlnr.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj";
+const SUPABASE_URL = "https://mqmiugdofxibkxrhbtdg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_wBBZXjHIb-fThJBwBW4BTw_P1FwIKs2";
 
 const grid = document.getElementById("productGrid");
 const status = document.getElementById("catalogStatus");
@@ -723,6 +757,7 @@ const merchantSubmit = document.getElementById("merchantSubmit");
 let allProducts = [];
 let allBusinesses = [];
 let selectedCategory = "Todos";
+let selectedPropertyOperation = "todos";
 let cart = { comercio_id: null, items: [] };
 
 const headers = {
@@ -786,9 +821,11 @@ function whatsappLink(phoneRaw, productName, context = {}) {
     location ? "Localidad: " + location : "",
     price ? "Precio de referencia publicado: " + price : ""
   ].filter(Boolean);
-  details.push(isService
-    ? "¿Me contás si trabajás en mi zona y cómo puedo pedir un presupuesto?"
-    : "¿Me confirmás el precio final, la disponibilidad y las opciones de entrega o retiro?");
+  details.push(context.isProperty === true
+    ? "¿Me confirmás si la propiedad sigue disponible y cuáles son las condiciones para coordinar una visita?"
+    : (isService
+      ? "¿Me contás si trabajás en mi zona y cómo puedo pedir un presupuesto?"
+      : "¿Me confirmás el precio final, la disponibilidad y las opciones de entrega o retiro?"));
   const message = encodeURIComponent(details.join("\n"));
 
   return `https://wa.me/${international}?text=${message}`;
@@ -901,8 +938,14 @@ function renderProducts() {
   const filtered = allProducts.filter(product => {
     const categoryMatch =
       selectedCategory === "Todos" ||
-      normalizeCatalogSearch(product.categoria) ===
-      normalizeCatalogSearch(selectedCategory);
+      (selectedCategory === "Inmuebles"
+        ? product.tipo === "inmueble"
+        : normalizeCatalogSearch(product.categoria) ===
+          normalizeCatalogSearch(selectedCategory));
+    const propertyOperationMatch =
+      selectedCategory !== "Inmuebles" ||
+      selectedPropertyOperation === "todos" ||
+      product.operacion_inmueble === selectedPropertyOperation;
 
     const business = businessMap.get(product.comercio_id);
     const searchableText = [
@@ -910,6 +953,9 @@ function renderProducts() {
       product.descripcion,
       product.categoria,
       product.tipo,
+      product.operacion_inmueble,
+      product.tipo_propiedad,
+      product.ubicacion_referencia,
       business?.nombre,
       business?.rubro,
       business?.que_vende,
@@ -918,7 +964,7 @@ function renderProducts() {
       business?.cobertura_localidades
     ].filter(Boolean).join(" ");
 
-    return categoryMatch && catalogTextMatches(searchableText, term);
+    return categoryMatch && propertyOperationMatch && catalogTextMatches(searchableText, term);
   });
 
   if (!filtered.length) {
@@ -941,23 +987,42 @@ function renderProducts() {
 
   grid.innerHTML = filtered.map(product => {
     const business = businessMap.get(product.comercio_id);
-    const whatsapp = whatsappLink(business?.telefono, product.nombre, { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService: product.tipo === "servicio", price: product.precio, currency: product.moneda });
     const isService = product.tipo === "servicio";
+    const isProperty = product.tipo === "inmueble";
+    const whatsapp = whatsappLink(business?.telefono, product.nombre, isProperty
+      ? { location: product.ubicacion_referencia || "", isProperty: true, price: product.precio, currency: product.moneda }
+      : { businessName: business?.nombre, location: [business?.localidad, business?.provincia].filter(Boolean).join(", "), isService, price: product.precio, currency: product.moneda });
     const category = product.categoria
       ? `<span class="product-category">${escapeHTML(product.categoria)}</span>`
       : "";
+    const propertyFacts = isProperty ? [
+      product.operacion_inmueble === "alquiler" ? "Alquiler" : "Venta",
+      product.operacion_inmueble === "alquiler" ? (product.periodo_alquiler === "mensual" ? "Precio por mes" : product.periodo_alquiler === "semanal" ? "Precio por semana" : product.periodo_alquiler === "diario" ? "Precio por día" : product.periodo_alquiler === "temporario" ? "Alquiler temporario" : "") : "",
+      product.tipo_propiedad === "departamento" ? "Departamento" : product.tipo_propiedad === "casa_duplex" ? "Casa / dúplex" : product.tipo_propiedad === "terreno" ? "Terreno" : product.tipo_propiedad === "local_comercial" ? "Local comercial" : product.tipo_propiedad === "campo" ? "Campo" : "Inmueble",
+      product.ambientes != null ? String(product.ambientes) + " ambientes" : "",
+      product.dormitorios != null ? String(product.dormitorios) + " dormitorios" : "",
+      product.banos != null ? String(product.banos) + " baños" : "",
+      product.superficie_total_m2 != null ? String(product.superficie_total_m2) + " m² totales" : "",
+      product.superficie_cubierta_m2 != null ? String(product.superficie_cubierta_m2) + " m² cubiertos" : ""
+    ].filter(Boolean).map(fact => '<span class="seller-fact">' + escapeHTML(fact) + '</span>').join("") : "";
     const location = [business?.localidad, business?.provincia].filter(Boolean).join(", ");
+    const propertyLocation = isProperty && product.ubicacion_referencia
+      ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(product.ubicacion_referencia)}</span></span>`
+      : "";
 
     return `<article class="product">
       <div class="product-visual">
-        ${product.imagen_url
+        ${isProperty && Array.isArray(product.imagenes_urls) && product.imagenes_urls.length
+          ? `<div class="property-gallery-cover" data-property-gallery="${escapeHTML(product.id)}" data-property-gallery-index="0"><img src="${escapeHTML(product.imagenes_urls[0])}" alt="Foto 1 de ${product.imagenes_urls.length} · ${escapeHTML(product.nombre || "inmueble")}" loading="lazy">${product.imagenes_urls.length > 1 ? `<button class="property-card-photo-nav property-card-photo-prev" type="button" data-property-gallery-nav="prev" data-property-id="${escapeHTML(product.id)}" aria-label="Ver foto anterior" hidden>‹</button><button class="property-card-photo-nav property-card-photo-next" type="button" data-property-gallery-nav="next" data-property-id="${escapeHTML(product.id)}" aria-label="Ver foto siguiente">›</button>` : ""}<span class="property-gallery-count">▣ Ver ${product.imagenes_urls.length} fotos</span></div>`
+          : (product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
-          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isService ? "🧰" : "🛍️"}</span><strong>${isService ? "Servicio publicado" : "Producto publicado"}</strong><small>Consultá los detalles al comercio</small></div>`
+          : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`)}
         }
-        <span class="publication-badge ${isService ? "service" : "item"}">${isService ? "Servicio / trabajo" : "Producto"}</span>
+        <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
       <div class="product-card-content">
         ${category}
+        ${isProperty ? '<div class="property-facts">' + propertyFacts + '</div>' : ""}
         <h3>${escapeHTML(product.nombre || "Publicación")}</h3>
         ${product.descripcion
           ? `<p class="desc">${escapeHTML(product.descripcion)}</p>`
@@ -966,6 +1031,7 @@ function renderProducts() {
         <div class="seller-info">
           <span class="seller-label">Quién ofrece esta publicación</span>
           <strong>${escapeHTML(business?.nombre || "Comercio o prestador")}</strong>
+          ${propertyLocation}
           ${location
             ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
             : '<span class="seller-fact seller-missing">Localidad no informada</span>'
@@ -993,9 +1059,11 @@ function renderProducts() {
           }
           ${isService
             ? `<button class="add-btn" type="button" data-request-service="${escapeHTML(product.id)}" data-service-name="${escapeHTML(product.nombre)}">Solicitar servicio gratis</button>`
-            : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
-              ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
-              : '<span class="meta">Consultá condiciones antes de comprar</span>')
+            : (isProperty
+              ? '<button class="add-btn" type="button" data-property-details="' + escapeHTML(product.id) + '">Ver ficha completa</button>'
+              : (product.precio !== null && Number(product.precio) > 0 && (product.moneda || "ARS") === "ARS"
+                ? `<button class="add-btn" type="button" data-add="${escapeHTML(product.id)}" data-commerce="${escapeHTML(product.comercio_id)}">Agregar al pedido</button>`
+                : '<span class="meta">Consultá condiciones antes de comprar</span>'))
           }
         </div>
       </div>
@@ -1122,13 +1190,31 @@ function openBusinessProfile(businessId) {
   }
   publicationList.innerHTML = publications.length ? publications.map(item => {
     const isService = item.tipo === 'servicio';
+    const isProperty = item.tipo === 'inmueble';
+    const isRental = isProperty && item.operacion_inmueble === 'alquiler';
+    const publicationType = isProperty
+      ? 'Inmueble · ' + (isRental ? 'Alquiler' : 'Venta')
+      : (isService ? 'Servicio / trabajo' : 'Producto');
+    const placeholder = isProperty ? '🏠' : (isService ? '🛠️' : '📦');
     const image = item.imagen_url
-      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + (isService ? '🛠️' : '📦') + '\'}))">'
-      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + (isService ? '🛠️' : '📦') + '</div>';
+      ? '<img src="' + escapeHTML(item.imagen_url) + '" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'business-profile-item-placeholder\',textContent:\'' + placeholder + '\'}))">'
+      : '<div class="business-profile-item-placeholder" aria-hidden="true">' + placeholder + '</div>';
+    const priceLabel = isProperty ? 'Valor de referencia: ' : 'Precio de referencia: ';
     const price = item.precio !== null && item.precio !== undefined && item.precio !== ''
-      ? '<span class="business-profile-item-price">Precio de referencia: ' + escapeHTML(money(item.precio, item.moneda)) + '</span>'
-      : '<span class="business-profile-item-price">Consultar precio</span>';
-    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + (isService ? 'Servicio / trabajo' : 'Producto') + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(item.categoria || 'Sin categoría') + (item.descripcion ? ' · ' + escapeHTML(item.descripcion) : '') + '</p>' + price + '</div></div>';
+      ? '<span class="business-profile-item-price">' + priceLabel + escapeHTML(money(item.precio, item.moneda)) + '</span>'
+      : '<span class="business-profile-item-price">' + (isProperty ? 'Consultar valor y condiciones' : 'Consultar precio') + '</span>';
+    const propertyFacts = isProperty ? [
+      item.tipo_propiedad || '',
+      item.ambientes ? item.ambientes + ' ambientes' : '',
+      item.dormitorios ? item.dormitorios + ' dormitorios' : '',
+      item.banos ? item.banos + ' baños' : '',
+      item.superficie_total_m2 ? item.superficie_total_m2 + ' m² totales' : '',
+      item.superficie_cubierta_m2 ? item.superficie_cubierta_m2 + ' m² cubiertos' : '',
+      item.ubicacion_referencia || '',
+      isRental && item.periodo_alquiler ? 'Alquiler ' + item.periodo_alquiler : ''
+    ].filter(Boolean).join(' · ') : '';
+    const description = [item.categoria || '', item.descripcion || '', propertyFacts].filter(Boolean).join(' · ');
+    return '<div class="business-profile-item">' + image + '<div class="business-profile-item-copy"><span class="business-profile-item-type">' + publicationType + '</span><strong>' + escapeHTML(item.nombre || 'Publicación') + '</strong><p>' + escapeHTML(description || 'Consultá directamente al anunciante.') + '</p>' + price + '</div></div>';
   }).join('') : '<p class="sub">Este comercio todavía no tiene publicaciones disponibles.</p>';
   const shareUrl = new URL(window.location.href);
   shareUrl.searchParams.set('comercio', String(business.id));
@@ -1140,7 +1226,188 @@ function openBusinessProfile(businessId) {
   modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; document.getElementById('closeBusinessProfile').focus();
 }
 function closeBusinessProfile() { document.getElementById('businessProfileModal').classList.add('hidden'); document.body.style.overflow = ''; resetBusinessSeo(); }
-document.getElementById('productGrid').addEventListener('click', event => { const trigger = event.target.closest('[data-view-business]'); if (!trigger) return; event.preventDefault(); openBusinessProfile(trigger.dataset.viewBusiness); });
+
+function openPropertyDetails(productId) {
+  const product = allProducts.find(item => String(item.id) === String(productId));
+  if (!product || product.tipo !== "inmueble") return;
+  const business = allBusinesses.find(item => String(item.id) === String(product.comercio_id));
+  const photos = Array.isArray(product.imagenes_urls) && product.imagenes_urls.length
+    ? product.imagenes_urls.slice(0, 8)
+    : (product.imagen_url ? [product.imagen_url] : []);
+  const facts = [
+    product.operacion_inmueble === "alquiler" ? "Operación: Alquiler" : "Operación: Venta",
+    product.tipo_propiedad ? "Tipo: " + product.tipo_propiedad.replace(/_/g, " ") : "",
+    product.periodo_alquiler ? "Período: " + product.periodo_alquiler : "",
+    product.ambientes != null ? "Ambientes: " + product.ambientes : "",
+    product.dormitorios != null ? "Dormitorios: " + product.dormitorios : "",
+    product.banos != null ? "Baños: " + product.banos : "",
+    product.superficie_total_m2 != null ? "Superficie total: " + product.superficie_total_m2 + " m²" : "",
+    product.superficie_cubierta_m2 != null ? "Superficie cubierta: " + product.superficie_cubierta_m2 + " m²" : "",
+    product.ubicacion_referencia ? "Ubicación: " + product.ubicacion_referencia : ""
+  ].filter(Boolean);
+  // En inmuebles mostramos la ubicación de la propiedad, no la localidad administrativa del vendedor.
+  // El teléfono sigue siendo el contacto asociado al comercio que publicó el aviso.
+  const whatsapp = whatsappLink(business && business.telefono, product.nombre, {
+    location: product.ubicacion_referencia || "",
+    isProperty: true, price: product.precio, currency: product.moneda
+  });
+  let modal = document.getElementById("propertyDetailModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "propertyDetailModal";
+    modal.className = "property-detail-backdrop";
+    modal.hidden = true;
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-label", "Ficha del inmueble");
+    modal.innerHTML = '<section class="property-detail-panel"><button type="button" class="property-detail-close" aria-label="Cerrar">✕</button><div class="property-detail-gallery"><img alt=""></div><div class="property-detail-copy"><span class="product-category"></span><h2></h2><div class="property-detail-price"></div><p class="property-detail-description"></p><div class="property-detail-grid"></div><div class="property-detail-actions"></div></div></section>';
+    document.body.appendChild(modal);
+    modal.querySelector(".property-detail-close").addEventListener("click", closePropertyDetails);
+    modal.addEventListener("click", event => { if (event.target === modal) closePropertyDetails(); });
+  }
+  modal.dataset.photoIndex = "0";
+  const image = modal.querySelector(".property-detail-gallery img");
+  const gallery = modal.querySelector(".property-detail-gallery");
+  gallery.querySelectorAll(".property-detail-photo-nav").forEach(node => node.remove());
+  if (photos.length) {
+    image.src = photos[0];
+    image.alt = "Foto 1 de " + photos.length + " · " + (product.nombre || "Inmueble");
+    image.onclick = () => openPropertyGallery(productId, Number(modal.dataset.photoIndex || 0));
+    if (photos.length > 1) {
+      const prev = document.createElement("button");
+      prev.type = "button"; prev.className = "property-detail-photo-nav property-detail-photo-prev";
+      prev.textContent = "‹"; prev.setAttribute("aria-label", "Foto anterior");
+      const next = document.createElement("button");
+      next.type = "button"; next.className = "property-detail-photo-nav property-detail-photo-next";
+      next.textContent = "›"; next.setAttribute("aria-label", "Foto siguiente");
+      const paint = direction => {
+        const index = (Number(modal.dataset.photoIndex || 0) + direction + photos.length) % photos.length;
+        modal.dataset.photoIndex = String(index);
+        image.src = photos[index];
+        image.alt = "Foto " + (index + 1) + " de " + photos.length + " · " + (product.nombre || "Inmueble");
+      };
+      prev.addEventListener("click", () => paint(-1));
+      next.addEventListener("click", () => paint(1));
+      gallery.append(prev, next);
+    }
+  } else {
+    image.removeAttribute("src");
+    image.alt = "Inmueble sin fotografías";
+    image.onclick = null;
+  }
+  modal.querySelector(".product-category").textContent = product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta";
+  modal.querySelector("h2").textContent = product.nombre || "Inmueble";
+  modal.querySelector(".property-detail-price").textContent = money(product.precio, product.moneda);
+  modal.querySelector(".property-detail-description").textContent = product.descripcion || "El anunciante no agregó una descripción.";
+  modal.querySelector(".property-detail-grid").innerHTML = facts.map(fact => '<div class="property-detail-fact">' + escapeHTML(fact) + '</div>').join("");
+  const actions = modal.querySelector(".property-detail-actions");
+  // Los enlaces compartidos siempre deben usar el sitio público, nunca el dominio privado de una vista previa.
+  const shareUrl = new URL("https://genuine-nasturtium-f4db10.netlify.app/");
+  shareUrl.searchParams.set("publicacion", String(product.id));
+  const shareLocation = product.ubicacion_referencia || "";
+  const shareText = "Mirá esta publicación en Encontralo Ya: " + (product.nombre || "Inmueble") +
+    (shareLocation ? " · " + shareLocation : "") + ". " +
+    (product.precio !== null && product.precio !== undefined && product.precio !== ""
+      ? "Valor: " + money(product.precio, product.moneda) + ". "
+      : "Consultá el valor. ") +
+    "Fotos, características y contacto: " + shareUrl.toString();
+  const shareLink = "https://wa.me/?text=" + encodeURIComponent(shareText);
+  actions.innerHTML =
+    (whatsapp
+      ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Contactar a la vendedora por WhatsApp</a>'
+      : '<span class="meta">El anunciante todavía no informó un WhatsApp de contacto.</span>') +
+    '<a class="business-profile-share" href="' + escapeHTML(shareLink) + '" target="_blank" rel="noopener noreferrer">Compartir publicación</a>';
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+  modal.querySelector(".property-detail-close").focus();
+}
+function closePropertyDetails() {
+  const modal = document.getElementById("propertyDetailModal");
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+function openPropertyGallery(productId, startIndex = 0) {
+  const product = allProducts.find(item => String(item.id) === String(productId));
+  const photos = Array.isArray(product?.imagenes_urls) && product.imagenes_urls.length
+    ? product.imagenes_urls.slice(0, 8)
+    : (product?.imagen_url ? [product.imagen_url] : []);
+  if (!photos.length) return;
+  let index = Math.max(0, Math.min(startIndex, photos.length - 1));
+  let viewer = document.getElementById("propertyPhotoViewer");
+  if (!viewer) {
+    viewer = document.createElement("div");
+    viewer.id = "propertyPhotoViewer";
+    viewer.className = "property-lightbox";
+    viewer.hidden = true;
+    viewer.setAttribute("role", "dialog");
+    viewer.setAttribute("aria-modal", "true");
+    viewer.setAttribute("aria-label", "Galería de fotos del inmueble");
+    viewer.innerHTML = '<button type="button" class="property-lightbox-close" aria-label="Cerrar">✕</button><button type="button" class="property-lightbox-nav property-lightbox-prev" aria-label="Foto anterior">‹</button><img class="property-lightbox-image" alt=""><button type="button" class="property-lightbox-nav property-lightbox-next" aria-label="Foto siguiente">›</button><div class="property-lightbox-caption" aria-live="polite"></div>';
+    document.body.appendChild(viewer);
+    viewer.querySelector(".property-lightbox-close").addEventListener("click", closePropertyGallery);
+    viewer.querySelector(".property-lightbox-prev").addEventListener("click", () => { index = (index - 1 + photos.length) % photos.length; paint(); });
+    viewer.querySelector(".property-lightbox-next").addEventListener("click", () => { index = (index + 1) % photos.length; paint(); });
+    viewer.addEventListener("click", event => { if (event.target === viewer) closePropertyGallery(); });
+  }
+  function paint() {
+    viewer.querySelector(".property-lightbox-image").src = photos[index];
+    viewer.querySelector(".property-lightbox-image").alt = "Foto " + (index + 1) + " de " + photos.length + " · " + (product.nombre || "Inmueble");
+    viewer.querySelector(".property-lightbox-caption").textContent = (product.nombre || "Inmueble") + " · Foto " + (index + 1) + " de " + photos.length;
+    viewer.querySelector(".property-lightbox-prev").hidden = photos.length < 2;
+    viewer.querySelector(".property-lightbox-next").hidden = photos.length < 2;
+  }
+  paint();
+  viewer.hidden = false;
+  document.body.style.overflow = "hidden";
+  viewer.querySelector(".property-lightbox-close").focus();
+}
+function closePropertyGallery() {
+  const viewer = document.getElementById("propertyPhotoViewer");
+  if (viewer) viewer.hidden = true;
+  document.body.style.overflow = "";
+}
+document.getElementById('productGrid').addEventListener('click', event => {
+  const detailButton = event.target.closest('[data-property-details]');
+  if (detailButton) { event.preventDefault(); openPropertyDetails(detailButton.dataset.propertyDetails); return; }
+  const photoNav = event.target.closest('[data-property-gallery-nav]');
+  if (photoNav) {
+    event.preventDefault();
+    event.stopPropagation();
+    const product = allProducts.find(item => String(item.id) === String(photoNav.dataset.productId));
+    const photos = Array.isArray(product?.imagenes_urls) ? product.imagenes_urls.slice(0, 8) : [];
+    const cover = photoNav.closest('[data-property-gallery]');
+    const image = cover?.querySelector('img');
+    if (!photos.length || !cover || !image) return;
+    const current = Number(cover.dataset.propertyGalleryIndex || 0);
+    const direction = photoNav.dataset.propertyGalleryNav === 'next' ? 1 : -1;
+    const next = (current + direction + photos.length) % photos.length;
+    cover.dataset.propertyGalleryIndex = String(next);
+    image.src = photos[next];
+    image.alt = 'Foto ' + (next + 1) + ' de ' + photos.length + ' · ' + (product.nombre || 'Inmueble');
+    const previous = cover.querySelector('[data-property-gallery-nav="prev"]');
+    const following = cover.querySelector('[data-property-gallery-nav="next"]');
+    if (previous) previous.hidden = next === 0;
+    if (following) following.hidden = next === photos.length - 1;
+    return;
+  }
+  const gallery = event.target.closest('[data-property-gallery]');
+  if (gallery) { event.preventDefault(); openPropertyGallery(gallery.dataset.propertyGallery, Number(gallery.dataset.propertyGalleryIndex || 0)); return; }
+  const trigger = event.target.closest('[data-view-business]');
+  if (!trigger) return;
+  event.preventDefault();
+  openBusinessProfile(trigger.dataset.viewBusiness);
+});
+document.addEventListener("keydown", event => {
+  const detailModal = document.getElementById("propertyDetailModal");
+  if (detailModal && !detailModal.hidden && event.key === "Escape") closePropertyDetails();
+  const viewer = document.getElementById("propertyPhotoViewer");
+  if (!viewer || viewer.hidden) return;
+  if (event.key === "Escape") closePropertyGallery();
+  if (event.key === "ArrowRight") viewer.querySelector(".property-lightbox-next").click();
+  if (event.key === "ArrowLeft") viewer.querySelector(".property-lightbox-prev").click();
+});
+
 document.getElementById('closeBusinessProfile').addEventListener('click', closeBusinessProfile);
 document.getElementById('businessProfileModal').addEventListener('click', event => { if (event.target.id === 'businessProfileModal') closeBusinessProfile(); });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && !document.getElementById('businessProfileModal').classList.contains('hidden')) closeBusinessProfile(); });
@@ -1150,9 +1417,22 @@ async function loadCatalog() {
   grid.innerHTML = "";
 
   try {
-    allProducts = await supabaseGet(
-      "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url&disponible=eq.true&order=nombre.asc&limit=200"
-    );
+    try {
+      // La vista previa puede apuntar a una base que todavía no recibió
+      // la migración inmobiliaria. En ese caso, conservar operativo el
+      // catálogo tradicional mientras se prepara el esquema nuevo.
+      allProducts = await supabaseGet(
+        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url,imagenes_urls,operacion_inmueble,tipo_propiedad,ambientes,dormitorios,banos,superficie_total_m2,superficie_cubierta_m2,ubicacion_referencia,periodo_alquiler&disponible=eq.true&order=nombre.asc&limit=200"
+      );
+    } catch (propertySchemaError) {
+      console.warn(
+        "No están disponibles todavía las columnas inmobiliarias; se carga el catálogo compatible.",
+        propertySchemaError
+      );
+      allProducts = await supabaseGet(
+        "productos?select=id,nombre,descripcion,categoria,precio,moneda,disponible,comercio_id,tipo,imagen_url&disponible=eq.true&order=nombre.asc&limit=200"
+      );
+    }
 
     const ids = [
       ...new Set(allProducts.map(item => item.comercio_id).filter(Boolean))
@@ -1176,10 +1456,22 @@ async function loadCatalog() {
     const initialSearch = new URLSearchParams(window.location.search).get("buscar");
     if (initialSearch) searchInput.value = initialSearch;
     renderProducts();
-    const sharedBusinessId = new URLSearchParams(window.location.search).get('comercio');
-    if (sharedBusinessId) {
-      const sharedBusiness = allBusinesses.find(item => String(item.id) === String(sharedBusinessId));
-      if (sharedBusiness) openBusinessProfile(sharedBusiness.id);
+    const sharedParams = new URLSearchParams(window.location.search);
+    const sharedPublicationId = sharedParams.get("publicacion");
+    if (sharedPublicationId) {
+      const sharedPublication = allProducts.find(item => String(item.id) === String(sharedPublicationId));
+      if (sharedPublication && sharedPublication.tipo === "inmueble") {
+        openPropertyDetails(sharedPublication.id);
+      } else {
+        status.textContent = "No encontramos esa publicación. Puede que ya no esté disponible.";
+      }
+    } else {
+      const sharedBusinessId = sharedParams.get("comercio");
+      if (sharedBusinessId) {
+        const sharedBusiness = allBusinesses.find(item => String(item.id) === String(sharedBusinessId));
+        if (sharedBusiness) openBusinessProfile(sharedBusiness.id);
+        else status.textContent = "No encontramos ese comercio.";
+      }
     }
   } catch (error) {
     console.error(error);
@@ -1378,11 +1670,31 @@ document.getElementById("categories").addEventListener("click", event => {
   if (!button) return;
 
   selectedCategory = button.dataset.category;
+  selectedPropertyOperation = "todos";
+  const propertyFilters = document.getElementById("propertyOperationFilters");
+  propertyFilters.classList.toggle("hidden", selectedCategory !== "Inmuebles");
+  propertyFilters.querySelectorAll("button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip.dataset.propertyOperation === "todos");
+  });
 
-  document.querySelectorAll(".chip").forEach(chip => {
+  document.querySelectorAll("#categories .chip").forEach(chip => {
     chip.classList.toggle("active", chip === button);
   });
 
+  renderProducts();
+  
+  if (selectedCategory === "Inmuebles") {
+    propertyFilters.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+});
+
+document.getElementById("propertyOperationFilters").addEventListener("click", event => {
+  const button = event.target.closest("button[data-property-operation]");
+  if (!button) return;
+  selectedPropertyOperation = button.dataset.propertyOperation;
+  document.querySelectorAll("#propertyOperationFilters button[data-property-operation]").forEach(chip => {
+    chip.classList.toggle("active", chip === button);
+  });
   renderProducts();
 });
 
@@ -1720,7 +2032,7 @@ missingActivityForm.addEventListener("submit", async event => {
       headers: { ...headers, Prefer: "return=minimal" },
       body: JSON.stringify({
         producto: "Actividad o servicio solicitado: " + activity,
-        localidad,
+        localidad: locality,
         detalle: [
           province ? "Provincia: " + province : "",
           detail ? "Necesidad: " + detail : "",
