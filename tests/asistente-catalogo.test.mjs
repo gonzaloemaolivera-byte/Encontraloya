@@ -23,6 +23,11 @@ test("los tipos y operaciones están restringidos", () => {
   assert.match(source, /\["venta", "alquiler"\]/);
 });
 
+test("una búsqueda de servicios aplica el filtro exacto tipo=servicio", () => {
+  assert.match(source, /if \(tipo === "producto" \|\| tipo === "servicio"\)\s*\{\s*params\.set\("tipo", `eq\.\$\{tipo\}`\);/);
+  assert.match(source, /tipo != null && !\["producto", "servicio", "inmueble"\]\.includes\(String\(tipo\)\)/);
+});
+
 test("el filtro por rubro valida el texto antes de consultar", () => {
   assert.match(source, /const rubro = body\?\.rubro == null \? null : textoSeguro\(body\.rubro, 80\)/);
   assert.match(source, /if \(body\?\.rubro != null && !rubro\)/);
@@ -45,7 +50,7 @@ test("los campos seleccionados no exponen datos privados ni service_role", () =>
   assert.ok(commerceFields.length > 0, "falta la lista explícita de campos de comercios");
   const selectedFields = productFields + "," + commerceFields;
   for (const privateField of ["telefono", "direccion", "contacto", "propietario_id", "porcentaje_comision", "service_role"]) {
-    assert.doesNotMatch(selectedFields, new RegExp(`\\b${privateField}\\b`, "i"));
+    assert.doesNotMatch(selectedFields, new RegExp(`\\\\b${privateField}\\\\b`, "i"));
   }
   assert.match(source, /SUPABASE_ANON_KEY/);
   assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
@@ -69,7 +74,7 @@ test("el panel carga, valida y guarda el código postal con la sesión del comer
   assert.match(panelSource, /comercio\.codigo_postal \|\| ""/);
   assert.match(panelSource, /!raw \|\| \/\^\[0-9\]\{4\}\$\//);
   assert.match(panelSource, /\^\[A-Z\]\[0-9\]\{4\}\[A-Z\]\{3\}\$/);
-  assert.match(panelSource, /Authorization: `Bearer \$\{session\.access_token\}`/);
+  assert.match(panelSource, /Authorization: `Bearer \${session.access_token}`/);
   assert.match(panelSource, /JSON\.stringify\(\{ codigo_postal: raw \|\| null \}\)/);
 });
 
