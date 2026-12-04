@@ -5,7 +5,7 @@ alter table public.comercios
   add constraint comercios_codigo_postal_formato_check
   check (
     codigo_postal is null
-    or codigo_postal ~* '^(\\d{4}|[A-Z]\\d{4}[A-Z]{3})$'
+    or codigo_postal ~* '^([0-9]{4}|[A-Z][0-9]{4}[A-Z]{3})$'
   );
 
 grant select (codigo_postal) on public.comercios to anon, authenticated;
