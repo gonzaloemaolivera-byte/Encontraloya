@@ -29,8 +29,17 @@ test("el filtro por rubro valida el texto antes de consultar", () => {
   assert.ok(source.includes('params.set("comercio.rubro", `ilike.*${rubro}*`)'));
 });
 
+test("el código postal admite CPA o cuatro dígitos, normaliza y filtra el comercio", () => {
+  assert.match(source, /function codigoPostalSeguro\(value: unknown\)/);
+  assert.match(source, /replace\(\/\\s\+\/g, ""\)\.toUpperCase\(\)/);
+  assert.match(source, /\^\(\\d\{4\}\|\[A-Z\]\\d\{4\}\[A-Z\]\{3\}\)\$/);
+  assert.match(source, /if \(body\?\.codigo_postal != null && !codigoPostal\)/);
+  assert.ok(source.includes('params.set("comercio.codigo_postal", `eq.${codigoPostal}`)'));
+  assert.match(source, /código postal debe ser de 4 números o un CPA argentino completo/);
+});
+
 test("los campos seleccionados no exponen datos privados ni service_role", () => {
-  const productFields = source.match(/const PRODUCT_FIELDS = \[([\s\S]*?)\]\.join\(", ?"\);/)?.[1] ?? "";
+  const productFields = source.match(/const PRODUCT_FIELDS = \[([\s\S]*?)\]\.join\(",\);/)?.[1] ?? "";
   const commerceFields = source.match(/const COMMERCE_FIELDS =\s*\n\s*"([^"]+)"/)?.[1] ?? "";
   assert.ok(productFields.length > 0, "falta la lista explícita de campos de productos");
   assert.ok(commerceFields.length > 0, "falta la lista explícita de campos de comercios");
@@ -46,7 +55,6 @@ test("si falla la consulta, no presenta resultados como confirmados", () => {
   assert.match(source, /No pudimos verificar el catálogo/);
   assert.match(source, /No hay resultados confirmados/);
 });
-
 
 const panelSource = await readFile(
   new URL("../panel-comercio.html", import.meta.url),
