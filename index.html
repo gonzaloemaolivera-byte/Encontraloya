@@ -894,6 +894,10 @@ function renderProducts() {
             ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
             : '<span class="seller-fact seller-missing">Localidad no informada</span>'
           }
+          ${business?.codigo_postal
+            ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📮</span><span><strong>Código postal:</strong> ${escapeHTML(business.codigo_postal)}</span></span>`
+            : ""
+          }
           ${business?.cobertura_localidades
             ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">🗺️</span><span><strong>Zona de atención:</strong> ${escapeHTML(business.cobertura_localidades)}</span></span>`
             : (isService ? '<span class="seller-fact seller-missing">Zona de trabajo no informada</span>' : "")
@@ -1090,7 +1094,7 @@ async function loadCatalog() {
       ).join(",");
 
       allBusinesses = await supabaseGet(
-        `comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`
+        `comercios?select=id,nombre,rubro,que_vende,localidad,provincia,codigo_postal,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`
       );
     }
 
