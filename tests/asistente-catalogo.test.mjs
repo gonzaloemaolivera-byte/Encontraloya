@@ -46,3 +46,28 @@ test("si falla la consulta, no presenta resultados como confirmados", () => {
   assert.match(source, /No pudimos verificar el catálogo/);
   assert.match(source, /No hay resultados confirmados/);
 });
+
+
+const panelSource = await readFile(
+  new URL("../panel-comercio.html", import.meta.url),
+  "utf8",
+);
+const publicPageSource = await readFile(
+  new URL("../index.html", import.meta.url),
+  "utf8",
+);
+
+test("el panel carga, valida y guarda el código postal con la sesión del comercio", () => {
+  assert.match(panelSource, /comercio\.codigo_postal \|\| ""/);
+  assert.match(panelSource, /!raw \|\| \/\^\[0-9\]\{4\}\$\//);
+  assert.match(panelSource, /\^\[A-Z\]\[0-9\]\{4\}\[A-Z\]\{3\}\$/);
+  assert.match(panelSource, /Authorization: `Bearer \$\{session\.access_token\}`/);
+  assert.match(panelSource, /JSON\.stringify\(\{ codigo_postal: raw \|\| null \}\)/);
+});
+
+test("la ficha pública carga el código postal y solo lo muestra si fue informado", () => {
+  assert.match(publicPageSource, /localidad,provincia,codigo_postal/);
+  assert.match(publicPageSource, /business\?\.codigo_postal/);
+  assert.match(publicPageSource, /Código postal:<\\/strong>/);
+  assert.match(publicPageSource, /escapeHTML\(business\.codigo_postal\)/);
+});
