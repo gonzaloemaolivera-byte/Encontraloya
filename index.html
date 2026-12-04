@@ -569,8 +569,9 @@ footer strong{color:white}
     <div class="form-foot"><button class="primary" id="serviceRequestSubmit" type="submit">Enviar solicitud gratis</button><button class="small-btn" id="serviceRequestCancel" type="button">Cancelar</button><span id="serviceRequestMessage" class="form-message" role="status"></span></div>
   </form>
   <div id="serviceRequestSuccess" class="hidden">
-    <p><strong>¡Solicitud enviada!</strong> Guardá este código privado para entrar a tu conversación y seguir el trabajo.</p>
-    <p>Código privado: <code id="serviceCustomerToken"></code> <button class="small-btn" type="button" id="copyServiceToken">Copiar código</button></p>
+    <p><strong>¡Solicitud enviada!</strong> Guardá los dos códigos por separado. El primero sirve para conversar; el segundo protege las confirmaciones y acciones importantes.</p>
+    <p>Código de conversación: <code id="serviceCustomerToken"></code> <button class="small-btn" type="button" id="copyServiceToken">Copiar código de conversación</button></p>
+    <p>Código de confirmación: <code id="serviceConfirmationToken"></code> <button class="small-btn" type="button" id="copyServiceConfirmationToken">Copiar código de confirmación</button></p>
     <p>Número de solicitud: <code id="serviceRequestId"></code></p>
     <button class="primary" type="button" id="openServiceChat">Abrir conversación y seguimiento</button>
   </div>
@@ -600,11 +601,12 @@ footer strong{color:white}
 
 <section class="panel" id="serviceResumePanel">
   <h2>Volver a una conversación de servicio</h2>
-  <p>Si cerraste la página, podés volver con el número de solicitud y el código privado que guardaste.</p>
+  <p>Para volver a conversar, ingresá el código de conversación. Para confirmar precios, llegadas, pagos o reseñas, también necesitás el código de confirmación. En solicitudes antiguas puede alcanzar con el código anterior.</p>
   <form id="serviceResumeForm">
     <div class="form-grid">
       <div class="field"><label for="serviceResumeId">Número de solicitud</label><input id="serviceResumeId" required></div>
-      <div class="field"><label for="serviceResumeToken">Código privado</label><input id="serviceResumeToken" required></div>
+      <div class="field"><label for="serviceResumeToken">Código de conversación</label><input id="serviceResumeToken" required></div>
+      <div class="field"><label for="serviceResumeConfirmationToken">Código de confirmación (si lo tenés)</label><input id="serviceResumeConfirmationToken"></div>
     </div>
     <button class="primary" type="submit">Volver a mi conversación</button>
   </form>
@@ -1880,8 +1882,9 @@ document.getElementById("serviceRequestForm").addEventListener("submit", async e
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.message || data.msg || "No pudimos enviar la solicitud.");
     document.getElementById("serviceCustomerToken").textContent = data.token_chat;
+    document.getElementById("serviceConfirmationToken").textContent = data.token_confirmacion;
     document.getElementById("serviceRequestId").textContent = data.solicitud_id;
-    window.__eyService = {id:data.solicitud_id, token:data.token_chat};
+    window.__eyService = {id:data.solicitud_id, token:data.token_chat, confirmationToken:data.token_confirmacion};
     document.getElementById("serviceRequestForm").classList.add("hidden");
     document.getElementById("serviceRequestSuccess").classList.remove("hidden");
     message.textContent = "";
@@ -1899,10 +1902,22 @@ document.getElementById("copyServiceToken").addEventListener("click", async () =
     document.getElementById("copyServiceToken").textContent = "Copiado";
   } catch {
     document.getElementById("serviceResumeToken").value = token;
+    document.getElementById("serviceResumeConfirmationToken").value = document.getElementById("serviceConfirmationToken").textContent;
     document.getElementById("serviceResumeId").value = document.getElementById("serviceRequestId").textContent;
     document.getElementById("serviceResumePanel").scrollIntoView({behavior:"smooth"});
   }
 });
+document.getElementById("copyServiceConfirmationToken").addEventListener("click", async () => {
+   const token = document.getElementById("serviceConfirmationToken").textContent;
+   try {
+     await navigator.clipboard.writeText(token);
+     document.getElementById("copyServiceConfirmationToken").textContent = "Copiado";
+   } catch {
+     document.getElementById("serviceResumeConfirmationToken").value = token;
+     document.getElementById("serviceResumeId").value = document.getElementById("serviceRequestId").textContent;
+     document.getElementById("serviceResumePanel").scrollIntoView({behavior:"smooth"});
+   }
+ });
 async function loadServiceReview(job, state) {
  const box=document.getElementById("serviceReviewBox");
  const content=document.getElementById("serviceReviewContent");
@@ -1915,7 +1930,7 @@ async function loadServiceReview(job, state) {
  try{
   const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_resena_servicio`,{
    method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},
-   body:JSON.stringify({p_token_confirmacion:job.token})
+   body:JSON.stringify({p_token_confirmacion:job.confirmationToken||job.token})
   });
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw new Error(result.message||"No pudimos validar el código para consultar la reseña.");
@@ -1944,11 +1959,11 @@ document.getElementById("serviceReviewBox").addEventListener("submit",async even
  const button=event.target.querySelector('button[type="submit"]');
  const rating=Number(document.getElementById("serviceReviewRating").value);
  const comment=document.getElementById("serviceReviewComment").value.trim();
- if(!job?.token||!rating){message.textContent="No encontramos el código privado o la calificación.";return;}
+ if(!(job?.confirmationToken||job?.token)||!rating){message.textContent="No encontramos el código de confirmación o la calificación.";return;}
  button.disabled=true;message.textContent="Enviando tu reseña…";
  try{
   const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_resena_servicio`,{
-   method:"POST",headers,body:JSON.stringify({p_token_confirmacion:job.token,p_calificacion:rating,p_comentario:comment})
+   method:"POST",headers,body:JSON.stringify({p_token_confirmacion:job.confirmationToken||job.token,p_calificacion:rating,p_comentario:comment})
   });
   const result=await response.json().catch(()=>({}));
   if(!response.ok||!result.ok)throw new Error(result.message||result.msg||"No pudimos guardar la reseña.");
@@ -1959,11 +1974,11 @@ document.getElementById("serviceReviewBox").addEventListener("submit",async even
 
 async function loadCustomerServiceChat() {
  const job=window.__eyService;if(!job?.id||!job?.token)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.confirmationToken||job.token})});
  const data=await response.json().catch(()=>[]);
  if(!response.ok){document.getElementById("serviceCustomerChatStatus").textContent="No pudimos cargar la conversación.";return;}
  document.getElementById("serviceCustomerMessages").innerHTML=(Array.isArray(data)?data:[]).map(m=>`<p><strong>${escapeHTML(m.emisor==="prestador"?"Profesional":"Vos")}:</strong> ${escapeHTML(m.contenido)} <small>${escapeHTML(new Date(m.creado_at).toLocaleString("es-AR"))}</small></p>`).join("")||"Todavía no hay mensajes.";
- const stateResponse=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_estado_solicitud_cliente`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
+ const stateResponse=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_estado_solicitud_cliente`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.confirmationToken||job.token})});
  const s=await stateResponse.json().catch(()=>null);
  if(!stateResponse.ok||!s)return;
  const labels={pendiente:"Solicitud enviada",negociando:"Acordando precio",aceptado:"Servicio aceptado",en_camino:"Profesional en camino",llego_destino:"El profesional llegó",trabajando:"Trabajo en curso",trabajo_terminado:"Trabajo terminado: falta confirmar pago",esperando_pago:"Esperando confirmación del prestador",completado:"Trabajo terminado y pago confirmado",cancelado:"Solicitud cancelada",en_revision:"Solicitud en revisión"};
@@ -1987,8 +2002,9 @@ document.getElementById("serviceResumeForm").addEventListener("submit",e=>{
  e.preventDefault();
  const id=document.getElementById("serviceResumeId").value.trim();
  const token=document.getElementById("serviceResumeToken").value.trim();
+ const confirmationToken=document.getElementById("serviceResumeConfirmationToken").value.trim();
  if(!id||!token)return;
- window.__eyService={id,token};
+ window.__eyService={id,token,confirmationToken:confirmationToken||null};
  document.getElementById("serviceCustomerChatPanel").classList.remove("hidden");
  document.getElementById("serviceCustomerChatPanel").scrollIntoView({behavior:"smooth"});
  loadCustomerServiceChat();
@@ -1998,35 +2014,35 @@ document.getElementById("serviceResumeForm").addEventListener("submit",e=>{
 
 document.getElementById("serviceCustomerChatForm").addEventListener("submit",async e=>{
  e.preventDefault();const job=window.__eyService;const input=document.getElementById("serviceCustomerMessage");if(!job?.token||!input.value.trim())return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/enviar_mensaje_servicio`,{method:"POST",headers,body:JSON.stringify({p_token:job.token,p_contenido:input.value.trim()})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/enviar_mensaje_servicio`,{method:"POST",headers,body:JSON.stringify({p_token:job.confirmationToken||job.token,p_contenido:input.value.trim()})});
  if(!response.ok){document.getElementById("serviceCustomerChatStatus").textContent="No se pudo enviar el mensaje.";return;}input.value="";await loadCustomerServiceChat();
 });
 document.getElementById("acceptServicePrice").addEventListener("click",async()=>{
  const job=window.__eyService;if(!job?.token)return;const raw=window.prompt("Ingresá el precio exacto que aceptás (ARS):");if(raw===null)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/aceptar_precio_servicio`,{method:"POST",headers,body:JSON.stringify({p_token:job.token,p_precio:Number(raw.replace(",","."))})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/aceptar_precio_servicio`,{method:"POST",headers,body:JSON.stringify({p_token:job.confirmationToken||job.token,p_precio:Number(raw.replace(",","."))})});
  document.getElementById("serviceCustomerChatStatus").textContent=response.ok?"Precio aceptado.":"No se pudo aceptar ese precio.";await loadCustomerServiceChat();
 });
 document.getElementById("confirmServiceArrival").addEventListener("click",async()=>{
- const job=window.__eyService;if(!job?.token)return;const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/confirmar_llegada_cliente`,{method:"POST",headers,body:JSON.stringify({p_token:job.token})});
+ const job=window.__eyService;if(!job?.token)return;const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/confirmar_llegada_cliente`,{method:"POST",headers,body:JSON.stringify({p_token:job.confirmationToken||job.token})});
  document.getElementById("serviceCustomerChatStatus").textContent=response.ok?"Llegada confirmada.":"Todavía no figura la llegada del profesional.";await loadCustomerServiceChat();
 });
 document.getElementById("cancelServiceRequest").addEventListener("click",async()=>{
  const job=window.__eyService;if(!job?.id||!job?.token)return;
  const reason=window.prompt("¿Por qué querés cancelar la solicitud?");if(reason===null)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/cancelar_solicitud_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token,p_motivo:reason})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/cancelar_solicitud_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.confirmationToken||job.token,p_motivo:reason})});
  document.getElementById("serviceCustomerChatStatus").textContent=response.ok?"Solicitud cancelada.":"No se puede cancelar en esta etapa; si el profesional ya llegó, reportá un problema.";
  await loadCustomerServiceChat();
 });
 document.getElementById("reportServiceProblem").addEventListener("click",async()=>{
  const job=window.__eyService;if(!job?.id||!job?.token)return;
  const reason=window.prompt("Contanos qué problema ocurrió. La solicitud quedará en revisión.");if(reason===null)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/reportar_problema_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token,p_motivo:reason})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/reportar_problema_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.confirmationToken||job.token,p_motivo:reason})});
  document.getElementById("serviceCustomerChatStatus").textContent=response.ok?"Problema registrado. La solicitud quedó en revisión.":"No se pudo registrar el problema.";
  await loadCustomerServiceChat();
 });
 document.getElementById("confirmServicePaid").addEventListener("click",async()=>{
  const job=window.__eyService;if(!job?.token)return;const raw=window.prompt("Confirmá el importe exacto acordado y pagado (ARS):");if(raw===null)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/confirmar_trabajo_pagado_cliente`,{method:"POST",headers,body:JSON.stringify({p_token:job.token,p_importe:Number(raw.replace(",","."))})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/confirmar_trabajo_pagado_cliente`,{method:"POST",headers,body:JSON.stringify({p_token:job.confirmationToken||job.token,p_importe:Number(raw.replace(",","."))})});
  document.getElementById("serviceCustomerChatStatus").textContent=response.ok?"Tu confirmación quedó registrada. El prestador debe confirmar que recibió el pago.":"No se pudo confirmar; revisá el importe y el estado.";await loadCustomerServiceChat();
 });
 
