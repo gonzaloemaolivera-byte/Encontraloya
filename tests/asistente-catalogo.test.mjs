@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(
+  new URL("../supabase/functions/asistente-catalogo/index.ts", import.meta.url),
+  "utf8",
+);
+
+test("el buscador solo acepta POST y responde OPTIONS para CORS", () => {
+  assert.match(source, /req\.method === "OPTIONS"/);
+  assert.match(source, /req\.method !== "POST"/);
+});
+
+test("el catálogo limita resultados y exige publicaciones activas", () => {
+  assert.match(source, /params\.set\("disponible", "eq\.true"\)/);
+  assert.match(source, /params\.set\("comercio\.estado_publicacion", "eq\.activo"\)/);
+  assert.match(source, /params\.set\("limit", "10"\)/);
+});
+
+test("los tipos y operaciones están restringidos", () => {
+  assert.match(source, /\["producto", "servicio", "inmueble"\]/);
+  assert.match(source, /\["venta", "alquiler"\]/);
+});
+
+test("el filtro por rubro valida el texto antes de consultar", () => {
+  assert.match(source, /const rubro = body\?\.rubro == null \? null : textoSeguro\(body\.rubro, 80\)/);
+  assert.match(source, /if \(body\?\.rubro != null && !rubro\)/);
+  assert.ok(source.includes('params.set("comercio.rubro", `ilike.*${rubro}*`)'));
+});
+
+test("los campos seleccionados no exponen datos privados ni service_role", () => {
+  const productFields = source.match(/const PRODUCT_FIELDS = \[([\s\S]*?)\]\.join\(", "\);/)?.[1] ?? "";
+  const commerceFields = source.match(/const COMMERCE_FIELDS =\s*\n\s*"([^"]+)"/)?.[1] ?? "";
+  assert.ok(productFields.length > 0, "falta la lista explícita de campos de productos");
+  assert.ok(commerceFields.length > 0, "falta la lista explícita de campos de comercios");
+  const selectedFields = productFields + "," + commerceFields;
+  for (const privateField of ["telefono", "direccion", "contacto", "propietario_id", "porcentaje_comision", "service_role"]) {
+    assert.doesNotMatch(selectedFields, new RegExp(`\\b${privateField}\\b`, "i"));
+  }
+  assert.match(source, /SUPABASE_ANON_KEY/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
+});
+
+test("si falla la consulta, no presenta resultados como confirmados", () => {
+  assert.match(source, /No pudimos verificar el catálogo/);
+  assert.match(source, /No hay resultados confirmados/);
+});
