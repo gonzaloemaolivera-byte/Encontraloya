@@ -21,7 +21,7 @@ const PRODUCT_FIELDS = [
 ].join(",");
 
 const COMMERCE_FIELDS =
-  "comercio:id,nombre,rubro,localidad,provincia,cobertura_localidades,logo_url";
+  "comercio:comercios!inner(id,nombre,rubro,localidad,provincia,cobertura_localidades,logo_url)";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -93,13 +93,17 @@ Deno.serve(async (req) => {
   if (operacion) params.set("operacion_inmueble", `eq.${operacion}`);
   if (localidad) params.set("comercio.localidad", `ilike.*${localidad}*`);
   if (provincia) params.set("comercio.provincia", `ilike.*${provincia}*`);
+
   if (termino) {
     const pattern = `*${termino}*`;
-    const searchOr = `nombre.ilike.${pattern},descripcion.ilike.${pattern},categoria.ilike.${pattern}`;
+    const searchOr = `or(nombre.ilike.${pattern},descripcion.ilike.${pattern},categoria.ilike.${pattern})`;
     const existingOr = params.get("or");
-    params.set("or", existingOr
-      ? `and(${existingOr},${searchOr})`
-      : `(${searchOr})`);
+    if (existingOr) {
+      params.delete("or");
+      params.set("and", `(${existingOr.slice(1, -1)},${searchOr})`);
+    } else {
+      params.set("or", `(nombre.ilike.${pattern},descripcion.ilike.${pattern},categoria.ilike.${pattern})`);
+    }
   }
 
   try {
