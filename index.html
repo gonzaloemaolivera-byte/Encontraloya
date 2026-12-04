@@ -1301,9 +1301,23 @@ function openPropertyDetails(productId) {
   modal.querySelector(".property-detail-description").textContent = product.descripcion || "El anunciante no agregó una descripción.";
   modal.querySelector(".property-detail-grid").innerHTML = facts.map(fact => '<div class="property-detail-fact">' + escapeHTML(fact) + '</div>').join("");
   const actions = modal.querySelector(".property-detail-actions");
-  actions.innerHTML = whatsapp
-    ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Contactar a la vendedora por WhatsApp</a>'
-    : '<span class="meta">El anunciante todavía no informó un WhatsApp de contacto.</span>';
+  const shareUrl = new URL(window.location.href);
+  shareUrl.search = "";
+  shareUrl.hash = "";
+  shareUrl.searchParams.set("publicacion", String(product.id));
+  const shareLocation = product.ubicacion_referencia || "";
+  const shareText = "Mirá esta publicación en Encontralo Ya: " + (product.nombre || "Inmueble") +
+    (shareLocation ? " · " + shareLocation : "") + ". " +
+    (product.precio !== null && product.precio !== undefined && product.precio !== ""
+      ? "Valor: " + money(product.precio, product.moneda) + ". "
+      : "Consultá el valor. ") +
+    "Fotos, características y contacto: " + shareUrl.toString();
+  const shareLink = "https://wa.me/?text=" + encodeURIComponent(shareText);
+  actions.innerHTML =
+    (whatsapp
+      ? '<a class="whatsapp" href="' + escapeHTML(whatsapp) + '" target="_blank" rel="noopener noreferrer">Contactar a la vendedora por WhatsApp</a>'
+      : '<span class="meta">El anunciante todavía no informó un WhatsApp de contacto.</span>') +
+    '<a class="business-profile-share" href="' + escapeHTML(shareLink) + '" target="_blank" rel="noopener noreferrer">Compartir publicación</a>';
   modal.hidden = false;
   document.body.style.overflow = "hidden";
   modal.querySelector(".property-detail-close").focus();
@@ -1443,10 +1457,22 @@ async function loadCatalog() {
     const initialSearch = new URLSearchParams(window.location.search).get("buscar");
     if (initialSearch) searchInput.value = initialSearch;
     renderProducts();
-    const sharedBusinessId = new URLSearchParams(window.location.search).get('comercio');
-    if (sharedBusinessId) {
-      const sharedBusiness = allBusinesses.find(item => String(item.id) === String(sharedBusinessId));
-      if (sharedBusiness) openBusinessProfile(sharedBusiness.id);
+    const sharedParams = new URLSearchParams(window.location.search);
+    const sharedPublicationId = sharedParams.get("publicacion");
+    if (sharedPublicationId) {
+      const sharedPublication = allProducts.find(item => String(item.id) === String(sharedPublicationId));
+      if (sharedPublication && sharedPublication.tipo === "inmueble") {
+        openPropertyDetails(sharedPublication.id);
+      } else {
+        status.textContent = "No encontramos esa publicación. Puede que ya no esté disponible.";
+      }
+    } else {
+      const sharedBusinessId = sharedParams.get("comercio");
+      if (sharedBusinessId) {
+        const sharedBusiness = allBusinesses.find(item => String(item.id) === String(sharedBusinessId));
+        if (sharedBusiness) openBusinessProfile(sharedBusiness.id);
+        else status.textContent = "No encontramos ese comercio.";
+      }
     }
   } catch (error) {
     console.error(error);
