@@ -23,7 +23,7 @@ const PRODUCT_FIELDS = [
 // Solo se devuelven datos públicos de identificación del comercio.
 // No incluir teléfono, dirección, contacto, propietario ni comisión.
 const COMMERCE_FIELDS =
-  "comercio:comercios!inner(id,nombre,rubro,localidad,provincia,cobertura_localidades,logo_url)";
+  "comercio:comercios!inner(id,nombre,rubro,localidad,provincia,codigo_postal,cobertura_localidades,logo_url)";
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
