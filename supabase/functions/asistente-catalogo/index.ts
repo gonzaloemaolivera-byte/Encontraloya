@@ -57,6 +57,7 @@ Deno.serve(async (req) => {
   const termino = textoSeguro(body?.q, 120);
   const localidad = body?.localidad == null ? null : textoSeguro(body.localidad, 80);
   const provincia = body?.provincia == null ? null : textoSeguro(body.provincia, 80);
+  const rubro = body?.rubro == null ? null : textoSeguro(body.rubro, 80);
   const tipo = body?.tipo == null ? null : body.tipo;
   const operacion = body?.operacion == null ? null : body.operacion;
 
@@ -69,13 +70,16 @@ Deno.serve(async (req) => {
   if (body?.provincia != null && !provincia) {
     return json(400, { ok: false, mensaje: "La provincia no es válida." });
   }
+  if (body?.rubro != null && !rubro) {
+    return json(400, { ok: false, mensaje: "El rubro no es válido." });
+  }
   if (tipo != null && !["producto", "servicio", "inmueble"].includes(String(tipo))) {
     return json(400, { ok: false, mensaje: "El tipo de publicación no es válido." });
   }
   if (operacion != null && !["venta", "alquiler"].includes(String(operacion))) {
     return json(400, { ok: false, mensaje: "La operación inmobiliaria no es válida." });
   }
-  if (!termino && !localidad && !provincia && !tipo && !operacion) {
+  if (!termino && !localidad && !provincia && !rubro && !tipo && !operacion) {
     return json(400, { ok: false, mensaje: "Indicá qué producto, servicio o inmueble querés encontrar." });
   }
 
@@ -94,6 +98,7 @@ Deno.serve(async (req) => {
   if (operacion) params.set("operacion_inmueble", `eq.${operacion}`);
   if (localidad) params.set("comercio.localidad", `ilike.*${localidad}*`);
   if (provincia) params.set("comercio.provincia", `ilike.*${provincia}*`);
+  if (rubro) params.set("comercio.rubro", `ilike.*${rubro}*`);
 
   if (termino) {
     const pattern = `*${termino}*`;
