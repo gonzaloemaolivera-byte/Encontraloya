@@ -246,7 +246,7 @@ footer strong{color:white}
 <section class="card" id="comercioCard">
 <h2 id="comercioNombre">Mi comercio</h2>
 <p class="sub" id="comercioDetalle"></p>
-<div class="field" style="margin-top:14px"><label for="businessLogoFile">Logo o foto representativa (opcional)</label><input id="businessLogoFile" type="file" accept="image/jpeg,image/png,image/webp"><small class="hint">JPG, PNG o WEBP. Máximo 5 MB. Se mostrará en la ficha pública de tu comercio.</small><img id="businessLogoPreview" class="hidden" alt="Vista previa del logo" style="display:block;max-width:120px;max-height:120px;object-fit:contain;margin-top:10px;border-radius:14px;background:#f4f7fb;padding:6px"><div class="form-foot"><button class="ghost" id="businessLogoSave" type="button">Guardar logo</button><span class="form-message" id="businessLogoMessage" role="status"></span></div></div>
+<div class="field" style="margin-top:14px"><label for="businessLogoFile">Logo o foto representativa (opcional)</label><input id="businessLogoFile" type="file" accept="image/*"><small class="hint">Podés elegir una foto de tu iPhone o cámara. Se optimiza automáticamente antes de subirla.</small><img id="businessLogoPreview" class="hidden" alt="Vista previa del logo" style="display:block;max-width:120px;max-height:120px;object-fit:contain;margin-top:10px;border-radius:14px;background:#f4f7fb;padding:6px"><div class="form-foot"><button class="ghost" id="businessLogoSave" type="button">Guardar logo</button><span class="form-message" id="businessLogoMessage" role="status"></span></div></div>
 <div class="field" id="shopSelectorWrap" style="margin-top:14px">
 <label for="shopSelect">Comercio que estás administrando</label>
 <select id="shopSelect" aria-label="Elegir comercio"></select>
@@ -344,8 +344,8 @@ footer strong{color:white}
 <div class="field full" id="productCurrencyField" style="padding:12px;border:2px solid var(--green);border-radius:12px;background:#f0f8f3"><label for="productCurrency" id="productCurrencyLabel" style="font-weight:850">Moneda del precio</label><select id="productCurrency" aria-label="Elegir moneda del precio" style="min-height:48px;font-weight:750"><option value="ARS">Pesos argentinos (ARS)</option><option value="USD">Dólares estadounidenses (USD)</option></select><small class="image-upload-help" id="productCurrencyHelp">Elegí en qué moneda está expresado el precio publicado.</small></div>
 <div class="field"><label for="productAvailable">Disponibilidad</label><select id="productAvailable"><option value="true">Disponible</option><option value="false">No disponible</option></select></div>
 <div class="field full"><label for="productDescription">Descripción</label><textarea id="productDescription" maxlength="500" placeholder="Contá qué ofrecés, tus habilidades, experiencia, zona de trabajo, materiales o detalles importantes…"></textarea></div>
-<div class="field full" id="productSingleImageField"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/*" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. JPG, PNG o WEBP, hasta 5 MB. La foto se puede cambiar o quitar antes de publicar.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
-<div class="field full hidden" id="propertyGalleryField"><label for="propertyGalleryFiles">Fotos del inmueble (hasta 8)</label><input id="propertyGalleryFiles" type="file" accept="image/*" multiple><small class="image-upload-help">Elegí hasta 8 fotos JPG, PNG o WEBP, de máximo 5 MB cada una. Si seleccionás fotos nuevas al editar, reemplazarán la galería anterior.</small><div class="image-choice-status" id="propertyGalleryStatus" role="status" aria-live="polite">Podés publicar con una sola foto o sin fotos.</div><div id="propertyGalleryPreview" class="property-gallery-preview"></div><button class="ghost hidden" id="propertyGalleryRemove" type="button" style="margin-top:10px;min-height:44px">Quitar selección nueva</button></div>
+<div class="field full" id="productSingleImageField"><label for="productImageFile">Foto de portada (opcional)</label><input id="productImageFile" type="file" accept="image/*" aria-describedby="productImageHelp productImageStatus"><small class="image-upload-help" id="productImageHelp">Elegí una foto desde tu iPhone o sacala con la cámara. Elegí una foto de tu iPhone o cámara. Se optimiza automáticamente antes de publicarla.</small><div class="image-choice-status" id="productImageStatus" role="status" aria-live="polite">Todavía no elegiste una foto. Podés publicar igual.</div><img id="productImagePreview" class="image-preview hidden" alt="Vista previa de la foto de la publicación"><button class="ghost hidden" id="productImageRemove" type="button" style="margin-top:10px;min-height:44px">Quitar foto elegida</button></div>
+<div class="field full hidden" id="propertyGalleryField"><label for="propertyGalleryFiles">Fotos del inmueble (hasta 8)</label><input id="propertyGalleryFiles" type="file" accept="image/*" multiple><small class="image-upload-help">Elegí hasta 8 fotos desde tu galería o cámara. Se optimizan automáticamente antes de subirlas. Si seleccionás fotos nuevas al editar, reemplazarán la galería anterior.</small><div class="image-choice-status" id="propertyGalleryStatus" role="status" aria-live="polite">Podés publicar con una sola foto o sin fotos.</div><div id="propertyGalleryPreview" class="property-gallery-preview"></div><button class="ghost hidden" id="propertyGalleryRemove" type="button" style="margin-top:10px;min-height:44px">Quitar selección nueva</button></div>
 </div>
 <div class="form-foot">
 <button class="primary" id="productSubmit" type="submit">Publicar producto</button>
@@ -556,12 +556,12 @@ function validatePropertyGallery(files) {
     return false;
   }
   for (const file of files) {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMessage($("productMessage"), "Todas las fotos deben ser JPG, PNG o WEBP.", "error");
+    if (!file.type.startsWith("image/")) {
+      setMessage($("productMessage"), "Elegí imágenes desde tu galería o cámara.", "error");
       return false;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage($("productMessage"), "Cada foto debe pesar como máximo 5 MB.", "error");
+    if (file.size > 20 * 1024 * 1024) {
+      setMessage($("productMessage"), "Cada foto original debe pesar como máximo 20 MB.", "error");
       return false;
     }
   }
