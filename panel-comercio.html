@@ -781,6 +781,10 @@ function showComercioView() {
   window.__eyServiceInboxTimer = setInterval(() => {
     if (comercio && document.visibilityState === "visible") loadMisSolicitudesServicio();
   }, 15000);
+  if (window.__eyOrdersInboxTimer) clearInterval(window.__eyOrdersInboxTimer);
+  window.__eyOrdersInboxTimer = setInterval(() => {
+    if (comercio && document.visibilityState === "visible") loadMisPedidos();
+  }, 15000);
   loadMisProductos();
 }
 
