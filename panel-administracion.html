@@ -74,7 +74,25 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
 <section class="card"><h2>Comercios recientes</h2><div class="table-wrap"><table class="table"><thead><tr><th>Comercio</th><th>Localidad</th><th>Alta</th></tr></thead><tbody id="shopsRows"></tbody></table></div></section>
 <section class="card"><h2>Pedidos recientes</h2><div class="table-wrap"><table class="table"><thead><tr><th>Pedido</th><th>Comercio</th><th>Estado</th><th>Total</th></tr></thead><tbody id="ordersRows"></tbody></table></div></section>
 </div>
-<section class="card" style="margin-top:15px">
+<section class="card" style="margin-top:15px" id="commissionReconciliation">
+  <h2>Conciliación de comisiones</h2>
+  <p class="sub">Separación entre comisiones generadas, pendientes, devengadas y cobros registrados. El fee informado por Mercado Pago no confirma que el dinero haya sido liquidado.</p>
+  <div class="metrics">
+   <div class="metric money"><small>Comisiones generadas</small><strong id="reconGenerated">—</strong></div>
+   <div class="metric money"><small>Devengadas</small><strong id="reconAccrued">—</strong></div>
+   <div class="metric money"><small>Pendientes</small><strong id="reconPending">—</strong></div>
+   <div class="metric money"><small>Saldo no cobrado</small><strong id="reconBalance">—</strong></div>
+   <div class="metric money"><small>Cobrado registrado</small><strong id="reconCollected">—</strong></div>
+   <div class="metric money"><small>Fee MP informado (no verificado)</small><strong id="reconMpFee">—</strong></div>
+   <div class="metric money"><small>Comisiones revertidas</small><strong id="reconReversed">—</strong></div>
+  </div>
+  <p class="msg" id="commissionMessage" role="status"></p>
+  <div class="table-wrap"><table class="table">
+   <thead><tr><th>Pedido</th><th>Fecha</th><th>Comisión / base</th><th>Estado comisión</th><th>Estado pago</th><th>Fee MP informado</th></tr></thead>
+   <tbody id="commissionRows"><tr><td colspan="6" class="empty">Cargando conciliación…</td></tr></tbody>
+  </table></div>
+ </section>
+ <section class="card" style="margin-top:15px">
   <div class="toolbar">
     <div><h2>Administrar comercios</h2><p class="sub" style="margin:4px 0 0">Controlá la visibilidad de cada comercio. Los cambios se aplican al catálogo público.</p></div>
     <div class="actions">
@@ -306,6 +324,20 @@ async function loadAdminReviews(){
 }
 $("reviewSearch").addEventListener("input",renderAdminReviews);
 $("reviewFilter").addEventListener("change",renderAdminReviews);
+async function loadCommissionReconciliation(){
+ const {data,error}=await client.rpc("obtener_conciliacion_comisiones_admin");
+ if(error){$("commissionMessage").textContent="No se pudo cargar la conciliación: "+error.message;$("commissionRows").innerHTML="<tr><td colspan='6' class='empty'>No se pudo cargar la información.</td></tr>";return;}
+ const d=data||{};
+ $("reconGenerated").textContent=ars(d.comisiones_generadas);
+ $("reconAccrued").textContent=ars(d.comisiones_devengadas);
+ $("reconPending").textContent=ars(d.comisiones_pendientes);
+ $("reconBalance").textContent=ars(d.saldo_no_cobrado);
+ $("reconCollected").textContent=ars(d.cobrado_registrado);
+ $("reconMpFee").textContent=ars(d.fee_marketplace_reportado);
+ $("reconReversed").textContent=ars(d.comisiones_revertidas);
+ $("commissionMessage").textContent=d.fee_marketplace_nota||"";
+ $("commissionRows").innerHTML=(d.operaciones||[]).map(x=>"<tr><td>#"+safe(x.numero_pedido||"—")+"</td><td>"+date(x.fecha)+"</td><td>"+ars(x.comision)+" ("+safe(x.porcentaje)+"%)<br><span class='muted'>Base: "+ars(x.base)+"</span></td><td><span class='pill'>"+safe(x.estado_comision||"—")+"</span></td><td>"+safe(x.estado_pago||"Sin pago")+"</td><td>"+(x.fee_mp_reportado!==null&&x.fee_mp_reportado!==undefined?ars(x.fee_mp_reportado):"—")+"</td></tr>").join("")||"<tr><td colspan='6' class='empty'>Todavía no hay comisiones.</td></tr>";
+}
 async function loadDashboard(){
  if(PREVIEW_MODE){
   $("signedInAs").textContent="Sesión de prueba aislada — "+ADMIN_EMAIL;
@@ -325,6 +357,7 @@ async function loadDashboard(){
  $("payments").textContent=ars(d.pagos_aprobados_total);
  $("generated").textContent=ars(d.comisiones_generadas);
  $("collected").textContent=ars(d.comisiones_cobradas);
+ await loadCommissionReconciliation();
  $("shopsRows").innerHTML=(d.comercios_recientes||[]).map(x=>"<tr><td><strong>"+safe(x.nombre)+"</strong><br><span class='muted'>"+safe(x.rubro||"Sin rubro")+"</span></td><td>"+safe([x.localidad,x.provincia].filter(Boolean).join(", ")||"—")+"</td><td>"+date(x.fecha)+"</td></tr>").join("")||"<tr><td colspan='3' class='empty'>Todavía no hay comercios.</td></tr>";
  $("ordersRows").innerHTML=(d.pedidos_recientes||[]).map(x=>"<tr><td>#"+safe(x.numero)+"<br><span class='muted'>"+date(x.fecha)+"</span></td><td>"+safe(x.comercio||"—")+"</td><td><span class='pill'>"+safe(x.estado)+"</span></td><td>"+ars(x.total)+"</td></tr>").join("")||"<tr><td colspan='4' class='empty'>Todavía no hay pedidos.</td></tr>";
  $("updatedAt").textContent="Actualizado: "+new Date().toLocaleString("es-AR");
