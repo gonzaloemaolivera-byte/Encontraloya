@@ -251,6 +251,7 @@ footer strong{color:white}
 <label for="shopSelect">Comercio que estás administrando</label>
 <select id="shopSelect" aria-label="Elegir comercio"></select>
 </div>
+<div class="field" style="margin-top:14px"><label for="postalCodeInput">Código postal de tu localidad (opcional)</label><input id="postalCodeInput" maxlength="8" inputmode="text" autocomplete="postal-code" placeholder="Ej.: 1744 o B1744ABC"><small class="hint">Ingresá el código postal argentino de tu localidad o zona base. No pongas aquí tu dirección exacta.</small><div class="form-foot"><button class="ghost" id="postalCodeSave" type="button">Guardar código postal</button><span class="form-message" id="postalCodeMessage" role="status"></span></div></div>
 <div class="field" style="margin-top:14px"><label for="coverageInput">Zona de cobertura (opcional)</label><textarea id="coverageInput" maxlength="1000" placeholder="Ej.: Moreno, Paso del Rey, La Reja y Merlo"></textarea><small class="hint">Localidades, barrios o zonas donde ofrecés tus servicios o atendés clientes.</small><div class="form-foot"><button class="ghost" id="coverageSave" type="button">Guardar zona de cobertura</button><span class="form-message" id="coverageMessage" role="status"></span></div></div>
 <div class="field" style="margin-top:14px"><label for="businessDescriptionInput">Presentación pública de tu comercio (opcional)</label><textarea id="businessDescriptionInput" maxlength="1000" placeholder="Contá qué ofrecés, qué te diferencia y qué deberían saber tus clientes."></textarea><small class="hint">Este texto aparecerá en tu ficha pública, para que los compradores conozcan mejor tu comercio antes de consultarte.</small><div class="form-foot"><button class="ghost" id="businessDescriptionSave" type="button">Guardar presentación</button><span class="form-message" id="businessDescriptionMessage" role="status"></span></div></div>
 <div class="form-foot">
@@ -940,11 +941,13 @@ $("mpDisconnectButton").addEventListener("click", async () => {
 function renderComercio() {
   $("comercioNombre").textContent = comercio.nombre || "Mi comercio";
   $("coverageInput").value = comercio.cobertura_localidades || "";
+  $("postalCodeInput").value = comercio.codigo_postal || "";
   $("businessLogoPreview").classList.toggle("hidden", !comercio.logo_url);
   if (comercio.logo_url) $("businessLogoPreview").src = comercio.logo_url;
   setMessage($("businessLogoMessage"), "");
   $("businessDescriptionInput").value = comercio.que_vende || "";
   setMessage($("coverageMessage"), "");
+  setMessage($("postalCodeMessage"), "");
   setMessage($("businessDescriptionMessage"), "");
   const partes = [comercio.localidad, comercio.provincia, comercio.rubro]
     .filter(Boolean).join(" · ");
@@ -1047,6 +1050,44 @@ $("businessDescriptionSave").addEventListener("click", async () => {
     console.error(error);
     setMessage($("businessDescriptionMessage"), error.message || "No pudimos guardar la presentación.", "error");
   } finally { button.disabled = false; }
+});
+
+
+$("postalCodeSave").addEventListener("click", async () => {
+  if (!comercio?.id || !session?.access_token) return;
+  const button = $("postalCodeSave");
+  const raw = $("postalCodeInput").value.trim().toUpperCase().replaceAll(" ", "");
+  const valid = !raw || /^[0-9]{4}$/.test(raw) || /^[A-Z][0-9]{4}[A-Z]{3}$/.test(raw);
+  if (!valid) {
+    setMessage($("postalCodeMessage"), "Ingresá un código de 4 números o el CPA completo (una letra, 4 números y 3 letras).", "error");
+    $("postalCodeInput").focus();
+    return;
+  }
+  button.disabled = true;
+  setMessage($("postalCodeMessage"), "Guardando código postal…");
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/comercios?id=eq.${encodeURIComponent(comercio.id)}`, {
+      method: "PATCH",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify({ codigo_postal: raw || null })
+    });
+    if (!response.ok) throw new Error(`No se pudo guardar (error ${response.status}).`);
+    comercio.codigo_postal = raw || null;
+    const linked = comercios.find(item => item.id === comercio.id);
+    if (linked) linked.codigo_postal = comercio.codigo_postal;
+    $("postalCodeInput").value = raw;
+    setMessage($("postalCodeMessage"), "Código postal guardado.", "ok");
+  } catch (error) {
+    console.error(error);
+    setMessage($("postalCodeMessage"), error.message || "No pudimos guardar el código postal.", "error");
+  } finally {
+    button.disabled = false;
+  }
 });
 
 $("coverageSave").addEventListener("click", async () => {
@@ -1354,7 +1395,7 @@ async function afterAuth() {
       const ids = comercios.map(item => item.id).filter(Boolean);
       const inList = ids.map(id => `\"${String(id).replace(/"/g, "")}\"`).join(",");
       if (inList) {
-        const detailResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`);
+        const detailResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/comercios?select=id,nombre,rubro,que_vende,localidad,provincia,codigo_postal,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`);
         if (detailResponse.ok) {
           const details = await detailResponse.json();
           comercios = comercios.map(item => ({ ...item, ...(details.find(detail => detail.id === item.id) || {}) }));
