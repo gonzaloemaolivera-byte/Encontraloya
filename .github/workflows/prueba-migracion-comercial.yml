@@ -83,7 +83,13 @@ jobs:
             END;
           END $anon_test$;
           RESET ROLE;
-          SELECT CASE WHEN has_table_privilege('authenticated','public.comercios','INSERT') THEN 'OK: authenticated conserva INSERT' ELSE 'ERROR: authenticated perdió INSERT' END;
+          DO $auth_test$
+          BEGIN
+            IF NOT has_table_privilege('authenticated','public.comercios','INSERT') THEN
+              RAISE EXCEPTION 'ERROR: authenticated perdió INSERT';
+            END IF;
+            RAISE NOTICE 'OK: authenticated conserva INSERT';
+          END $auth_test$;
           SQL
 
       - name: Aplicar valor por defecto y estados permitidos
