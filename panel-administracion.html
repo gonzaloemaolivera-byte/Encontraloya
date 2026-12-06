@@ -364,6 +364,7 @@ async function loadExpectedSettlements(){
    {fecha_estimada:"2026-12-24",titulo:"Liquidación informada para el 24 de diciembre",importe_referencia:null,estado_verificacion:"por_confirmar",detalle:"Fecha comunicada para la compra de los 2 Jugos Clight (pedido #14). Importe y acreditación por confirmar."}
   ];
   renderExpectedSettlements(sample);
+  updateExpectedSettlementSummary(sample);
   $("expectedPayoutMessage").textContent="Vista previa de muestra. En producción, los registros se leerán de la base de datos.";
   return;
  }
