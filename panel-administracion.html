@@ -356,7 +356,7 @@ async function loadExpectedSettlements(){
  }
  const {data,error}=await client.rpc("listar_liquidaciones_esperadas_admin");
  if(error){
-  body.innerHTML="<tr><td colspan='5' class='empty'>No se pudo cargar el calendario: "+safe(error.message)+"</td></tr>";
+  body.innerHTML="<tr><td colspan='6' class='empty'>No se pudo cargar el calendario: "+safe(error.message)+"</td></tr>";
   $("expectedPayoutMessage").textContent="El calendario requiere la migración correspondiente en producción.";
   return;
  }
