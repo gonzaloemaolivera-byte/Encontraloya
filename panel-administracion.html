@@ -355,8 +355,9 @@ async function loadExpectedSettlements(){
  $("expectedPayoutMessage").textContent="Registro guardado en la base de datos. La acreditación se confirma por separado con el reporte oficial de Mercado Pago.";
 }
 function renderExpectedSettlements(items){
+ const dateOnly=v=>{if(!v)return "—";const p=String(v).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:date(v);};
  const labels={por_confirmar:"Por confirmar",informada:"Fecha informada",acreditada:"Acreditada (verificada)",no_acreditada:"No acreditada"};
- $("expectedPayoutRows").innerHTML=items.map(x=>"<tr><td><strong>"+date(x.fecha_estimada)+"</strong></td><td>"+safe(x.titulo)+"</td><td>"+(x.importe_referencia===null||x.importe_referencia===undefined?"A confirmar":ars(x.importe_referencia))+"</td><td><span class='pill'>"+safe(labels[x.estado_verificacion]||x.estado_verificacion)+"</span></td><td>"+safe(x.detalle||"—")+"</td></tr>").join("")||"<tr><td colspan='5' class='empty'>Todavía no hay fechas registradas.</td></tr>";
+ $("expectedPayoutRows").innerHTML=items.map(x=>"<tr><td><strong>"+dateOnly(x.fecha_estimada)+"</strong></td><td>"+safe(x.titulo)+"</td><td>"+(x.importe_referencia===null||x.importe_referencia===undefined?"A confirmar":ars(x.importe_referencia))+"</td><td><span class='pill'>"+safe(labels[x.estado_verificacion]||x.estado_verificacion)+"</span></td><td>"+safe(x.detalle||"—")+"</td></tr>").join("")||"<tr><td colspan='5' class='empty'>Todavía no hay fechas registradas.</td></tr>";
 }
 async function loadCommissionReconciliation(){
  const {data,error}=await client.rpc("obtener_conciliacion_comisiones_admin");
