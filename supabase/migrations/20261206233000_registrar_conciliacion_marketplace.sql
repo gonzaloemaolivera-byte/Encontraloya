@@ -7,6 +7,7 @@ CREATE OR REPLACE FUNCTION public.registrar_conciliacion_marketplace(
   p_payment_id text,
   p_collector_id text,
   p_statement_id text,
+  p_transaction_amount numeric,
   p_marketplace_fee numeric,
   p_net_received numeric
 )
@@ -39,7 +40,7 @@ BEGIN
   v_operational := coalesce(v_pago.datos_operativos, '{}'::jsonb);
   IF v_operational->>'payment_id' IS DISTINCT FROM p_payment_id
      OR v_operational->>'collector_id' IS DISTINCT FROM p_collector_id
-     OR abs(v_pago.importe - coalesce((v_operational->>'importe')::numeric, v_pago.importe)) > 0.01 THEN
+     OR abs(v_pago.importe - p_transaction_amount) > 0.01 THEN
     RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'payment_identity_mismatch');
   END IF;
 
@@ -79,7 +80,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric)
+REVOKE ALL ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric, numeric)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric)
   TO service_role;
