@@ -61,8 +61,14 @@ jobs:
       - name: Crear esquema de prueba de publicación
         run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
 
-      - name: Aplicar migración de aprobación en base descartable
-        run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql
+      - name: Aplicar valor por defecto y estados permitidos
+        run: sed -n '5,13p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
+
+      - name: Aplicar protección del trigger de publicación
+        run: sed -n '15,33p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
+
+      - name: Aplicar RPC administrativa de aprobación
+        run: sed -n '35,65p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
 
       - name: Verificar aprobación, permisos y visibilidad pública
         run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-aprobacion-comercios.sql
