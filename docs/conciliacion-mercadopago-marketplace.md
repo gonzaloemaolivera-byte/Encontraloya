@@ -25,7 +25,7 @@ Con sesión iniciada como administrador, invocar la Edge Function con:
 
 Devuelve únicamente indicadores booleanos para los cuatro secretos requeridos y una lista de los que faltan. Nunca devuelve sus valores ni realiza llamadas a Mercado Pago. Usalo antes de `setup`.
 
-La acción `setup` queda protegida para no repetirse si ya existe alguno de los identificadores de estructura o notificador; así evitamos crear recursos duplicados por error.
+La acción `setup` crea solamente los recursos cuyos IDs todavía no estén configurados. Si Mercado Pago crea la estructura pero falla el notificador, la respuesta `partial_setup` devuelve el `structure_id`: guardalo como `MP_MARKETPLACE_REPORT_STRUCTURE_ID` y volvé a ejecutar `setup`. En el segundo intento se creará únicamente el notificador faltante. Si ambos IDs ya existen, `setup` no crea recursos adicionales.
 
 ## Flujo de configuración inicial (una sola vez)
 
@@ -35,7 +35,7 @@ Con sesión iniciada como administrador, invocar la Edge Function con:
 { "action": "setup" }
 ```
 
-La acción crea en Mercado Pago una estructura de reporte con las columnas de pago, vendedor, comisión Marketplace y neto recibido, y un notificador de correo dirigido a `MP_MARKETPLACE_REPORT_EMAIL`. Devuelve `structure_id` y `notifier_id`. Guardar esos dos IDs como los secretos indicados arriba. No repetir `setup`: crea recursos adicionales en Mercado Pago.
+La acción crea en Mercado Pago una estructura de reporte con las columnas de pago, vendedor, comisión Marketplace y neto recibido, y un notificador de correo dirigido a `MP_MARKETPLACE_REPORT_EMAIL`. Devuelve `structure_id` y `notifier_id`. Guardá esos dos IDs como los secretos indicados arriba. Si devuelve `partial_setup`, guardá el ID disponible y repetí `setup` para completar solo el recurso faltante; no borres ni reemplaces IDs existentes.
 
 ## Solicitar el reporte para un pedido
 
