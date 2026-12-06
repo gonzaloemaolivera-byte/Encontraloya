@@ -43,3 +43,22 @@ INSERT INTO public.comercios(id,nombre,propietario_id,estado_publicacion) VALUES
 INSERT INTO public.productos(comercio_id,nombre) VALUES
 ('10000000-0000-4000-8000-000000000001','Producto visible'),
 ('10000000-0000-4000-8000-000000000002','Producto pausado');
+
+-- Simula el trigger actualmente desplegado: antes de la nueva migración,
+-- los inserts no administrativos se activan automáticamente.
+CREATE FUNCTION private.proteger_estado_publicacion_comercio()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=''
+AS $$
+BEGIN
+ IF NOT private.usuario_es_admin_encontralo_ya() THEN
+   IF TG_OP='INSERT' THEN NEW.estado_publicacion:='activo';
+   ELSIF NEW.estado_publicacion IS DISTINCT FROM OLD.estado_publicacion THEN
+     RAISE EXCEPTION 'Solo administración puede cambiar el estado.' USING ERRCODE='42501';
+   END IF;
+ END IF;
+ RETURN NEW;
+END;
+$$;
+CREATE TRIGGER proteger_estado_publicacion_comercio
+BEFORE INSERT OR UPDATE OF estado_publicacion ON public.comercios
+FOR EACH ROW EXECUTE FUNCTION private.proteger_estado_publicacion_comercio();
