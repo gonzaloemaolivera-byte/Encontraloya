@@ -55,12 +55,17 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Probar aprobación y moderación en una base descartable independiente
-        run: |
-          createdb -U postgres encontrarlo_publicacion_test
-          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
-          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql
-          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-aprobacion-comercios.sql
+      - name: Crear base descartable para pruebas de publicación
+        run: PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE encontrarlo_publicacion_test"
+
+      - name: Crear esquema de prueba de publicación
+        run: PGDATABASE=encontrarlo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
+
+      - name: Aplicar migración de aprobación en base descartable
+        run: PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql
+
+      - name: Verificar aprobación, permisos y visibilidad pública
+        run: PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-aprobacion-comercios.sql
 
       - name: Crear esquema ficticio de Supabase
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-supabase-prueba.sql
