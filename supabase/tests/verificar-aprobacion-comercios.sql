@@ -56,9 +56,8 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 SET ROLE authenticated;
 DO $$
-DECLARE v_id uuid;
+DECLARE v_id uuid := '20000000-0000-4000-8000-000000000001';
 BEGIN
- SELECT id INTO v_id FROM public.comercios WHERE nombre='Nuevo comercio de prueba';
  PERFORM public.administrar_estado_comercio(v_id,'activo');
  IF (SELECT estado_publicacion FROM public.comercios WHERE id=v_id) <> 'activo' THEN
    RAISE EXCEPTION 'La administración no pudo aprobar el comercio';
@@ -86,9 +85,8 @@ RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002',false);
 SET ROLE authenticated;
 DO $$
-DECLARE v_id uuid;
+DECLARE v_id uuid := '20000000-0000-4000-8000-000000000001';
 BEGIN
- SELECT id INTO v_id FROM public.comercios WHERE nombre='Nuevo comercio de prueba';
  PERFORM public.administrar_estado_comercio(v_id,'pausado');
  PERFORM public.administrar_estado_comercio(v_id,'suspendido');
  PERFORM public.administrar_estado_comercio(v_id,'rechazado');
