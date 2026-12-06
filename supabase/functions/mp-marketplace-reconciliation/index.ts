@@ -105,42 +105,61 @@ Deno.serve(async (req: Request) => {
     });
 
     if (action === "setup") {
-      if (Deno.env.get("MP_MARKETPLACE_REPORT_STRUCTURE_ID") || Deno.env.get("MP_MARKETPLACE_REPORT_NOTIFIER_ID")) {
-        return reply(409, {
-          ok: false,
-          status: "setup_already_started",
-          message: "Ya existe al menos un identificador de configuración. No repetimos setup para evitar crear recursos duplicados en Mercado Pago.",
+      // Crear únicamente los recursos faltantes permite reintentar un setup parcial
+      // sin duplicar la estructura o el notificador ya creados en Mercado Pago.
+      let structureId = Deno.env.get("MP_MARKETPLACE_REPORT_STRUCTURE_ID") || "";
+      let notifierId = Deno.env.get("MP_MARKETPLACE_REPORT_NOTIFIER_ID") || "";
+
+      if (!structureId) {
+        const structure = await mpRequest(token, REPORT_API + "/structures", {
+          method: "POST",
+          body: JSON.stringify({
+            display_timezone: "GMT-03",
+            name: "Encontralo Ya - conciliación Marketplace",
+            file_format: { prefix: "encontralo-ya-marketplace", column_separator: ";", decimal_separator: "." },
+            columns: [
+              "COLLECTOR", "COLLECTOR_NICKNAME", "PAYMENT", "STATUS_DESCRIPTION",
+              "STATUS_DETAIL", "PURCHASE_ORDER", "PAYMENT_METHOD_TYPE", "TRANSACTION_AMOUNT",
+              "DATE_CREATED", "DATE_APPROVED", "MARKETPLACE_FEE_AMOUNT",
+              "MERCADOPAGO_FEE_AMOUNT", "TOTAL_PAID_AMOUNT", "NET_RECEIVED_AMOUNT",
+            ].map((key) => ({ key, alias: "" })),
+          }),
         });
+        if (!structure?.id) throw new Error("REPORT_STRUCTURE_ID_MISSING");
+        structureId = String(structure.id);
       }
-      const recipients = [env("MP_MARKETPLACE_REPORT_EMAIL")];
-      const structure = await mpRequest(token, REPORT_API + "/structures", {
-        method: "POST",
-        body: JSON.stringify({
-          display_timezone: "GMT-03",
-          name: "Encontralo Ya - conciliación Marketplace",
-          file_format: { prefix: "encontralo-ya-marketplace", column_separator: ";", decimal_separator: "." },
-          columns: [
-            "COLLECTOR", "COLLECTOR_NICKNAME", "PAYMENT", "STATUS_DESCRIPTION",
-            "STATUS_DETAIL", "PURCHASE_ORDER", "PAYMENT_METHOD_TYPE", "TRANSACTION_AMOUNT",
-            "DATE_CREATED", "DATE_APPROVED", "MARKETPLACE_FEE_AMOUNT",
-            "MERCADOPAGO_FEE_AMOUNT", "TOTAL_PAID_AMOUNT", "NET_RECEIVED_AMOUNT",
-          ].map((key) => ({ key, alias: "" })),
-        }),
-      });
-      const notifier = await mpRequest(token, "/v1/reports/notifiers", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "email",
-          data: { recipients },
-          description: "Notificaciones privadas de conciliación de Encontralo Ya",
-        }),
-      });
-      if (!structure?.id || !notifier?.id) throw new Error("REPORT_SETUP_INCOMPLETE");
+
+      if (!notifierId) {
+        try {
+          const recipients = [env("MP_MARKETPLACE_REPORT_EMAIL")];
+          const notifier = await mpRequest(token, "/v1/reports/notifiers", {
+            method: "POST",
+            body: JSON.stringify({
+              type: "email",
+              data: { recipients },
+              description: "Notificaciones privadas de conciliación de Encontralo Ya",
+            }),
+          });
+          if (!notifier?.id) throw new Error("REPORT_NOTIFIER_ID_MISSING");
+          notifierId = String(notifier.id);
+        } catch (error) {
+          // Se devuelve el ID de estructura para guardarlo como secreto antes de reintentar.
+          return reply(207, {
+            ok: false,
+            status: "partial_setup",
+            structure_id: structureId,
+            notifier_id: null,
+            message: "La estructura quedó creada. Guardá structure_id como MP_MARKETPLACE_REPORT_STRUCTURE_ID y volvé a ejecutar setup; se creará solamente el notificador faltante.",
+          });
+        }
+      }
+
       return reply(200, {
         ok: true,
-        message: "Configuración creada en Mercado Pago. Guardá estos identificadores como secretos de Supabase; no son credenciales.",
-        structure_id: String(structure.id),
-        notifier_id: String(notifier.id),
+        status: "configured",
+        message: "Configuración completa. Guardá los identificadores como secretos de Supabase; no son credenciales.",
+        structure_id: structureId,
+        notifier_id: notifierId,
       });
     }
 
