@@ -71,3 +71,20 @@ create policy liquidaciones_esperadas_admin_solo_admin_update
   using (lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com')
   with check (lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com');
 grant insert, update on public.liquidaciones_esperadas_admin to authenticated;
+
+-- Evitar que el panel permita declarar manualmente una acreditación.
+drop policy if exists liquidaciones_esperadas_admin_solo_admin_insert on public.liquidaciones_esperadas_admin;
+drop policy if exists liquidaciones_esperadas_admin_solo_admin_update on public.liquidaciones_esperadas_admin;
+create policy liquidaciones_esperadas_admin_solo_admin_insert
+  on public.liquidaciones_esperadas_admin for insert to authenticated
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com'
+    and estado_verificacion in ('por_confirmar','informada','no_acreditada')
+  );
+create policy liquidaciones_esperadas_admin_solo_admin_update
+  on public.liquidaciones_esperadas_admin for update to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com')
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com'
+    and estado_verificacion in ('por_confirmar','informada','no_acreditada')
+  );
