@@ -15,6 +15,18 @@ Configurar en **Supabase > Edge Functions > Secrets**:
 
 Las variables de Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` son las habituales del runtime; no agregarlas al repositorio.
 
+## Consultar el estado de configuración (sin modificar nada)
+
+Con sesión iniciada como administrador, invocar la Edge Function con:
+
+```json
+{ "action": "status" }
+```
+
+Devuelve únicamente indicadores booleanos para los cuatro secretos requeridos y una lista de los que faltan. Nunca devuelve sus valores ni realiza llamadas a Mercado Pago. Usalo antes de `setup`.
+
+La acción `setup` queda protegida para no repetirse si ya existe alguno de los identificadores de estructura o notificador; así evitamos crear recursos duplicados por error.
+
 ## Flujo de configuración inicial (una sola vez)
 
 Con sesión iniciada como administrador, invocar la Edge Function con:
