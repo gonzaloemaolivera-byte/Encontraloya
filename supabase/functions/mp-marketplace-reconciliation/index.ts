@@ -196,30 +196,26 @@ Deno.serve(async (req: Request) => {
         });
       }
 
-      const now = new Date().toISOString();
-      const { data: commission, error: commissionError } = await admin.from("comisiones")
-        .select("id, importe_comision, importe_cobrado")
-        .eq("pedido_id", orderId).maybeSingle();
-      if (commissionError || !commission || !withinCent(Number(commission.importe_comision), reportFee)) {
-        return reply(409, { ok: false, message: "La comisión interna no coincide con el reporte. No se modificó ningún registro." });
+      const { data: reconciliation, error: reconciliationError } = await admin.rpc(
+        "registrar_conciliacion_marketplace",
+        {
+          p_pedido_id: orderId,
+          p_payment_id: paymentId,
+          p_collector_id: reportCollector,
+          p_statement_id: statementId,
+          p_transaction_amount: reportAmount,
+          p_marketplace_fee: reportFee,
+          p_net_received: Number.isFinite(reportNet) ? reportNet : null,
+        },
+      );
+      if (reconciliationError) throw reconciliationError;
+      if (!reconciliation?.ok) {
+        return reply(409, {
+          ok: false,
+          status: reconciliation?.reason || "database_reconciliation_rejected",
+          message: "La base de datos no confirmó la conciliación. No se marcó como cobrada.",
+        });
       }
-      const nextOperational = {
-        ...operational,
-        marketplace_fee_payment_response: reportFee,
-        marketplace_fee_verification: "reported_by_marketplace_sales_report",
-        marketplace_sales_report_statement_id: statementId,
-        marketplace_sales_report_collector_id: reportCollector,
-        marketplace_sales_report_net_received: Number.isFinite(reportNet) ? reportNet : null,
-        marketplace_sales_report_reconciled_at: now,
-      };
-      const { error: updatePaymentError } = await admin.from("pagos")
-        .update({ datos_operativos: nextOperational, actualizado_at: now })
-        .eq("pedido_id", orderId).eq("proveedor", "mercado_pago");
-      if (updatePaymentError) throw updatePaymentError;
-      const { error: updateCommissionError } = await admin.from("comisiones")
-        .update({ estado: "cobrada", importe_cobrado: reportFee, actualizado_at: now })
-        .eq("id", commission.id);
-      if (updateCommissionError) throw updateCommissionError;
 
       return reply(200, {
         ok: true, status: "reconciled", order_id: orderId, payment_id: paymentId,
