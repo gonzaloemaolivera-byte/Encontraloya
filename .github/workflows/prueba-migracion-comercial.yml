@@ -72,7 +72,7 @@ jobs:
         run: |
           PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 <<'SQL'
           SET ROLE anon;
-          DO $
+          DO $anon_test$
           BEGIN
             BEGIN
               INSERT INTO public.comercios(nombre) VALUES ('Alta anónima no permitida');
@@ -80,7 +80,7 @@ jobs:
             EXCEPTION WHEN insufficient_privilege THEN
               RAISE NOTICE 'OK: anon no puede insertar comercios';
             END;
-          END $;
+          END $anon_test$;
           RESET ROLE;
           SELECT CASE WHEN has_table_privilege('authenticated','public.comercios','INSERT') THEN 'OK: authenticated conserva INSERT' ELSE 'ERROR: authenticated perdió INSERT' END;
           SQL
