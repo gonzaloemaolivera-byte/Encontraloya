@@ -42,7 +42,10 @@ jobs:
           source = Path("supabase/functions/mp-marketplace-reconciliation/index.ts").read_text()
           assert 'action === "status"' in source
           assert "Boolean(Deno.env.get" in source
-          assert "setup_already_started" in source
+          assert "partial_setup" in source
+          assert "if (!structureId)" in source
+          assert "if (!notifierId)" in source
+          assert "Guardá structure_id como MP_MARKETPLACE_REPORT_STRUCTURE_ID" in source
           assert "Acción inválida. Usá status, setup, create_statement o reconcile." in source
           sql = Path("supabase/migrations/20261206233000_registrar_conciliacion_marketplace.sql").read_text()
           assert "SECURITY DEFINER" in sql
