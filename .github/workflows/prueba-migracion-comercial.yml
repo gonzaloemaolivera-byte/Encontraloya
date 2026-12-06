@@ -20,6 +20,7 @@ on:
       - "supabase/tests/**"
       - "panel-comercio.html"
       - "panel-administracion.html"
+      - "supabase/migrations/20261206120000_secure_commerce_signup.sql"
       - "supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql"
       - "supabase/tests/fixtures/esquema-publicacion-prueba.sql"
       - "supabase/tests/verificar-aprobacion-comercios.sql"
@@ -63,6 +64,26 @@ jobs:
 
       - name: Crear esquema de prueba de publicación
         run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
+
+      - name: Aplicar protección del alta anónima
+        run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206120000_secure_commerce_signup.sql
+
+      - name: Verificar que anon no puede insertar comercios
+        run: |
+          PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE anon;
+          DO $
+          BEGIN
+            BEGIN
+              INSERT INTO public.comercios(nombre) VALUES ('Alta anónima no permitida');
+              RAISE EXCEPTION 'ERROR: anon pudo insertar un comercio';
+            EXCEPTION WHEN insufficient_privilege THEN
+              RAISE NOTICE 'OK: anon no puede insertar comercios';
+            END;
+          END $;
+          RESET ROLE;
+          SELECT CASE WHEN has_table_privilege('authenticated','public.comercios','INSERT') THEN 'OK: authenticated conserva INSERT' ELSE 'ERROR: authenticated perdió INSERT' END;
+          SQL
 
       - name: Aplicar valor por defecto y estados permitidos
         run: sed -n '5,13p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
