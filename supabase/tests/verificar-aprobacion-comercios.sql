@@ -15,7 +15,7 @@ END $$;
 -- Un propietario no puede dar de alta un comercio a nombre de otra cuenta.
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 SET ROLE authenticated;
-DO $
+DO $$
 BEGIN
  BEGIN
    INSERT INTO public.comercios(id,nombre,propietario_id)
@@ -26,7 +26,7 @@ BEGIN
  IF EXISTS (SELECT 1 FROM public.comercios WHERE id='20000000-0000-4000-8000-000000000099') THEN
    RAISE EXCEPTION 'Quedó un comercio creado a nombre de otra cuenta';
  END IF;
-END $;
+END $$;
 RESET ROLE;
 
 -- Un propietario autenticado no puede publicar al crear ni autoaprobar después.
