@@ -42,4 +42,4 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.enviar_mensaje_servicio(uuid, text) IS
-'Envio de mensajes del cliente autenticado mediante token_cliente_chat. Los prestadores deben usar enviar_mensaje_servicio_prestador().';
+'Envio de mensajes del cliente mediante token_cliente_chat (no requiere sesion autenticada). Los prestadores deben usar enviar_mensaje_servicio_prestador().';
