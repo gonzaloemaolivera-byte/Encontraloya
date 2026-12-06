@@ -1,6 +1,9 @@
 name: Prueba de migración comercial
 
 on:
+  push:
+    branches:
+      - "feature/aprobacion-comercios-pendientes"
   pull_request:
     paths:
       - "supabase/migracion-comercial-para-revision.sql"
