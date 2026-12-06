@@ -1,6 +1,9 @@
 name: Prueba de migración comercial
 
 on:
+  push:
+    branches:
+      - "feature/aprobacion-comercios-pendientes"
   pull_request:
     paths:
       - "supabase/migracion-comercial-para-revision.sql"
@@ -17,6 +20,11 @@ on:
       - "supabase/tests/**"
       - "panel-comercio.html"
       - "panel-administracion.html"
+      - "supabase/migrations/20261206120000_secure_commerce_signup.sql"
+      - "supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql"
+      - "supabase/tests/fixtures/esquema-publicacion-prueba.sql"
+      - "supabase/tests/verificar-aprobacion-comercios.sql"
+      - "supabase/tests/verificar-panel-moderacion.py"
       - ".github/workflows/prueba-migracion-comercial.yml"
   workflow_dispatch:
 
@@ -51,6 +59,50 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Crear base descartable para pruebas de publicación
+        run: PGDATABASE=postgres psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE ey_publicacion_test"
+
+      - name: Crear esquema de prueba de publicación
+        run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
+
+      - name: Aplicar protección del alta anónima
+        run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206120000_secure_commerce_signup.sql
+
+      - name: Verificar que anon no puede insertar comercios
+        run: |
+          PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE anon;
+          DO $anon_test$
+          BEGIN
+            BEGIN
+              INSERT INTO public.comercios(nombre) VALUES ('Alta anónima no permitida');
+              RAISE EXCEPTION 'ERROR: anon pudo insertar un comercio';
+            EXCEPTION WHEN insufficient_privilege THEN
+              RAISE NOTICE 'OK: anon no puede insertar comercios';
+            END;
+          END $anon_test$;
+          RESET ROLE;
+          DO $auth_test$
+          BEGIN
+            IF NOT has_table_privilege('authenticated','public.comercios','INSERT') THEN
+              RAISE EXCEPTION 'ERROR: authenticated perdió INSERT';
+            END IF;
+            RAISE NOTICE 'OK: authenticated conserva INSERT';
+          END $auth_test$;
+          SQL
+
+      - name: Aplicar valor por defecto y estados permitidos
+        run: sed -n '5,13p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
+
+      - name: Aplicar protección del trigger de publicación
+        run: sed -n '15,33p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
+
+      - name: Aplicar RPC administrativa de aprobación
+        run: sed -n '35,65p' supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql | PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1
+
+      - name: Verificar aprobación, permisos y visibilidad pública
+        run: PGDATABASE=ey_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-aprobacion-comercios.sql
 
       - name: Crear esquema ficticio de Supabase
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-supabase-prueba.sql
@@ -94,3 +146,6 @@ jobs:
           node --check /tmp/index.html.js
           node --check /tmp/panel-comercio.html.js
           node --check /tmp/panel-administracion.html.js
+
+      - name: Verificar contratos de interfaz de moderación
+        run: python3 supabase/tests/verificar-panel-moderacion.py
