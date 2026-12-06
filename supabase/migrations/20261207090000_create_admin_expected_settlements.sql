@@ -55,3 +55,19 @@ values
 ('2026-12-23','Liquidación informada para el 23 de diciembre',null,'por_confirmar','Fecha comunicada por administración. Falta asociar la operación y confirmar el importe exacto.','registro_inicial'),
 ('2026-12-24','Liquidación informada para el 24 de diciembre',null,'por_confirmar','Fecha comunicada para la compra de los 2 Jugos Clight (pedido #14). Importe y acreditación aún por confirmar.','registro_inicial')
 on conflict (fecha_estimada,titulo) do nothing;
+
+-- Permitir al administrador gestionar exclusivamente el calendario estimado.
+-- El estado "acreditada" es una declaración manual auditada, no reemplaza conciliación MP.
+create policy liquidaciones_esperadas_admin_solo_admin_insert
+  on public.liquidaciones_esperadas_admin
+  for insert to authenticated
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com'
+    and estado_verificacion in ('por_confirmar','informada','acreditada','no_acreditada')
+  );
+create policy liquidaciones_esperadas_admin_solo_admin_update
+  on public.liquidaciones_esperadas_admin
+  for update to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email','')) = 'administracionencontraloya@gmail.com');
+grant insert, update on public.liquidaciones_esperadas_admin to authenticated;
