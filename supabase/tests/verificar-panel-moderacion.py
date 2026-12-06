@@ -23,4 +23,22 @@ require('client.rpc("administrar_estado_comercio"' in admin,
         "el panel administrativo no utiliza la RPC de moderación")
 require("update public.comercios" not in admin.lower(),
         "el panel contiene una actualización SQL directa inesperada")
-print("OK: contratos de interfaz para aprobación y moderación")
+
+# La demostración de moderación usa exclusivamente datos locales inventados.
+require('id="shopsManagement"' in admin, "falta el contenedor de moderación en preview")
+require('Almacén La Esquina (DEMO)' in admin and 'Jardín Norte (DEMO)' in admin,
+        "faltan los comercios ficticios de demostración")
+for state in ("pendiente", "activo", "rechazado", "pausado", "suspendido"):
+    require(f'estado_publicacion:"{state}"' in admin, f"falta el estado demo {state}")
+require('if(PREVIEW_MODE){\n  adminBusinesses=[' in admin,
+        "preview no carga el conjunto local de demostración")
+require('Demostración de solo lectura: no se permiten cambios.' in admin,
+        "falta el bloqueo de acciones en preview")
+require('el.disabled=true' in admin,
+        "los controles de moderación no se deshabilitan en preview")
+require('client.rpc("listar_comercios_administracion")' in admin,
+        "la carga de producción no usa la RPC administrativa")
+require('client.rpc(PREVIEW_MODE?' not in admin,
+        "permanece una bifurcación innecesaria de RPC por modo preview")
+
+print("OK: contratos de interfaz, demo aislada y bloqueo de acciones")
