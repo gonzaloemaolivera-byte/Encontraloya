@@ -1980,15 +1980,16 @@ document.getElementById("serviceReviewBox").addEventListener("submit",async even
 async function loadCustomerServiceChat() {
  const job=window.__eyService;if(!job?.id||!job?.token)return;
  const status=document.getElementById("serviceCustomerChatStatus");
+ let s=null;
  try {
   const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
   const raw=await response.text();
   let data=[];try{data=raw?JSON.parse(raw):[];}catch(_){}
-  if(!response.ok){status.textContent=`No pudimos cargar la conversación (HTTP ${response.status}). ${typeof data==="object"?(data.message||data.msg||data.details||data.hint||""):raw.slice(0,240)}`;return;}
+  if(!response.ok){status.textContent=`No pudimos cargar la conversación (HTTP ${response.status}). ${data&&typeof data==="object"?(data.message||data.msg||data.details||data.hint||""):raw.slice(0,240)}`;return;}
   document.getElementById("serviceCustomerMessages").innerHTML=(Array.isArray(data)?data:[]).map(m=>`<p><strong>${escapeHTML(m.emisor==="prestador"?"Profesional":"Vos")}:</strong> ${escapeHTML(m.contenido)} <small>${escapeHTML(new Date(m.creado_at).toLocaleString("es-AR"))}</small></p>`).join("")||"Todavía no hay mensajes.";
   const stateResponse=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_estado_solicitud_cliente`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
   const stateRaw=await stateResponse.text();
-  let s=null;try{s=stateRaw?JSON.parse(stateRaw):null;}catch(_){}
+  try{s=stateRaw?JSON.parse(stateRaw):null;}catch(_){}
   if(!stateResponse.ok||!s){status.textContent=`Se cargaron los mensajes, pero falló el estado (HTTP ${stateResponse.status}).`;return;}
   status.textContent="";
  } catch(error) {
