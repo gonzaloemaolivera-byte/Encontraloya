@@ -224,7 +224,7 @@ async function loadCommerceManagement(){
   return;
  }
  $("shopsAdminRows").innerHTML="<tr><td colspan='6' class='empty'>Cargando comercios…</td></tr>";
- const {data,error}=await client.rpc(PREVIEW_MODE?"listar_comercios_reclamo_pruebas":"listar_comercios_administracion");
+ const {data,error}=await client.rpc("listar_comercios_administracion");
  if(error){$("shopsAdminRows").innerHTML="<tr><td colspan='6' class='empty'>No se pudieron cargar los comercios: "+safe(error.message)+"</td></tr>";return;}
  adminBusinesses=Array.isArray(data)?data:[];
  renderAdminBusinesses();
