@@ -24,6 +24,7 @@ on:
       - "supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql"
       - "supabase/tests/fixtures/esquema-publicacion-prueba.sql"
       - "supabase/tests/verificar-aprobacion-comercios.sql"
+      - "supabase/tests/verificar-panel-moderacion.py"
       - ".github/workflows/prueba-migracion-comercial.yml"
   workflow_dispatch:
 
@@ -139,3 +140,6 @@ jobs:
           node --check /tmp/index.html.js
           node --check /tmp/panel-comercio.html.js
           node --check /tmp/panel-administracion.html.js
+
+      - name: Verificar contratos de interfaz de moderación
+        run: python3 supabase/tests/verificar-panel-moderacion.py
