@@ -55,7 +55,7 @@ SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001'
 SELECT public.enviar_mensaje_servicio_prestador('30000000-0000-0000-0000-000000000001','Mensaje del prestador');
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','',false);
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.mensajes_servicio
@@ -63,7 +63,7 @@ BEGIN
       AND emisor='prestador' AND contenido='Mensaje del prestador'
   ) THEN RAISE EXCEPTION 'FALLO: no se registró el mensaje del prestador'; END IF;
 END
-$;
+$$;
 
 -- Otro titular no puede escribir ni leer la conversación ajena.
 DO $$
