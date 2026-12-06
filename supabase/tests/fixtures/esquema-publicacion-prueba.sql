@@ -30,13 +30,15 @@ CREATE TABLE public.productos (id uuid PRIMARY KEY DEFAULT gen_random_uuid(),com
 ALTER TABLE public.comercios ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.productos ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Comercios activos visibles publicamente" ON public.comercios FOR SELECT TO anon,authenticated USING (estado_publicacion='activo');
-CREATE POLICY "Registro publico de comercios" ON public.comercios FOR INSERT TO anon WITH CHECK (true);\nCREATE POLICY "Propietarios crean sus comercios" ON public.comercios FOR INSERT TO authenticated WITH CHECK (propietario_id=auth.uid());
+CREATE POLICY "Registro publico de comercios" ON public.comercios FOR INSERT TO anon WITH CHECK (true);
+CREATE POLICY "Propietarios crean sus comercios" ON public.comercios FOR INSERT TO authenticated WITH CHECK (propietario_id=auth.uid());
 CREATE POLICY "Propietarios ven sus comercios" ON public.comercios FOR SELECT TO authenticated USING (propietario_id=auth.uid());
 CREATE POLICY "Propietarios modifican sus comercios" ON public.comercios FOR UPDATE TO authenticated USING (propietario_id=auth.uid()) WITH CHECK (propietario_id=auth.uid());
 CREATE POLICY "Productos de comercios activos visibles" ON public.productos FOR SELECT TO anon,authenticated USING (EXISTS (SELECT 1 FROM public.comercios c WHERE c.id=productos.comercio_id AND c.estado_publicacion='activo'));
 GRANT USAGE ON SCHEMA public TO anon,authenticated;
 GRANT SELECT ON public.comercios,public.productos TO anon,authenticated;
-GRANT INSERT ON public.comercios TO anon;\nGRANT INSERT,UPDATE ON public.comercios TO authenticated;
+GRANT INSERT ON public.comercios TO anon;
+GRANT INSERT,UPDATE ON public.comercios TO authenticated;
 INSERT INTO public.comercios(id,nombre,propietario_id,estado_publicacion) VALUES
 ('10000000-0000-4000-8000-000000000001','Comercio histórico activo','00000000-0000-4000-8000-000000000001','activo'),
 ('10000000-0000-4000-8000-000000000002','Comercio histórico pausado','00000000-0000-4000-8000-000000000001','pausado');
