@@ -17,6 +17,9 @@ on:
       - "supabase/tests/**"
       - "panel-comercio.html"
       - "panel-administracion.html"
+      - "supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql"
+      - "supabase/tests/fixtures/esquema-publicacion-prueba.sql"
+      - "supabase/tests/verificar-aprobacion-comercios.sql"
       - ".github/workflows/prueba-migracion-comercial.yml"
   workflow_dispatch:
 
@@ -51,6 +54,13 @@ jobs:
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
+
+      - name: Probar aprobación y moderación en una base descartable independiente
+        run: |
+          createdb -U postgres encontrarlo_publicacion_test
+          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-publicacion-prueba.sql
+          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206150000_aprobacion_comercios_pendientes.sql
+          PGDATABASE=encontralo_publicacion_test psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-aprobacion-comercios.sql
 
       - name: Crear esquema ficticio de Supabase
         run: psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/esquema-supabase-prueba.sql
