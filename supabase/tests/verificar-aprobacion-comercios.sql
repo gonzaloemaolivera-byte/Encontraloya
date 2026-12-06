@@ -16,10 +16,10 @@ END $$;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',false);
 SET ROLE authenticated;
 DO $$
-DECLARE v_id uuid;
+DECLARE v_id uuid := '20000000-0000-4000-8000-000000000001';
 BEGIN
- INSERT INTO public.comercios(nombre,propietario_id,estado_publicacion)
- VALUES('Nuevo comercio de prueba',auth.uid(),'activo') RETURNING id INTO v_id;
+ INSERT INTO public.comercios(id,nombre,propietario_id,estado_publicacion)
+ VALUES(v_id,'Nuevo comercio de prueba',auth.uid(),'activo');
  IF (SELECT estado_publicacion FROM public.comercios WHERE id=v_id) <> 'pendiente' THEN
    RAISE EXCEPTION 'El alta de propietario no quedó pendiente';
  END IF;
