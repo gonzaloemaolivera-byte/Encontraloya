@@ -20,7 +20,7 @@ BEGIN
     RAISE EXCEPTION 'Acceso inválido';
   END IF;
 
-  IF length(v_contenido) < 1 OR length(v_contenido) > 2000 THEN
+  IF length(v_contenido) < 1 OR length(p_contenido) > 2000 THEN
     RAISE EXCEPTION 'Mensaje inválido';
   END IF;
 
