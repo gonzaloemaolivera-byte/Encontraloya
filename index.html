@@ -1978,8 +1978,10 @@ document.getElementById("serviceReviewBox").addEventListener("submit",async even
 });
 
 async function loadCustomerServiceChat() {
- const job=window.__eyService;if(!job?.id||!job?.token)return;
  const status=document.getElementById("serviceCustomerChatStatus");
+ const job=window.__eyService;
+ if(!job?.id||!job?.token){status.textContent="Faltan el número de solicitud o el código de conversación.";return;}
+ status.textContent="Consultando la conversación… (versión de diagnóstico PR #89)";
  let s=null;
  try {
   const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
