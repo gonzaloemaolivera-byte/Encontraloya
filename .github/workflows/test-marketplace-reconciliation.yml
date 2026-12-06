@@ -39,6 +39,11 @@ jobs:
           with open("supabase/config.toml", "rb") as f:
               config = tomllib.load(f)
           assert config["functions"]["mp-marketplace-reconciliation"]["verify_jwt"] is True
+          source = Path("supabase/functions/mp-marketplace-reconciliation/index.ts").read_text()
+          assert 'action === "status"' in source
+          assert "Boolean(Deno.env.get" in source
+          assert "setup_already_started" in source
+          assert "Acción inválida. Usá status, setup, create_statement o reconcile." in source
           sql = Path("supabase/migrations/20261206233000_registrar_conciliacion_marketplace.sql").read_text()
           assert "SECURITY DEFINER" in sql
           assert "GRANT EXECUTE" in sql and "TO service_role" in sql
