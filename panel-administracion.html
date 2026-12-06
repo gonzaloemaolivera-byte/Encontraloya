@@ -92,6 +92,19 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
    <tbody id="commissionRows"><tr><td colspan="6" class="empty">Cargando conciliación…</td></tr></tbody>
   </table></div>
  </section>
+ <section class="card" style="margin-top:15px" id="financialSummary">
+  <h2>Resumen financiero de Encontralo Ya</h2>
+  <p class="sub">Separá las liquidaciones de comercios de las comisiones que corresponden a la plataforma. Los importes pendientes no son dinero disponible.</p>
+  <div class="metrics">
+   <div class="metric money"><small>Comisiones generadas</small><strong id="financeGenerated">—</strong></div>
+   <div class="metric money"><small>Comisiones pendientes</small><strong id="financePending">—</strong></div>
+   <div class="metric money"><small>Comisiones cobradas y registradas</small><strong id="financeCollected">—</strong></div>
+   <div class="metric"><small>Fechas de liquidación registradas</small><strong id="financeDates">—</strong></div>
+   <div class="metric money"><small>Importes de referencia cargados</small><strong id="financeReferences">—</strong></div>
+   <div class="metric"><small>Fechas por confirmar</small><strong id="financeUnconfirmed">—</strong></div>
+  </div>
+  <p class="msg" id="financeSummaryMessage" role="status">Las liquidaciones de comercios se muestran como referencia y nunca se suman a los ingresos de Encontralo Ya.</p>
+ </section>
  <section class="card" style="margin-top:15px" id="expectedPayouts">
   <h2>Calendario de posibles liquidaciones</h2>
   <p class="sub">Registro persistente de fechas estimadas. Una fecha prevista no confirma que el dinero esté acreditado. Los importes se completan únicamente cuando se identifican en el detalle de la operación.</p>
@@ -360,8 +373,17 @@ async function loadExpectedSettlements(){
   $("expectedPayoutMessage").textContent="El calendario requiere la migración correspondiente en producción.";
   return;
  }
- renderExpectedSettlements(Array.isArray(data)?data:[]);
+ const items=Array.isArray(data)?data:[];
+ renderExpectedSettlements(items);
+ updateExpectedSettlementSummary(items);
  $("expectedPayoutMessage").textContent="Registro guardado en la base de datos. La acreditación se confirma por separado con el reporte oficial de Mercado Pago.";
+}
+function updateExpectedSettlementSummary(items){
+ const known=items.filter(x=>x.importe_referencia!==null&&x.importe_referencia!==undefined&&Number.isFinite(Number(x.importe_referencia)));
+ const total=known.reduce((sum,x)=>sum+Number(x.importe_referencia),0);
+ $("financeDates").textContent=String(items.length);
+ $("financeReferences").textContent=ars(total);
+ $("financeUnconfirmed").textContent=String(items.filter(x=>x.estado_verificacion==="por_confirmar").length);
 }
 function renderExpectedSettlements(items){
  const dateOnly=v=>{if(!v)return "";const p=String(v).slice(0,10).split("-");return p.length===3?p[0]+"-"+p[1]+"-"+p[2]:"";};
@@ -419,6 +441,10 @@ async function loadCommissionReconciliation(){
  $("reconPending").textContent=ars(d.comisiones_pendientes);
  $("reconBalance").textContent=ars(d.saldo_no_cobrado);
  $("reconCollected").textContent=ars(d.cobrado_registrado);
+ $("financeGenerated").textContent=ars(d.comisiones_generadas);
+ $("financePending").textContent=ars(d.saldo_no_cobrado);
+ $("financeCollected").textContent=ars(d.cobrado_registrado);
+ $("financeSummaryMessage").textContent="Ingresos de plataforma: solo comisiones generadas y cobros registrados. Las liquidaciones de comercios se informan aparte como referencia.";
  $("reconMpFee").textContent=ars(d.fee_marketplace_reportado);
  $("reconReversed").textContent=ars(d.comisiones_revertidas);
  $("commissionMessage").textContent=d.fee_marketplace_nota||"";
@@ -432,6 +458,10 @@ async function loadDashboard(){
   $("commissionReconciliation").classList.remove("hidden");
   $("commissionMessage").textContent="MUESTRA FICTICIA: estos importes sirven únicamente para revisar el diseño. No son datos reales.";
   await loadExpectedSettlements();
+  $("financeGenerated").textContent=ars(1379.26);
+  $("financePending").textContent=ars(1379.26);
+  $("financeCollected").textContent=ars(0);
+  $("financeSummaryMessage").textContent="MUESTRA FICTICIA: estos valores no son datos reales.";
   $("reconGenerated").textContent=ars(1379.26);
   $("reconAccrued").textContent=ars(512);
   $("reconPending").textContent=ars(867.26);
