@@ -23,7 +23,8 @@ DECLARE
   v_now timestamptz := pg_catalog.now();
 BEGIN
   IF p_pedido_id IS NULL OR p_payment_id IS NULL OR p_collector_id IS NULL
-     OR p_statement_id IS NULL OR p_marketplace_fee IS NULL
+     OR p_statement_id IS NULL OR p_transaction_amount IS NULL
+     OR p_transaction_amount <= 0 OR p_marketplace_fee IS NULL
      OR p_marketplace_fee < 0 THEN
     RETURN pg_catalog.jsonb_build_object('ok', false, 'reason', 'invalid_arguments');
   END IF;
@@ -82,7 +83,7 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric, numeric)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric)
+GRANT EXECUTE ON FUNCTION public.registrar_conciliacion_marketplace(uuid, text, text, text, numeric, numeric, numeric)
   TO service_role;
 
 COMMIT;
