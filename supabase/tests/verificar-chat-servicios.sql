@@ -1,9 +1,13 @@
 -- Pruebas de autorización y separación de roles del chat.
--- Cliente: token correcto permite enviar y registra emisor=cliente.
+-- Cliente anónimo: se prueba el permiso real de rol anon y su token privado.
+SET ROLE anon;
+SELECT set_config('request.jwt.claim.sub','',false);
 SELECT public.enviar_mensaje_servicio(
   '40000000-0000-0000-0000-000000000001',
   'Mensaje de prueba del cliente'
 );
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',false);
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -45,18 +49,21 @@ BEGIN
 END
 $$;
 
--- Prestador correcto puede enviar; queda identificado como prestador.
-DO $$
+-- Prestador autenticado: se prueba el permiso real de rol authenticated.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',false);
+SELECT public.enviar_mensaje_servicio_prestador('30000000-0000-0000-0000-000000000001','Mensaje del prestador');
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','',false);
+DO $
 BEGIN
-  PERFORM set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000001',true);
-  PERFORM public.enviar_mensaje_servicio_prestador('30000000-0000-0000-0000-000000000001','Mensaje del prestador');
   IF NOT EXISTS (
     SELECT 1 FROM public.mensajes_servicio
     WHERE solicitud_id='30000000-0000-0000-0000-000000000001'
       AND emisor='prestador' AND contenido='Mensaje del prestador'
   ) THEN RAISE EXCEPTION 'FALLO: no se registró el mensaje del prestador'; END IF;
 END
-$$;
+$;
 
 -- Otro titular no puede escribir ni leer la conversación ajena.
 DO $$
