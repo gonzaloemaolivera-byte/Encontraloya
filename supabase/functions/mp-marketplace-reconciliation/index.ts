@@ -78,12 +78,40 @@ Deno.serve(async (req: Request) => {
     await requireAdmin(req);
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
+
+    // Estado de configuración: informa únicamente presencia/ausencia, nunca valores secretos.
+    if (action === "status") {
+      const configuration = {
+        platform_access_token: Boolean(Deno.env.get("MP_PLATFORM_ACCESS_TOKEN")),
+        report_email: Boolean(Deno.env.get("MP_MARKETPLACE_REPORT_EMAIL")),
+        report_structure_id: Boolean(Deno.env.get("MP_MARKETPLACE_REPORT_STRUCTURE_ID")),
+        report_notifier_id: Boolean(Deno.env.get("MP_MARKETPLACE_REPORT_NOTIFIER_ID")),
+      };
+      const missing = Object.entries(configuration).filter(([, configured]) => !configured).map(([key]) => key);
+      return reply(200, {
+        ok: true,
+        ready: missing.length === 0,
+        configuration,
+        missing,
+        message: missing.length === 0
+          ? "La configuración de conciliación está completa."
+          : "Faltan secretos de configuración. No se realizaron llamadas ni cambios en Mercado Pago.",
+      });
+    }
+
     const token = env("MP_PLATFORM_ACCESS_TOKEN");
     const admin = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
     if (action === "setup") {
+      if (Deno.env.get("MP_MARKETPLACE_REPORT_STRUCTURE_ID") || Deno.env.get("MP_MARKETPLACE_REPORT_NOTIFIER_ID")) {
+        return reply(409, {
+          ok: false,
+          status: "setup_already_started",
+          message: "Ya existe al menos un identificador de configuración. No repetimos setup para evitar crear recursos duplicados en Mercado Pago.",
+        });
+      }
       const recipients = [env("MP_MARKETPLACE_REPORT_EMAIL")];
       const structure = await mpRequest(token, REPORT_API + "/structures", {
         method: "POST",
@@ -226,7 +254,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    return reply(400, { ok: false, message: "Acción inválida. Usá setup, create_statement o reconcile." });
+    return reply(400, { ok: false, message: "Acción inválida. Usá status, setup, create_statement o reconcile." });
   } catch (error) {
     const message = String(error);
     if (message === "Error: AUTH_REQUIRED" || message.includes("AUTH_REQUIRED")) return reply(401, { ok: false, message: "Iniciá sesión como administrador." });
