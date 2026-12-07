@@ -941,6 +941,51 @@ function catalogTextMatches(text, query) {
   });
 }
 
+function renderRegisteredBusinessCard(business) {
+  const name = String(business.nombre || "Comercio o profesional");
+  const rubro = String(business.rubro || "Comercio o profesional");
+  const location = [business.localidad, business.provincia].filter(Boolean).join(", ");
+  const coverage = String(business.cobertura_localidades || "").trim();
+  const description = String(business.que_vende || "").trim();
+  const whatsapp = whatsappLink(business.telefono, rubro || name, {
+    businessName: name,
+    location,
+    isService: true
+  });
+
+  return `<article class="product professional-directory-card">
+    <div class="product-visual">
+      <div class="product-image-placeholder" aria-label="Profesional registrado">
+        <span aria-hidden="true">🧰</span>
+        <strong>Profesional registrado</strong>
+        <small>Consultá directamente por su servicio</small>
+      </div>
+      <span class="publication-badge service">Profesional registrado</span>
+    </div>
+    <div class="product-card-content">
+      <span class="product-category">${escapeHTML(rubro)}</span>
+      <h3>${escapeHTML(name)}</h3>
+      <p class="desc">${escapeHTML(description || "Este prestador está registrado en Encontralo Ya. Consultá qué trabajos realiza y su disponibilidad.")}</p>
+      <div class="seller-info">
+        <span class="seller-label">Información del prestador</span>
+        ${location
+          ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
+          : '<span class="seller-fact seller-missing">Localidad no informada</span>'}
+        ${coverage
+          ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">🗺️</span><span><strong>Zona de atención:</strong> ${escapeHTML(coverage)}</span></span>`
+          : ""}
+        <span class="seller-fact">Todavía no publicó un servicio; podés consultar directamente.</span>
+      </div>
+      <div class="product-actions">
+        <a class="small-btn" href="#" data-view-business="${escapeHTML(business.id || "")}">Ver perfil</a>
+        ${whatsapp
+          ? `<a class="small-btn" href="${escapeHTML(whatsapp)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a>`
+          : '<span class="meta">WhatsApp no informado</span>'}
+      </div>
+    </div>
+  </article>`;
+}
+
 function renderProducts() {
   const term = normalizeCatalogSearch(searchInput.value);
   const locationTerm = normalizeCatalogSearch(locationInput.value);
@@ -996,9 +1041,34 @@ function renderProducts() {
       catalogTextMatches(searchableText, term) && locationMatch;
   });
 
-  status.textContent = `${filtered.length} publicación(es) encontrada(s) con los filtros aplicados.`;
+  // Además de publicaciones, mostrar perfiles públicos que coincidan con la
+  // búsqueda o categoría. Así aparecen prestadores registrados aunque aún no
+  // hayan creado una publicación de servicio.
+  const hasDirectorySearch = Boolean(term) || selectedCategory !== "Todos";
+  const filteredBusinesses = hasDirectorySearch && selectedCategory !== "Inmuebles"
+    ? allBusinesses.filter(business => {
+        const businessText = [business.nombre, business.rubro, business.que_vende]
+          .filter(Boolean).join(" ");
+        const categoryText = [business.rubro, business.que_vende]
+          .filter(Boolean).join(" ");
+        const termMatch = !term || catalogTextMatches(businessText, term);
+        const categoryMatch = selectedCategory === "Todos" ||
+          catalogTextMatches(categoryText, normalizeCatalogSearch(selectedCategory));
+        const businessLocation = [
+          business.localidad, business.provincia, business.cobertura_localidades
+        ].filter(Boolean).join(" ");
+        const locationMatch = !locationTerm ||
+          normalizeCatalogSearch(businessLocation).includes(locationTerm);
+        const alreadyShownWithPublication = filtered.some(product =>
+          String(product.comercio_id) === String(business.id)
+        );
+        return termMatch && categoryMatch && locationMatch && !alreadyShownWithPublication;
+      })
+    : [];
 
-  if (!filtered.length) {
+  status.textContent = `${filtered.length} publicación(es) y ${filteredBusinesses.length} comercio(s) o profesional(es) encontrado(s) con los filtros aplicados.`;
+
+  if (!filtered.length && !filteredBusinesses.length) {
     const missingPanel = document.getElementById("missingActivityPanel");
     const activityInput = document.getElementById("missingActivityName");
     const requestedTerm = searchInput.value.trim();
@@ -1098,7 +1168,7 @@ function renderProducts() {
         </div>
       </div>
     </article>`;
-  }).join("");
+  }).join("") + filteredBusinesses.map(renderRegisteredBusinessCard).join("");
 }
 
 function updateBusinessSeo(business) {
@@ -1464,21 +1534,12 @@ async function loadCatalog() {
       );
     }
 
-    const ids = [
-      ...new Set(allProducts.map(item => item.comercio_id).filter(Boolean))
-    ];
-
-    allBusinesses = [];
-
-    if (ids.length) {
-      const inList = ids.map(id =>
-        `"${String(id).replace(/"/g, "")}"`
-      ).join(",");
-
-      allBusinesses = await supabaseGet(
-        `comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`
-      );
-    }
+    // El catálogo también necesita conocer los comercios y profesionales activos
+    // que todavía no publicaron productos o servicios. RLS excluye automáticamente
+    // los registros pausados o suspendidos.
+    allBusinesses = await supabaseGet(
+      "comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&order=nombre.asc&limit=1000"
+    );
 
     status.textContent =
       `${allProducts.length} publicación(es) encontrada(s) en el catálogo.`;
