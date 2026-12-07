@@ -141,6 +141,8 @@ h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.06;letter-spacing:-1.7px;margi
 .lead{font-size:1.08rem;color:#486581;max-width:620px}
 .searchbox{display:flex;gap:8px;margin-top:24px;background:white;padding:8px;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
 .searchbox input{min-width:0;flex:1;border:0;outline:0;padding:10px 12px}
+.searchbox input.search-location{flex:0 1 215px;border-left:1px solid var(--line);padding-left:14px}
+@media(max-width:520px){.searchbox input.search-location{flex:auto;border-left:0;border-top:1px solid var(--line);padding-top:13px}}
 .primary{background:var(--blue);color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:800}
 .hero-note{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow)}
 .hero-note strong{display:block;font-size:1.12rem;color:var(--navy);margin-bottom:6px}
@@ -382,7 +384,8 @@ footer strong{color:white}
 <h1>Encontrá lo que necesitás. Compará y comprá.</h1>
 <p class="lead">Buscá productos y servicios de distintos comercios y profesionales en un solo lugar.</p>
 <form class="searchbox" id="searchForm">
-<input id="searchInput" type="search" placeholder="¿Qué necesitás? Producto, oficio o servicio…" aria-label="Buscar productos, oficios o servicios">
+<input id="searchInput" type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos, oficios o servicios">
+<input id="locationInput" class="search-location" type="search" placeholder="Localidad (ej. Moreno)" aria-label="Filtrar por localidad">
 <button class="primary" type="submit">Buscar</button>
 </form>
 <div class="quick-searches" aria-label="Búsquedas frecuentes">
@@ -758,6 +761,7 @@ const SUPABASE_ANON_KEY = PREVIEW_MODE
 const grid = document.getElementById("productGrid");
 const status = document.getElementById("catalogStatus");
 const searchInput = document.getElementById("searchInput");
+const locationInput = document.getElementById("locationInput");
 const merchantForm = document.getElementById("merchantForm");
 const merchantMessage = document.getElementById("merchantMessage");
 const merchantSubmit = document.getElementById("merchantSubmit");
@@ -939,6 +943,7 @@ function catalogTextMatches(text, query) {
 
 function renderProducts() {
   const term = normalizeCatalogSearch(searchInput.value);
+  const locationTerm = normalizeCatalogSearch(locationInput.value);
   const businessMap = new Map(
     allBusinesses.map(business => [business.id, business])
   );
@@ -972,8 +977,26 @@ function renderProducts() {
       business?.cobertura_localidades
     ].filter(Boolean).join(" ");
 
-    return categoryMatch && propertyOperationMatch && catalogTextMatches(searchableText, term);
+    // El filtro debe representar dónde está la publicación o dónde se presta
+    // el servicio, no solamente la localidad administrativa del comercio.
+    // Los inmuebles se filtran exclusivamente por su ubicación publicada.
+    // Los servicios también contemplan las zonas de cobertura del prestador.
+    // Los productos comunes usan la ubicación propia si existe y, si no,
+    // la localidad del comercio que los ofrece.
+    const locationParts = product.tipo === "inmueble"
+      ? [product.ubicacion_referencia]
+      : product.tipo === "servicio"
+        ? [business?.localidad, business?.cobertura_localidades]
+        : [product.ubicacion_referencia, business?.localidad];
+    const locationText = locationParts.filter(Boolean).join(" ");
+    const locationMatch = !locationTerm ||
+      normalizeCatalogSearch(locationText).includes(locationTerm);
+
+    return categoryMatch && propertyOperationMatch &&
+      catalogTextMatches(searchableText, term) && locationMatch;
   });
+
+  status.textContent = `${filtered.length} publicación(es) encontrada(s) con los filtros aplicados.`;
 
   if (!filtered.length) {
     const missingPanel = document.getElementById("missingActivityPanel");
@@ -1025,7 +1048,6 @@ function renderProducts() {
           : (product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
           : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`)}
-        }
         <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
       <div class="product-card-content">
@@ -1461,8 +1483,11 @@ async function loadCatalog() {
     status.textContent =
       `${allProducts.length} publicación(es) encontrada(s) en el catálogo.`;
 
-    const initialSearch = new URLSearchParams(window.location.search).get("buscar");
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialSearch = initialParams.get("buscar");
+    const initialLocality = initialParams.get("localidad");
     if (initialSearch) searchInput.value = initialSearch;
+    if (initialLocality) locationInput.value = initialLocality;
     renderProducts();
     const sharedParams = new URLSearchParams(window.location.search);
     const sharedPublicationId = sharedParams.get("publicacion");
@@ -1672,8 +1697,11 @@ document.getElementById("checkoutForm").addEventListener("submit", async event =
 function syncSearchUrl() {
   const url = new URL(window.location.href);
   const term = searchInput.value.trim();
+  const locality = locationInput.value.trim();
   if (term) url.searchParams.set("buscar", term);
   else url.searchParams.delete("buscar");
+  if (locality) url.searchParams.set("localidad", locality);
+  else url.searchParams.delete("localidad");
   history.replaceState({}, "", url.toString());
 }
 
@@ -1684,6 +1712,7 @@ document.getElementById("searchForm").addEventListener("submit", event => {
 });
 
 searchInput.addEventListener("input", renderProducts);
+locationInput.addEventListener("input", renderProducts);
 
 document.querySelectorAll(".quick-search").forEach(button => {
   button.addEventListener("click", () => {
