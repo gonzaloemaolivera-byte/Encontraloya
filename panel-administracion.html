@@ -18,7 +18,7 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.metric{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}.metric small{display:block;color:var(--muted);font-weight:700}.metric strong{display:block;color:var(--navy);font-size:1.7rem;line-height:1.25;margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric.money strong{font-size:1.35rem;color:var(--green)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.card h2{font-size:1.08rem}.table-wrap{overflow-x:auto}.table{width:100%;border-collapse:collapse;font-size:.87rem}.table th,.table td{text-align:left;padding:9px 7px;border-bottom:1px solid #edf2f7;vertical-align:top}.table th{color:var(--muted);font-size:.78rem}.table td:last-child,.table th:last-child{text-align:right;white-space:nowrap}.empty{color:var(--muted);padding:12px 0;font-size:.9rem}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#edf4fa;color:#34536d;font-size:.75rem;font-weight:800}
 @media(max-width:820px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}@media(max-width:390px){.metric{padding:12px}.metric strong{font-size:1.45rem}.metric.money strong{font-size:1.18rem}}
-.sandbox-preview #dashboard > :not(#claimCodesCard):not(#commissionReconciliation){display:none!important}
+.sandbox-preview #dashboard > :not(#claimCodesCard):not(#commissionReconciliation):not(#expectedPayouts){display:none!important}
 .sandbox-preview #claimCodesCard{display:block!important;margin-top:18px}
 .sandbox-preview #claimCodesCard::before{content:"PRUEBA AISLADA";display:inline-block;margin-bottom:12px;padding:4px 9px;border-radius:6px;background:#fff3cd;color:#664d03;font-size:.75rem;font-weight:900}
 </style>
@@ -91,6 +91,37 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
    <thead><tr><th>Pedido</th><th>Fecha</th><th>Comisión / base</th><th>Estado comisión</th><th>Estado pago</th><th>Fee MP informado</th></tr></thead>
    <tbody id="commissionRows"><tr><td colspan="6" class="empty">Cargando conciliación…</td></tr></tbody>
   </table></div>
+ </section>
+ <section class="card" style="margin-top:15px" id="financialSummary">
+  <h2>Resumen financiero de Encontralo Ya</h2>
+  <p class="sub">Separá las liquidaciones de comercios de las comisiones que corresponden a la plataforma. Los importes pendientes no son dinero disponible.</p>
+  <div class="metrics">
+   <div class="metric money"><small>Comisiones generadas</small><strong id="financeGenerated">—</strong></div>
+   <div class="metric money"><small>Comisiones pendientes</small><strong id="financePending">—</strong></div>
+   <div class="metric money"><small>Comisiones cobradas y registradas</small><strong id="financeCollected">—</strong></div>
+   <div class="metric"><small>Fechas de liquidación registradas</small><strong id="financeDates">—</strong></div>
+   <div class="metric money"><small>Importes de referencia cargados</small><strong id="financeReferences">—</strong></div>
+   <div class="metric"><small>Fechas por confirmar</small><strong id="financeUnconfirmed">—</strong></div>
+  </div>
+  <p class="msg" id="financeSummaryMessage" role="status">Las liquidaciones de comercios se muestran como referencia y nunca se suman a los ingresos de Encontralo Ya.</p>
+ </section>
+ <section class="card" style="margin-top:15px" id="expectedPayouts">
+  <h2>Calendario de posibles liquidaciones</h2>
+  <p class="sub">Registro persistente de fechas estimadas. Una fecha prevista no confirma que el dinero esté acreditado. Los importes se completan únicamente cuando se identifican en el detalle de la operación.</p>
+  <form id="expectedPayoutForm" class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0;padding:14px;border:1px solid #d9e2ec;border-radius:12px">
+   <input type="hidden" id="expectedPayoutId">
+   <label>Fecha estimada<input id="expectedPayoutDate" type="date" required style="display:block;width:100%;padding:10px;border:1px solid #bcccdc;border-radius:8px"></label>
+   <label>Operación / concepto<input id="expectedPayoutTitle" maxlength="160" required placeholder="Ej. Venta #15" style="display:block;width:100%;padding:10px;border:1px solid #bcccdc;border-radius:8px"></label>
+   <label>Importe de referencia (ARS)<input id="expectedPayoutAmount" type="number" min="0" step="0.01" placeholder="Dejar vacío si no se conoce" style="display:block;width:100%;padding:10px;border:1px solid #bcccdc;border-radius:8px"></label>
+   <label>Estado de seguimiento<select id="expectedPayoutStatus" style="display:block;width:100%;padding:10px;border:1px solid #bcccdc;border-radius:8px"><option value="por_confirmar">Por confirmar</option><option value="informada">Fecha informada</option><option value="no_acreditada">No acreditada</option></select></label>
+   <label style="grid-column:1/-1">Detalle<textarea id="expectedPayoutDetail" rows="2" maxlength="1000" placeholder="Aclaraciones, operación relacionada o comprobante pendiente" style="display:block;width:100%;padding:10px;border:1px solid #bcccdc;border-radius:8px"></textarea></label>
+   <div class="actions" style="grid-column:1/-1"><button class="primary" id="expectedPayoutSave" type="submit">Guardar fecha</button><button class="secondary" id="expectedPayoutCancel" type="button">Cancelar edición</button></div>
+  </form>
+  <div class="table-wrap"><table class="table">
+   <thead><tr><th>Fecha estimada</th><th>Operación</th><th>Importe de referencia</th><th>Estado</th><th>Detalle</th><th>Acción</th></tr></thead>
+   <tbody id="expectedPayoutRows"><tr><td colspan="6" class="empty">Cargando calendario…</td></tr></tbody>
+  </table></div>
+  <p class="msg" id="expectedPayoutMessage" role="status">Las fechas iniciales se guardan en la base de datos. Ninguna se marca como cobrada automáticamente.</p>
  </section>
  <section class="card" style="margin-top:15px">
   <div class="toolbar">
@@ -324,6 +355,84 @@ async function loadAdminReviews(){
 }
 $("reviewSearch").addEventListener("input",renderAdminReviews);
 $("reviewFilter").addEventListener("change",renderAdminReviews);
+async function loadExpectedSettlements(){
+ const body=$("expectedPayoutRows");
+ if(PREVIEW_MODE){
+  const sample=[
+   {fecha_estimada:"2026-12-14",titulo:"Liquidación informada para el 14 de diciembre",importe_referencia:null,estado_verificacion:"por_confirmar",detalle:"Fecha comunicada. Falta asociar la operación y confirmar el importe exacto."},
+   {fecha_estimada:"2026-12-23",titulo:"Liquidación informada para el 23 de diciembre",importe_referencia:null,estado_verificacion:"por_confirmar",detalle:"Fecha comunicada. Falta asociar la operación y confirmar el importe exacto."},
+   {fecha_estimada:"2026-12-24",titulo:"Liquidación informada para el 24 de diciembre",importe_referencia:null,estado_verificacion:"por_confirmar",detalle:"Fecha comunicada para la compra de los 2 Jugos Clight (pedido #14). Importe y acreditación por confirmar."}
+  ];
+  renderExpectedSettlements(sample);
+  updateExpectedSettlementSummary(sample);
+  $("expectedPayoutMessage").textContent="Vista previa de muestra. En producción, los registros se leerán de la base de datos.";
+  return;
+ }
+ const {data,error}=await client.rpc("listar_liquidaciones_esperadas_admin");
+ if(error){
+  body.innerHTML="<tr><td colspan='6' class='empty'>No se pudo cargar el calendario: "+safe(error.message)+"</td></tr>";
+  $("expectedPayoutMessage").textContent="El calendario requiere la migración correspondiente en producción.";
+  return;
+ }
+ const items=Array.isArray(data)?data:[];
+ renderExpectedSettlements(items);
+ updateExpectedSettlementSummary(items);
+ $("expectedPayoutMessage").textContent="Registro guardado en la base de datos. La acreditación se confirma por separado con el reporte oficial de Mercado Pago.";
+}
+function updateExpectedSettlementSummary(items){
+ const known=items.filter(x=>x.importe_referencia!==null&&x.importe_referencia!==undefined&&Number.isFinite(Number(x.importe_referencia)));
+ const total=known.reduce((sum,x)=>sum+Number(x.importe_referencia),0);
+ $("financeDates").textContent=String(items.length);
+ $("financeReferences").textContent=ars(total);
+ $("financeUnconfirmed").textContent=String(items.filter(x=>x.estado_verificacion==="por_confirmar").length);
+}
+function renderExpectedSettlements(items){
+ const dateOnly=v=>{if(!v)return "";const p=String(v).slice(0,10).split("-");return p.length===3?p[0]+"-"+p[1]+"-"+p[2]:"";};
+ const labels={por_confirmar:"Por confirmar",informada:"Fecha informada",acreditada:"Acreditada (conciliada)",no_acreditada:"No acreditada"};
+ $("expectedPayoutRows").innerHTML=items.map(x=>"<tr><td><strong>"+dateOnly(x.fecha_estimada).split("-").reverse().join("/")+"</strong></td><td>"+safe(x.titulo)+"</td><td>"+(x.importe_referencia===null||x.importe_referencia===undefined?"A confirmar":ars(x.importe_referencia))+"</td><td><span class='pill'>"+safe(labels[x.estado_verificacion]||x.estado_verificacion)+"</span></td><td>"+safe(x.detalle||"—")+"</td><td>"+(PREVIEW_MODE||x.estado_verificacion==="acreditada"?"—":"<button class='secondary' type='button' data-edit-settlement='"+safe(x.id)+"'>Editar</button>")+"</td></tr>").join("")||"<tr><td colspan='6' class='empty'>Todavía no hay fechas registradas.</td></tr>";
+ if(!PREVIEW_MODE){
+  $("expectedPayoutRows").querySelectorAll("[data-edit-settlement]").forEach(btn=>btn.addEventListener("click",()=>editExpectedSettlement(items.find(x=>x.id===btn.dataset.editSettlement))));
+ }
+}
+function resetExpectedSettlementForm(){
+ $("expectedPayoutForm").reset();$("expectedPayoutId").value="";$("expectedPayoutSave").textContent="Guardar fecha";
+}
+function editExpectedSettlement(item){
+ if(!item)return;
+ $("expectedPayoutId").value=item.id;
+ $("expectedPayoutDate").value=String(item.fecha_estimada).slice(0,10);
+ $("expectedPayoutTitle").value=item.titulo||"";
+ $("expectedPayoutAmount").value=item.importe_referencia??"";
+ $("expectedPayoutStatus").value=["por_confirmar","informada","no_acreditada"].includes(item.estado_verificacion)?item.estado_verificacion:"por_confirmar";
+ $("expectedPayoutDetail").value=item.detalle||"";
+ $("expectedPayoutSave").textContent="Guardar cambios";
+ $("expectedPayoutDate").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("expectedPayoutForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(PREVIEW_MODE){$("expectedPayoutMessage").textContent="Vista previa: no se guardan cambios de muestra.";return;}
+ const id=$("expectedPayoutId").value;
+ const amount=$("expectedPayoutAmount").value.trim();
+ const payload={
+  fecha_estimada:$("expectedPayoutDate").value,
+  titulo:$("expectedPayoutTitle").value.trim(),
+  importe_referencia:amount===""?null:Number(amount),
+  estado_verificacion:$("expectedPayoutStatus").value,
+  detalle:$("expectedPayoutDetail").value.trim(),
+  actualizado_at:new Date().toISOString()
+ };
+ if(!payload.fecha_estimada||!payload.titulo|| (amount!==""&&(!Number.isFinite(payload.importe_referencia)||payload.importe_referencia<0))){
+  $("expectedPayoutMessage").textContent="Revisá la fecha, el concepto y el importe.";return;
+ }
+ $("expectedPayoutSave").disabled=true;
+ const result=id?await client.from("liquidaciones_esperadas_admin").update(payload).eq("id",id):await client.from("liquidaciones_esperadas_admin").insert(payload);
+ $("expectedPayoutSave").disabled=false;
+ if(result.error){$("expectedPayoutMessage").textContent="No se pudo guardar: "+result.error.message;return;}
+ resetExpectedSettlementForm();
+ $("expectedPayoutMessage").textContent=id?"Registro actualizado.":"Nueva fecha registrada.";
+ await loadExpectedSettlements();
+});
+$("expectedPayoutCancel").addEventListener("click",resetExpectedSettlementForm);
 async function loadCommissionReconciliation(){
  const {data,error}=await client.rpc("obtener_conciliacion_comisiones_admin");
  if(error){$("commissionMessage").textContent="No se pudo cargar la conciliación: "+error.message;$("commissionRows").innerHTML="<tr><td colspan='6' class='empty'>No se pudo cargar la información.</td></tr>";return;}
@@ -333,6 +442,10 @@ async function loadCommissionReconciliation(){
  $("reconPending").textContent=ars(d.comisiones_pendientes);
  $("reconBalance").textContent=ars(d.saldo_no_cobrado);
  $("reconCollected").textContent=ars(d.cobrado_registrado);
+ $("financeGenerated").textContent=ars(d.comisiones_generadas);
+ $("financePending").textContent=ars(d.saldo_no_cobrado);
+ $("financeCollected").textContent=ars(d.cobrado_registrado);
+ $("financeSummaryMessage").textContent="Ingresos de plataforma: solo comisiones generadas y cobros registrados. Las liquidaciones de comercios se informan aparte como referencia.";
  $("reconMpFee").textContent=ars(d.fee_marketplace_reportado);
  $("reconReversed").textContent=ars(d.comisiones_revertidas);
  $("commissionMessage").textContent=d.fee_marketplace_nota||"";
@@ -345,6 +458,11 @@ async function loadDashboard(){
   $("claimCodesCard").classList.remove("hidden");
   $("commissionReconciliation").classList.remove("hidden");
   $("commissionMessage").textContent="MUESTRA FICTICIA: estos importes sirven únicamente para revisar el diseño. No son datos reales.";
+  await loadExpectedSettlements();
+  $("financeGenerated").textContent=ars(1379.26);
+  $("financePending").textContent=ars(1379.26);
+  $("financeCollected").textContent=ars(0);
+  $("financeSummaryMessage").textContent="MUESTRA FICTICIA: estos valores no son datos reales.";
   $("reconGenerated").textContent=ars(1379.26);
   $("reconAccrued").textContent=ars(512);
   $("reconPending").textContent=ars(867.26);
@@ -373,6 +491,7 @@ async function loadDashboard(){
  $("generated").textContent=ars(d.comisiones_generadas);
  $("collected").textContent=ars(d.comisiones_cobradas);
  await loadCommissionReconciliation();
+ await loadExpectedSettlements();
  $("shopsRows").innerHTML=(d.comercios_recientes||[]).map(x=>"<tr><td><strong>"+safe(x.nombre)+"</strong><br><span class='muted'>"+safe(x.rubro||"Sin rubro")+"</span></td><td>"+safe([x.localidad,x.provincia].filter(Boolean).join(", ")||"—")+"</td><td>"+date(x.fecha)+"</td></tr>").join("")||"<tr><td colspan='3' class='empty'>Todavía no hay comercios.</td></tr>";
  $("ordersRows").innerHTML=(d.pedidos_recientes||[]).map(x=>"<tr><td>#"+safe(x.numero)+"<br><span class='muted'>"+date(x.fecha)+"</span></td><td>"+safe(x.comercio||"—")+"</td><td><span class='pill'>"+safe(x.estado)+"</span></td><td>"+ars(x.total)+"</td></tr>").join("")||"<tr><td colspan='4' class='empty'>Todavía no hay pedidos.</td></tr>";
  $("updatedAt").textContent="Actualizado: "+new Date().toLocaleString("es-AR");
