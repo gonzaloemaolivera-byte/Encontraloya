@@ -40,6 +40,9 @@ jobs:
               config = tomllib.load(f)
           assert config["functions"]["mp-marketplace-reconciliation"]["verify_jwt"] is True
           source = Path("supabase/functions/mp-marketplace-reconciliation/index.ts").read_text()
+          assert "x-reconciliation-admin-key" in source
+          assert "MP_RECONCILIATION_ADMIN_KEY" in source
+          assert "constantTimeEqual" in source
           assert 'action === "status"' in source
           assert "Boolean(Deno.env.get" in source
           assert "partial_setup" in source
