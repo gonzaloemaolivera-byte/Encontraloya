@@ -1102,7 +1102,7 @@ function renderProducts() {
     const hasFilter = Boolean(requestedTerm) || selectedCategory !== "Todos";
 
     grid.innerHTML = hasFilter
-      ? '<div class="empty"><strong>No encontramos publicaciones que coincidan con tu búsqueda.</strong><p>Puede que todavía no haya un comercio o profesional que haya publicado eso en Encontralo Ya.</p><p>Probá con una palabra más general, revisá la categoría o buscá también en localidades cercanas.</p><p>Si todavía no aparece, contanos qué necesitás y en qué localidad para ayudarnos a detectar qué oferta falta.</p></div>'
+      ? '<div class="empty"><strong>Todavía no encontramos resultados para esta búsqueda.</strong><p>Puede que aún no haya publicaciones de ese producto o servicio en tu localidad.</p><p>Probá con otra palabra, revisá la categoría o ampliá la búsqueda a localidades cercanas.</p><p><strong>¿No encontraste lo que necesitás?</strong> Contanos qué estás buscando y dónde, para ayudarnos a sumar más comercios y profesionales.</p></div>'
       : '<div class="empty"><strong>Todavía no hay publicaciones disponibles en el catálogo.</strong><p>Podés contarnos qué producto o servicio necesitás y en qué localidad. Eso nos ayuda a detectar qué comercios y profesionales sumar.</p></div>';
 
     missingPanel.classList.remove("hidden");
