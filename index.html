@@ -1048,6 +1048,9 @@ function renderProducts() {
 
   const filtered = allProducts.filter(product => {
     if (isInternalTestBusiness(businessMap.get(product.comercio_id))) return false;
+    // Ocultar el artículo temporal usado para probar el checkout, sin afectar
+    // al comercio real ni a sus publicaciones de servicios.
+    if (normalizeCatalogSearch(product.nombre || "") === "prueba de pago encontralo ya") return false;
     const categoryMatch =
       selectedCategory === "Todos" ||
       (selectedCategory === "Inmuebles"
