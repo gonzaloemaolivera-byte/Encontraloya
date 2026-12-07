@@ -947,34 +947,37 @@ function renderRegisteredBusinessCard(business) {
   const location = [business.localidad, business.provincia].filter(Boolean).join(", ");
   const coverage = String(business.cobertura_localidades || "").trim();
   const description = String(business.que_vende || "").trim();
+  const normalizedBusinessType = normalizeCatalogSearch(rubro + " " + description);
+  const isProfessional = /plomer|pintor|pintura|electricista|gasista|albanil|carpinter|herrero|jardin|manicur|peluquer|barber|cerrajer|flete|mudanza|servicio|fotograf|disen|clase|costura|autoescuela|tecnic/.test(normalizedBusinessType);
+  const directoryLabel = isProfessional ? "Profesional registrado" : "Comercio registrado";
   const whatsapp = whatsappLink(business.telefono, rubro || name, {
     businessName: name,
     location,
-    isService: true
+    isService: isProfessional
   });
 
   return `<article class="product professional-directory-card">
     <div class="product-visual">
-      <div class="product-image-placeholder" aria-label="Profesional registrado">
-        <span aria-hidden="true">🧰</span>
-        <strong>Profesional registrado</strong>
-        <small>Consultá directamente por su servicio</small>
+      <div class="product-image-placeholder" aria-label="${directoryLabel}">
+        <span aria-hidden="true">${isProfessional ? "🧰" : "🏪"}</span>
+        <strong>${directoryLabel}</strong>
+        <small>Consultá directamente qué ofrece</small>
       </div>
-      <span class="publication-badge service">Profesional registrado</span>
+      <span class="publication-badge service">${directoryLabel}</span>
     </div>
     <div class="product-card-content">
       <span class="product-category">${escapeHTML(rubro)}</span>
       <h3>${escapeHTML(name)}</h3>
-      <p class="desc">${escapeHTML(description || "Este prestador está registrado en Encontralo Ya. Consultá qué trabajos realiza y su disponibilidad.")}</p>
+      <p class="desc">${escapeHTML(description || "Perfil registrado en Encontralo Ya. Consultá qué productos o servicios ofrece y su disponibilidad.")}</p>
       <div class="seller-info">
-        <span class="seller-label">Información del prestador</span>
+        <span class="seller-label">Información de contacto</span>
         ${location
           ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">📍</span><span>${escapeHTML(location)}</span></span>`
           : '<span class="seller-fact seller-missing">Localidad no informada</span>'}
         ${coverage
           ? `<span class="seller-fact"><span class="fact-icon" aria-hidden="true">🗺️</span><span><strong>Zona de atención:</strong> ${escapeHTML(coverage)}</span></span>`
           : ""}
-        <span class="seller-fact">Todavía no publicó un servicio; podés consultar directamente.</span>
+        <span class="seller-fact">Perfil registrado en Encontralo Ya.</span>
       </div>
       <div class="product-actions">
         <a class="small-btn" href="#" data-view-business="${escapeHTML(business.id || "")}">Ver perfil</a>
