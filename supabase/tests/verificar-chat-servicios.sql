@@ -102,7 +102,7 @@ $$;
 
 -- El cliente también consulta el estado de su solicitud usando el token privado.
 SET ROLE anon;
-DO $
+DO $$
 DECLARE v_estado jsonb;
 BEGIN
   v_estado := public.obtener_estado_solicitud_cliente(
@@ -122,7 +122,7 @@ BEGIN
     IF SQLERRM='FALLO: la RPC de estado aceptó un token incorrecto' THEN RAISE; END IF;
   END;
 END
-$;
+$$;
 RESET ROLE;
 
 SELECT 'OK: pruebas de seguridad del chat completadas' AS resultado;
