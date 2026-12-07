@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-reconciliation-admin-key",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
@@ -16,6 +16,16 @@ const env = (name: string) => {
   if (!value) throw new Error("Missing environment variable: " + name);
   return value;
 };
+function constantTimeEqual(left: string, right: string) {
+  const a = new TextEncoder().encode(left);
+  const b = new TextEncoder().encode(right);
+  let difference = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    difference |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  }
+  return difference === 0;
+}
 const mpHeaders = (token: string) => ({
   Authorization: "Bearer " + token,
   "Content-Type": "application/json",
@@ -23,6 +33,16 @@ const mpHeaders = (token: string) => ({
 });
 
 async function requireAdmin(req: Request) {
+  // Dashboard/Test de Sandbox puede usar una clave administrativa dedicada.
+  // La verificación JWT del gateway permanece activa y esta clave no se devuelve.
+  const configuredKey = Deno.env.get("MP_RECONCILIATION_ADMIN_KEY") || "";
+  const suppliedKey = req.headers.get("x-reconciliation-admin-key") || "";
+  if (configuredKey && suppliedKey && suppliedKey.length <= 512 &&
+      constantTimeEqual(configuredKey, suppliedKey)) {
+    return "admin-key";
+  }
+
+  // La aplicación conserva la autenticación normal por JWT y correo administrador.
   const authorization = req.headers.get("authorization") || "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) throw new Error("AUTH_REQUIRED");
