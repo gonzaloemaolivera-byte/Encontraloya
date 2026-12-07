@@ -578,7 +578,6 @@ footer strong{color:white}
 </section>
 <section class="panel hidden" id="serviceCustomerChatPanel">
   <h2>Conversación y seguimiento del trabajo</h2>
-  <p class="sub" id="serviceChatBuildMarker">Diagnóstico visible · PR #89 · versión 2</p>
   <p id="serviceCustomerJobState" class="sub">Estado de la solicitud</p>
   <div id="serviceCustomerMessages" class="order-card" style="max-height:260px;overflow:auto"></div>
   <form id="serviceCustomerChatForm">
@@ -1982,7 +1981,7 @@ async function loadCustomerServiceChat() {
  const status=document.getElementById("serviceCustomerChatStatus");
  const job=window.__eyService;
  if(!job?.id||!job?.token){status.textContent="Faltan el número de solicitud o el código de conversación.";return;}
- status.textContent="Consultando la conversación… (versión de diagnóstico PR #89)";
+ status.textContent="Cargando conversación…";
  let s=null;
  try {
   const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
