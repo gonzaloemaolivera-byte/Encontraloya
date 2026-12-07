@@ -23,7 +23,16 @@ CREATE TABLE public.comercios (
 CREATE TABLE public.solicitudes_servicio (
   id uuid PRIMARY KEY,
   comercio_id uuid NOT NULL REFERENCES public.comercios(id),
-  token_cliente_chat uuid NOT NULL UNIQUE
+  token_cliente_chat uuid NOT NULL UNIQUE,
+  estado text NOT NULL DEFAULT 'pendiente',
+  importe_acordado numeric,
+  precio_propuesto_prestador numeric,
+  precio_aceptado boolean NOT NULL DEFAULT false,
+  llegada_prestador_at timestamptz,
+  llegada_cliente_confirmada_at timestamptz,
+  trabajo_terminado_prestador_at timestamptz,
+  pago_cliente_confirmado_at timestamptz,
+  pago_prestador_confirmado_at timestamptz
 );
 CREATE TABLE public.mensajes_servicio (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -79,7 +88,33 @@ BEGIN
 END;
 $function$;
 
+-- Reproducción de la RPC de estado usada por la interfaz del cliente.
+CREATE OR REPLACE FUNCTION public.obtener_estado_solicitud_cliente(p_solicitud_id uuid, p_token uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE v_s public.solicitudes_servicio%rowtype;
+BEGIN
+  SELECT * INTO v_s
+  FROM public.solicitudes_servicio
+  WHERE id=p_solicitud_id AND token_cliente_chat=p_token;
+  IF NOT FOUND THEN RAISE EXCEPTION 'No tenés acceso a esta solicitud'; END IF;
+  RETURN jsonb_build_object(
+    'estado',v_s.estado,'precio_aceptado',v_s.precio_aceptado,
+    'precio_propuesto_prestador',v_s.precio_propuesto_prestador,'importe_acordado',v_s.importe_acordado,
+    'llegada_prestador_at',v_s.llegada_prestador_at,
+    'llegada_cliente_confirmada_at',v_s.llegada_cliente_confirmada_at,
+    'trabajo_terminado_prestador_at',v_s.trabajo_terminado_prestador_at,
+    'pago_cliente_confirmado_at',v_s.pago_cliente_confirmado_at,
+    'pago_prestador_confirmado_at',v_s.pago_prestador_confirmado_at
+  );
+END;
+$function$;
+
 GRANT USAGE ON SCHEMA public, auth TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.listar_mensajes_servicio(uuid,uuid) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.obtener_estado_solicitud_cliente(uuid,uuid) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.enviar_mensaje_servicio_prestador(uuid,text) TO authenticated;
