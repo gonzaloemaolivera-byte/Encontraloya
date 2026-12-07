@@ -996,6 +996,8 @@ function renderProducts() {
       catalogTextMatches(searchableText, term) && locationMatch;
   });
 
+  status.textContent = `${filtered.length} publicación(es) encontrada(s) con los filtros aplicados.`;
+
   if (!filtered.length) {
     const missingPanel = document.getElementById("missingActivityPanel");
     const activityInput = document.getElementById("missingActivityName");
@@ -1046,7 +1048,6 @@ function renderProducts() {
           : (product.imagen_url
           ? `<img class="product-image" src="${escapeHTML(product.imagen_url)}" alt="Foto de ${escapeHTML(product.nombre || "publicación")}" loading="lazy">`
           : `<div class="product-image-placeholder" aria-label="Publicación sin foto"><span aria-hidden="true">${isProperty ? "🏠" : (isService ? "🧰" : "🛍️")}</span><strong>${isProperty ? "Inmueble publicado" : (isService ? "Servicio publicado" : "Producto publicado")}</strong><small>Consultá los detalles al anunciante</small></div>`)}
-        }
         <span class="publication-badge ${isProperty || isService ? "service" : "item"}">${isProperty ? (product.operacion_inmueble === "alquiler" ? "Inmueble · Alquiler" : "Inmueble · Venta") : (isService ? "Servicio / trabajo" : "Producto")}</span>
       </div>
       <div class="product-card-content">
