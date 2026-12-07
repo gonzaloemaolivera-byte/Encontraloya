@@ -1022,13 +1022,20 @@ function isInternalTestBusiness(business) {
 
   // Ocultar los registros de prueba confirmados, sin borrar ni modificar
   // comercios o publicaciones en Supabase.
+  const category = normalizeCatalogSearch(business.rubro || "");
   const isOriginalTestRecord = name.includes("registro de prueba") &&
     presentation.includes("registro de prueba del sistema") &&
     locality === "prueba" &&
     province === "prueba";
   const isDemoHardwareStore = name === "ferreteria demo";
+  const isTestCementSeller = name === "comercio de prueba encontralo ya";
+  const isTestFerreteriaProfile = name === "prueba encontralo ya";
+  const isPlaceholderLocationProfile =
+    locality === "x" && province === "x" && category === "ferreteria";
 
-  return isOriginalTestRecord || isDemoHardwareStore;
+  return isOriginalTestRecord || isDemoHardwareStore ||
+    isTestCementSeller || isTestFerreteriaProfile ||
+    isPlaceholderLocationProfile;
 }
 
 function renderProducts() {
