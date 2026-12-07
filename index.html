@@ -1020,12 +1020,15 @@ function isInternalTestBusiness(business) {
   const locality = normalizeCatalogSearch(business.localidad || "");
   const province = normalizeCatalogSearch(business.provincia || "");
 
-  // Excluir únicamente el registro de prueba identificado por sus cuatro
-  // marcas; no afecta comercios reales ni modifica datos en Supabase.
-  return name.includes("registro de prueba") &&
+  // Ocultar los registros de prueba confirmados, sin borrar ni modificar
+  // comercios o publicaciones en Supabase.
+  const isOriginalTestRecord = name.includes("registro de prueba") &&
     presentation.includes("registro de prueba del sistema") &&
     locality === "prueba" &&
     province === "prueba";
+  const isDemoHardwareStore = name === "ferreteria demo";
+
+  return isOriginalTestRecord || isDemoHardwareStore;
 }
 
 function renderProducts() {
