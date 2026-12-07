@@ -100,4 +100,29 @@ BEGIN
 END
 $$;
 
+-- El cliente también consulta el estado de su solicitud usando el token privado.
+SET ROLE anon;
+DO $
+DECLARE v_estado jsonb;
+BEGIN
+  v_estado := public.obtener_estado_solicitud_cliente(
+    '30000000-0000-0000-0000-000000000001',
+    '40000000-0000-0000-0000-000000000001'
+  );
+  IF v_estado->>'estado' <> 'pendiente' THEN
+    RAISE EXCEPTION 'FALLO: el cliente no recibió el estado esperado';
+  END IF;
+  BEGIN
+    PERFORM public.obtener_estado_solicitud_cliente(
+      '30000000-0000-0000-0000-000000000001',
+      '49999999-0000-0000-0000-000000000099'
+    );
+    RAISE EXCEPTION 'FALLO: la RPC de estado aceptó un token incorrecto';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='FALLO: la RPC de estado aceptó un token incorrecto' THEN RAISE; END IF;
+  END;
+END
+$;
+RESET ROLE;
+
 SELECT 'OK: pruebas de seguridad del chat completadas' AS resultado;
