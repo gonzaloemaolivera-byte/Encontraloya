@@ -4,12 +4,13 @@ Esta función es administrativa y de solo uso interno. No crea pagos, no reinten
 
 ## Seguridad y credenciales
 
-La función `mp-marketplace-reconciliation` exige un JWT válido de Supabase y vuelve a validar que el usuario autenticado sea `administracionencontraloya@gmail.com`. Nunca enviar credenciales de Mercado Pago por chat, navegador público o repositorio.
+La función `mp-marketplace-reconciliation` conserva `verify_jwt = true` en el gateway. Para las invocaciones desde la aplicación exige un JWT válido de Supabase y valida que el usuario sea `administracionencontraloya@gmail.com`. Para invocaciones manuales desde Supabase Dashboard/Test en Sandbox, admite además el encabezado `x-reconciliation-admin-key`, comparado en tiempo constante con `MP_RECONCILIATION_ADMIN_KEY`. Esta clave concede acceso administrativo a todas las acciones de esta función: generarla con al menos 32 caracteres aleatorios, guardarla solo en Secrets y nunca enviarla por chat, navegador público o repositorio.
 
 Configurar en **Supabase > Edge Functions > Secrets**:
 
 - `MP_PLATFORM_ACCESS_TOKEN`: Access Token de producción de la **cuenta integradora de Encontralo Ya**. No usar el token OAuth de ningún comercio.
 - `MP_MARKETPLACE_REPORT_EMAIL`: correo de administración que recibirá el aviso del reporte (debe ser un buzón controlado por la plataforma).
+- `MP_RECONCILIATION_ADMIN_KEY`: clave aleatoria privada para invocaciones administrativas desde Dashboard/Test en Sandbox; no es el Access Token de Mercado Pago.
 - `MP_MARKETPLACE_REPORT_STRUCTURE_ID`: se completa con el ID devuelto por la acción `setup`.
 - `MP_MARKETPLACE_REPORT_NOTIFIER_ID`: se completa con el ID devuelto por la acción `setup`.
 
@@ -17,7 +18,7 @@ Las variables de Supabase `SUPABASE_URL`, `SUPABASE_ANON_KEY` y `SUPABASE_SERVIC
 
 ## Consultar el estado de configuración (sin modificar nada)
 
-Con sesión iniciada como administrador, invocar la Edge Function con:
+Desde Dashboard > Edge Functions > `mp-marketplace-reconciliation` > Test, mantener POST, agregar el encabezado `x-reconciliation-admin-key` con el valor de `MP_RECONCILIATION_ADMIN_KEY` y enviar el cuerpo siguiente. El gateway sigue requiriendo su clave pública de proyecto en `Authorization`/`apikey`.
 
 ```json
 { "action": "status" }
@@ -29,7 +30,7 @@ La acción `setup` crea solamente los recursos cuyos IDs todavía no estén conf
 
 ## Flujo de configuración inicial (una sola vez)
 
-Con sesión iniciada como administrador, invocar la Edge Function con:
+Desde Dashboard > Edge Functions > `mp-marketplace-reconciliation` > Test, mantener POST, agregar el encabezado `x-reconciliation-admin-key` con el valor de `MP_RECONCILIATION_ADMIN_KEY` y enviar el cuerpo siguiente. El gateway sigue requiriendo su clave pública de proyecto en `Authorization`/`apikey`.
 
 ```json
 { "action": "setup" }
