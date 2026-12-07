@@ -921,7 +921,9 @@ const SEARCH_SYNONYMS = [
   ["plomero", "plomeria", "gasista", "sanitarista"],
   ["electricista", "electricidad", "electrico"],
   ["albanil", "albanileria", "construccion", "obra"],
-  ["pintor", "pintura", "pintureria", "pinturerias"],
+  // Oficio de pintor: no incluir pinturerías, que son comercios y no prestadores.
+  ["pintor", "pintura"],
+  ["pintureria", "pinturerias"],
   ["jardinero", "jardineria", "parquero", "cortar pasto", "corte de pasto"],
   ["manicura", "manicuria", "unas", "nail", "esmaltado"],
   ["peluqueria", "peluquero", "barberia", "barbero"],
