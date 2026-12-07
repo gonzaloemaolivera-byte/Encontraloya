@@ -977,12 +977,18 @@ function renderProducts() {
       business?.cobertura_localidades
     ].filter(Boolean).join(" ");
 
-    const locationText = [
-      business?.localidad,
-      business?.provincia,
-      business?.cobertura_localidades,
-      product.ubicacion_referencia
-    ].filter(Boolean).join(" ");
+    // El filtro debe representar dónde está la publicación o dónde se presta
+    // el servicio, no solamente la localidad administrativa del comercio.
+    // Los inmuebles se filtran exclusivamente por su ubicación publicada.
+    // Los servicios también contemplan las zonas de cobertura del prestador.
+    // Los productos comunes usan la ubicación propia si existe y, si no,
+    // la localidad del comercio que los ofrece.
+    const locationParts = product.tipo === "inmueble"
+      ? [product.ubicacion_referencia]
+      : product.tipo === "servicio"
+        ? [business?.localidad, business?.cobertura_localidades]
+        : [product.ubicacion_referencia, business?.localidad];
+    const locationText = locationParts.filter(Boolean).join(" ");
     const locationMatch = !locationTerm ||
       normalizeCatalogSearch(locationText).includes(locationTerm);
 
