@@ -1013,6 +1013,32 @@ function renderRegisteredBusinessCard(business) {
   </article>`;
 }
 
+function isInternalTestBusiness(business) {
+  if (!business) return false;
+  const name = normalizeCatalogSearch(business.nombre || "");
+  const presentation = normalizeCatalogSearch(business.que_vende || "");
+  const locality = normalizeCatalogSearch(business.localidad || "");
+  const province = normalizeCatalogSearch(business.provincia || "");
+
+  // Ocultar los registros de prueba confirmados, sin borrar ni modificar
+  // comercios o publicaciones en Supabase.
+  const category = normalizeCatalogSearch(business.rubro || "");
+  const isOriginalTestRecord = name.includes("registro de prueba") &&
+    presentation.includes("registro de prueba del sistema") &&
+    locality === "prueba" &&
+    province === "prueba";
+  const isDemoHardwareStore = name === "ferreteria demo";
+  const isTestCementSeller = name === "comercio de prueba encontralo ya";
+  const isTestFerreteriaProfile = name === "prueba encontralo ya" ||
+    name === "prueba encontrarlo ya";
+  const isPlaceholderLocationProfile =
+    locality === "x" && province === "x" && category === "ferreteria";
+
+  return isOriginalTestRecord || isDemoHardwareStore ||
+    isTestCementSeller || isTestFerreteriaProfile ||
+    isPlaceholderLocationProfile;
+}
+
 function renderProducts() {
   const term = normalizeCatalogSearch(searchInput.value);
   const locationTerm = normalizeCatalogSearch(locationInput.value);
@@ -1021,6 +1047,10 @@ function renderProducts() {
   );
 
   const filtered = allProducts.filter(product => {
+    if (isInternalTestBusiness(businessMap.get(product.comercio_id))) return false;
+    // Ocultar el artículo temporal usado para probar el checkout, sin afectar
+    // al comercio real ni a sus publicaciones de servicios.
+    if (normalizeCatalogSearch(product.nombre || "") === "prueba de pago encontralo ya") return false;
     const categoryMatch =
       selectedCategory === "Todos" ||
       (selectedCategory === "Inmuebles"
@@ -1074,6 +1104,7 @@ function renderProducts() {
   const hasDirectorySearch = Boolean(term) || selectedCategory !== "Todos";
   const filteredBusinesses = hasDirectorySearch && selectedCategory !== "Inmuebles"
     ? allBusinesses.filter(business => {
+        if (isInternalTestBusiness(business)) return false;
         const businessText = [business.nombre, business.rubro, business.que_vende]
           .filter(Boolean).join(" ");
         const categoryText = [business.rubro, business.que_vende]
@@ -1613,7 +1644,7 @@ async function loadCatalog() {
       const sharedBusinessId = sharedParams.get("comercio");
       if (sharedBusinessId) {
         const sharedBusiness = allBusinesses.find(item => String(item.id) === String(sharedBusinessId));
-        if (sharedBusiness) openBusinessProfile(sharedBusiness.id);
+        if (sharedBusiness && !isInternalTestBusiness(sharedBusiness)) openBusinessProfile(sharedBusiness.id);
         else status.textContent = "No encontramos ese comercio.";
       }
     }
