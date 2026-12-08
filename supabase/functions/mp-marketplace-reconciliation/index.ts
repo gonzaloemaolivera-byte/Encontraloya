@@ -235,9 +235,18 @@ Deno.serve(async (req: Request) => {
       const operational = payment.datos_operativos || {};
       const paymentId = String(operational.payment_id || "");
       const collectorId = String(operational.collector_id || "");
-      const expectedFee = money(operational.marketplace_fee);
+
+      // La tabla de comisiones es la fuente contable principal. El campo
+      // operativo del pago se conserva como respaldo para registros históricos.
+      const { data: commission, error: commissionError } = await admin
+        .from("comisiones")
+        .select("importe_comision")
+        .eq("pedido_id", orderId)
+        .maybeSingle();
+      if (commissionError) throw commissionError;
+      const expectedFee = money(commission?.importe_comision ?? operational.marketplace_fee);
       if (!paymentId || !collectorId || !Number.isFinite(expectedFee)) {
-        return reply(409, { ok: false, message: "El pago no tiene los datos necesarios para conciliar." });
+        return reply(409, { ok: false, message: "El pago no tiene una comisión registrada y datos suficientes para conciliar." });
       }
       const statement = await mpRequest(token, REPORT_API + "/statements/" + encodeURIComponent(statementId));
       if (String(statement?.status || "").toLowerCase() !== "available") {
