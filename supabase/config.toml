@@ -20,3 +20,7 @@ verify_jwt = true
 
 [functions.mp-oauth-disconnect]
 verify_jwt = true
+
+# Conciliación financiera: requiere JWT y valida además el email de administración.
+[functions.mp-marketplace-reconciliation]
+verify_jwt = true
