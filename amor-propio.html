@@ -50,7 +50,18 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 </div></div>
 </section>
 <section id="tab-agenda" class="hidden"><div class="panel"><div class="panel-head"><h2>Agenda de turnos</h2><span class="pill">Vista de consulta</span></div><div id="agendaContent" class="empty">Cargando agenda…</div></div></section>
-<section id="tab-seguimiento" class="hidden"><div class="panel"><div class="panel-head"><h2>Seguimiento de clientas</h2><span class="pill">Vista de consulta</span></div><div id="clientsContent" class="empty">Cargando clientas…</div></div></section>
+<section id="tab-seguimiento" class="hidden"><div class="panel">
+<div class="panel-head"><h2>Agregar una clienta</h2><span class="pill">Nuevo registro</span></div>
+<form id="clientForm">
+<div class="field"><label for="clientName">Nombre y apellido *</label><input id="clientName" maxlength="120" required placeholder="Ej. María Pérez"></div>
+<div class="field"><label for="clientPhone">Teléfono / WhatsApp</label><input id="clientPhone" type="tel" maxlength="40" placeholder="Ej. 11 1234 5678"></div>
+<div class="field"><label for="clientPrefs">Preferencias</label><input id="clientPrefs" maxlength="500" placeholder="Colores, servicios habituales…"></div>
+<div class="field"><label for="clientNotes">Notas internas</label><input id="clientNotes" maxlength="1000" placeholder="Información útil para la atención"></div>
+<div class="field"><label for="clientMaintenance">Cada cuántos días suele volver (opcional)</label><input id="clientMaintenance" type="number" min="1" max="365" placeholder="Ej. 21"></div>
+<label style="display:flex;gap:9px;align-items:flex-start;font-size:.84rem;margin:12px 0"><input id="clientWhatsApp" type="checkbox" style="margin-top:3px"> La clienta autorizó recibir recordatorios por WhatsApp.</label>
+<button id="saveClientBtn" class="primary" type="submit">Guardar clienta</button><div id="clientFormMsg" class="msg" role="status"></div>
+</form></div>
+<div class="panel"><div class="panel-head"><h2>Seguimiento de clientas</h2><span class="pill">Listado</span></div><div id="clientsContent" class="empty">Cargando clientas…</div></div></section>
 <div id="appMsg" class="msg" role="status"></div>
 </section>
 </main><footer>Amor Propio Nails & Beauty · Herramienta privada de gestión</footer>
@@ -91,6 +102,7 @@ async function enter(s){session=s;localStorage.setItem(STORE,JSON.stringify(s));
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;msg("loginMsg","Verificando acceso…");try{const r=await fetch(URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||"No se pudo iniciar sesión.");await enter(d)}catch(e){msg("loginMsg",e.message,"error")}finally{$("loginBtn").disabled=false}});
 $("logout").addEventListener("click",async()=>{try{await api("/auth/v1/logout",{method:"POST"})}catch{}localStorage.removeItem(STORE);session=null;showLogin();msg("loginMsg","Sesión cerrada.")});
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
+$("clientForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveClientBtn");btn.disabled=true;msg("clientFormMsg","Guardando clienta…");try{const name=$("clientName").value.trim();const phone=$("clientPhone").value.trim();const days=$("clientMaintenance").value.trim();if(!name)throw new Error("Ingresá el nombre de la clienta.");if(days&&(Number(days)<1||Number(days)>365||!Number.isInteger(Number(days))))throw new Error("El mantenimiento debe ser un número entero entre 1 y 365 días.");await api("/rest/v1/ap_clientas",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre:name,telefono:phone||null,preferencias:$("clientPrefs").value.trim()||null,notas:$("clientNotes").value.trim()||null,mantenimiento_dias:days?Number(days):null,whatsapp_recordatorios:$("clientWhatsApp").checked})});$("clientForm").reset();msg("clientFormMsg","Clienta guardada correctamente.","ok");await loadClients();await loadDashboard()}catch(err){msg("clientFormMsg",err.message,"error")}finally{btn.disabled=false}});
 try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved?.access_token){session=saved;const v=await fetch(URL+"/auth/v1/user",{headers:{apikey:KEY,Authorization:"Bearer "+session.access_token}});if(v.ok){showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}else{localStorage.removeItem(STORE);showLogin()}}}catch{localStorage.removeItem(STORE);showLogin()}
 })();
 </script></body></html>
