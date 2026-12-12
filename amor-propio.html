@@ -49,7 +49,19 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="shortcut"><b>⚙️ Configuración</b><span>Datos del negocio · próxima etapa</span></div>
 </div></div>
 </section>
-<section id="tab-agenda" class="hidden"><div class="panel"><div class="panel-head"><h2>Agenda de turnos</h2><span class="pill">Vista de consulta</span></div><div id="agendaContent" class="empty">Cargando agenda…</div></div></section>
+<section id="tab-agenda" class="hidden">
+<div class="panel"><div class="panel-head"><h2>Agendar un turno</h2><span class="pill">Nuevo turno</span></div>
+<form id="appointmentForm">
+<div class="field"><label for="appointmentClient">Clienta *</label><select id="appointmentClient" required><option value="">Seleccioná una clienta</option></select></div>
+<div class="field"><label for="appointmentService">Servicio</label><select id="appointmentService"><option value="">Otro / duración de 60 minutos</option></select></div>
+<div class="field"><label for="appointmentDate">Fecha y hora *</label><input id="appointmentDate" type="datetime-local" required></div>
+<div class="field"><label for="appointmentPrice">Precio del turno (ARS) *</label><input id="appointmentPrice" type="number" min="0" step="0.01" required value="0"></div>
+<div class="field"><label for="appointmentDeposit">Seña (ARS)</label><input id="appointmentDeposit" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="appointmentPayment">Medio de pago de la seña</label><select id="appointmentPayment"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></div>
+<div class="field"><label for="appointmentNotes">Notas</label><input id="appointmentNotes" maxlength="1000" placeholder="Detalles del turno (opcional)"></div>
+<button id="saveAppointmentBtn" class="primary" type="submit">Guardar turno</button><div id="appointmentMsg" class="msg" role="status"></div>
+</form></div>
+<div class="panel"><div class="panel-head"><h2>Agenda de turnos</h2><span class="pill">Listado</span></div><div id="agendaContent" class="empty">Cargando agenda…</div></div></section>
 <section id="tab-seguimiento" class="hidden"><div class="panel">
 <div class="panel-head"><h2>Agregar una clienta</h2><span class="pill">Nuevo registro</span></div>
 <form id="clientForm">
@@ -87,7 +99,26 @@ async function loadDashboard(){
  $("saldo").textContent=money(d.saldo_pendiente_hoy);$("clientas").textContent=d.total_clientas??0;$("contactar").textContent=d.clientas_para_contactar??0;
  $("stock").textContent=(Number(d.alertas_stock_ropa||0)+Number(d.alertas_stock_belleza||0));
 }
+async function loadAppointmentOptions(){
+ const [clients,services]=await Promise.all([
+ api("/rest/v1/ap_clientas?select=id,nombre&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=500"),
+ api("/rest/v1/ap_servicios?select=id,nombre,precio,duracion_minutos&comercio_id=eq."+COMERCIO+"&activo=eq.true&order=nombre.asc&limit=200")
+ ]);
+ $("appointmentClient").innerHTML='<option value="">Seleccioná una clienta</option>'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join("");
+ $("appointmentService").innerHTML='<option value="">Otro / duración de 60 minutos</option>'+services.map(x=>'<option value="'+esc(x.id)+'" data-price="'+Number(x.precio||0)+'">'+esc(x.nombre)+' · '+Number(x.duracion_minutos||60)+' min</option>').join("");
+}
+$("appointmentService").addEventListener("change",()=>{const o=$("appointmentService").selectedOptions[0];if(o?.dataset.price!==undefined)$("appointmentPrice").value=o.dataset.price});
+$("appointmentForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveAppointmentBtn");btn.disabled=true;msg("appointmentMsg","Guardando turno…");try{
+ const startDate=new Date($("appointmentDate").value);const price=Number($("appointmentPrice").value);const deposit=Number($("appointmentDeposit").value);
+ if(!Number.isFinite(startDate.getTime()))throw new Error("Elegí una fecha y hora válidas.");
+ if(startDate.getTime()<Date.now()-60000)throw new Error("La fecha del turno no puede estar en el pasado.");
+ if(!Number.isFinite(price)||price<0||!Number.isFinite(deposit)||deposit<0||deposit>price)throw new Error("Revisá el precio y la seña.");
+ const payload={p_comercio_id:COMERCIO,p_clienta_id:$("appointmentClient").value,p_servicio_id:$("appointmentService").value||null,p_inicio:startDate.toISOString(),p_precio:price,p_sena:deposit,p_medio_pago_sena:$("appointmentPayment").value,p_notas:$("appointmentNotes").value.trim()||null};
+ await api("/rest/v1/rpc/ap_registrar_turno",{method:"POST",body:JSON.stringify(payload)});
+ $("appointmentForm").reset();$("appointmentPrice").value="0";msg("appointmentMsg","Turno guardado. Quedó pendiente de confirmación.","ok");await loadAgenda();await loadDashboard();
+ }catch(err){msg("appointmentMsg",err.message,"error")}finally{btn.disabled=false}});
 async function loadAgenda(){
+ await loadAppointmentOptions();
  const rows=await api("/rest/v1/ap_agenda_detalle?select=fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
  if(!rows.length){$("agendaContent").className="empty";$("agendaContent").textContent="Todavía no hay turnos cargados.";return}
  $("agendaContent").className="tablewrap";$("agendaContent").innerHTML="<table><thead><tr><th>Horario</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Saldo</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.fecha_inicio).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+"</td><td>"+esc(x.clienta_nombre||"—")+"</td><td>"+esc(x.servicio_nombre||"—")+"</td><td>"+esc(x.estado||"—")+"</td><td>"+money(x.saldo_pendiente)+"</td></tr>").join("")+"</tbody></table>";
