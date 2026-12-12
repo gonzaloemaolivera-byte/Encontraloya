@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6d3d68">
+<title>Amor Propio | Gestión</title>
+<style>
+:root{--plum:#603b60;--rose:#bd789c;--pink:#f7eaf1;--ink:#332b36;--muted:#786e7b;--line:#eadfe8;--bg:#fbf7fa;--white:#fff;--green:#287653;--shadow:0 12px 32px #53304c12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+header{background:linear-gradient(120deg,#50334f,#895879);color:white;padding:18px 0}.wrap{width:min(1080px,calc(100% - 28px));margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;font-size:1.2rem;letter-spacing:-.4px}.subbrand{font-size:.78rem;color:#f4dfed}.logout{border:1px solid #ffffff88;color:white;background:#ffffff14;border-radius:10px;padding:9px 12px;font-weight:750}
+main{padding:24px 0 48px}.login{max-width:440px;margin:36px auto;background:white;padding:24px;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}h1{font-size:1.6rem;line-height:1.15;margin:0 0 7px;color:var(--plum)}h2{font-size:1.1rem;margin:0 0 6px;color:var(--plum)}p{margin:0 0 16px;color:var(--muted);font-size:.92rem}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:.84rem;font-weight:800}.field input{border:1px solid #d8cbd7;border-radius:11px;padding:13px;background:#fff;width:100%}.primary{background:var(--plum);color:white;border:0;border-radius:11px;padding:13px 17px;font-weight:850;min-height:46px}.primary:disabled{opacity:.6}.msg{font-size:.85rem;color:var(--muted);margin-top:12px;min-height:20px}.msg.error{color:#a52d43}.msg.ok{color:var(--green)}
+.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin:8px 0 20px}.welcome p{margin:0}.today{font-size:.82rem;color:var(--muted);white-space:nowrap}
+.nav{display:flex;gap:8px;overflow:auto;padding:0 0 12px;margin-bottom:15px}.nav button{white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:white;padding:10px 15px;color:var(--plum);font-weight:800}.nav button.active{background:var(--plum);color:white;border-color:var(--plum)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);min-width:0}.metric small{display:block;color:var(--muted);font-weight:700;font-size:.78rem;min-height:34px}.metric strong{display:block;font-size:1.55rem;letter-spacing:-.6px;color:var(--plum);overflow-wrap:anywhere}.metric em{font-style:normal;font-size:.76rem;color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px;box-shadow:var(--shadow)}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.pill{display:inline-flex;background:var(--pink);color:var(--plum);border-radius:999px;padding:5px 10px;font-size:.75rem;font-weight:850}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shortcut{display:block;text-align:left;border:1px solid var(--line);background:#fffafd;border-radius:14px;padding:14px;color:var(--ink)}.shortcut b{display:block;color:var(--plum);margin-bottom:3px}.shortcut span{font-size:.8rem;color:var(--muted)}
+.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:580px;font-size:.86rem}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+.empty{padding:24px;text-align:center;background:#fffafd;border:1px dashed #d9c5d6;border-radius:14px;color:var(--muted)}
+footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome{align-items:flex-start;flex-direction:column}.metric{padding:14px}.metric strong{font-size:1.4rem}}
+@media(max-width:420px){.cards{grid-template-columns:1fr 1fr}.login{padding:20px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div><div class="brand">✿ Amor Propio</div><div class="subbrand">Nails & Beauty · Gestión del negocio</div></div><button id="logout" class="logout hidden">Cerrar sesión</button></div></header>
+<main class="wrap">
+<section id="loginView" class="login"><h1>Tu espacio de trabajo</h1><p>Ingresá con la cuenta autorizada para administrar Amor Propio Nails & Beauty.</p>
+<form id="loginForm"><div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginBtn" class="primary" type="submit" style="width:100%">Ingresar al panel</button><div id="loginMsg" class="msg" role="status"></div></form></section>
+<section id="appView" class="hidden">
+<div class="welcome"><div><h1>Hola, Verónica ✨</h1><p>Este es el resumen de tu negocio para hoy.</p></div><div class="today" id="todayLabel"></div></div>
+<nav class="nav" aria-label="Secciones"><button class="active" data-tab="inicio">Inicio</button><button data-tab="agenda">Agenda</button><button data-tab="seguimiento">Clientas</button></nav>
+<section id="tab-inicio">
+<div class="grid">
+<div class="metric"><small>Turnos de hoy</small><strong id="turnos">—</strong><em id="pendientes">— por confirmar</em></div>
+<div class="metric"><small>Ingresos de hoy</small><strong id="ingresos">—</strong><em>Registrados en caja</em></div>
+<div class="metric"><small>Egresos de hoy</small><strong id="egresos">—</strong><em>Registrados en caja</em></div>
+<div class="metric"><small>Resultado de caja</small><strong id="neto">—</strong><em>Ingresos menos egresos</em></div>
+<div class="metric"><small>Saldo pendiente de turnos</small><strong id="saldo">—</strong><em>De turnos de hoy</em></div>
+<div class="metric"><small>Clientas registradas</small><strong id="clientas">—</strong><em>Base de clientas</em></div>
+<div class="metric"><small>Clientas para contactar</small><strong id="contactar">—</strong><em>Seguimiento sugerido</em></div>
+<div class="metric"><small>Alertas de stock</small><strong id="stock">—</strong><em>Ropa + insumos de belleza</em></div>
+</div>
+<div class="panel"><div class="panel-head"><h2>Accesos rápidos</h2><span class="pill">Panel privado</span></div><div class="cards">
+<button class="shortcut" data-tab="agenda"><b>📅 Agenda</b><span>Revisar los turnos del día</span></button>
+<button class="shortcut" data-tab="seguimiento"><b>💗 Clientas</b><span>Ver a quién contactar</span></button>
+<div class="shortcut"><b>💅 Belleza</b><span>Servicios e insumos · próxima etapa</span></div>
+<div class="shortcut"><b>👚 Ropa</b><span>Productos y variantes · próxima etapa</span></div>
+<div class="shortcut"><b>💰 Caja</b><span>Movimientos y cierres · próxima etapa</span></div>
+<div class="shortcut"><b>⚙️ Configuración</b><span>Datos del negocio · próxima etapa</span></div>
+</div></div>
+</section>
+<section id="tab-agenda" class="hidden"><div class="panel"><div class="panel-head"><h2>Agenda de turnos</h2><span class="pill">Vista de consulta</span></div><div id="agendaContent" class="empty">Cargando agenda…</div></div></section>
+<section id="tab-seguimiento" class="hidden"><div class="panel"><div class="panel-head"><h2>Seguimiento de clientas</h2><span class="pill">Vista de consulta</span></div><div id="clientsContent" class="empty">Cargando clientas…</div></div></section>
+<div id="appMsg" class="msg" role="status"></div>
+</section>
+</main><footer>Amor Propio Nails & Beauty · Herramienta privada de gestión</footer>
+<script>
+(()=>{"use strict";
+const URL="https://egvchkzktjaitskcqlnr.supabase.co";
+const KEY="sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj";
+const COMERCIO="e7a3f7ff-6723-4f74-880f-10eb276a36e6";
+const STORE="amor_propio_panel_session";
+const $=id=>document.getElementById(id);
+let session=null;
+const money=v=>new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Number(v||0));
+const msg=(id,t,kind="")=>{$(id).textContent=t;$(id).className="msg "+kind};
+async function api(path,opts={}){const res=await fetch(URL+path,{...opts,headers:{apikey:KEY,Authorization:"Bearer "+session.access_token,"Content-Type":"application/json",...(opts.headers||{})}});const body=await res.text();let data;try{data=body?JSON.parse(body):null}catch{data=body}if(!res.ok)throw new Error(data?.message||data?.msg||data?.error_description||("Error "+res.status));return data}
+function showApp(){ $("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logout").classList.remove("hidden");$("todayLabel").textContent=new Intl.DateTimeFormat("es-AR",{dateStyle:"full"}).format(new Date())}
+function showLogin(){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("logout").classList.add("hidden")}
+async function loadDashboard(){
+ const rows=await api("/rest/v1/ap_panel_inicio?select=*&comercio_id=eq."+COMERCIO);
+ if(!rows.length)throw new Error("La cuenta ingresó, pero no tiene acceso al panel de Amor Propio. Hay que verificar el usuario autorizado.");
+ const d=rows[0];
+ $("turnos").textContent=d.turnos_hoy??0;$("pendientes").textContent=(d.turnos_por_confirmar??0)+" por confirmar";
+ $("ingresos").textContent=money(d.ingresos_hoy);$("egresos").textContent=money(d.egresos_hoy);$("neto").textContent=money(d.neto_caja_hoy);
+ $("saldo").textContent=money(d.saldo_pendiente_hoy);$("clientas").textContent=d.total_clientas??0;$("contactar").textContent=d.clientas_para_contactar??0;
+ $("stock").textContent=(Number(d.alertas_stock_ropa||0)+Number(d.alertas_stock_belleza||0));
+}
+async function loadAgenda(){
+ const rows=await api("/rest/v1/ap_agenda_detalle?select=fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
+ if(!rows.length){$("agendaContent").className="empty";$("agendaContent").textContent="Todavía no hay turnos cargados.";return}
+ $("agendaContent").className="tablewrap";$("agendaContent").innerHTML="<table><thead><tr><th>Horario</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Saldo</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.fecha_inicio).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+"</td><td>"+esc(x.clienta_nombre||"—")+"</td><td>"+esc(x.servicio_nombre||"—")+"</td><td>"+esc(x.estado||"—")+"</td><td>"+money(x.saldo_pendiente)+"</td></tr>").join("")+"</tbody></table>";
+}
+async function loadClients(){
+ const rows=await api("/rest/v1/ap_clientas_seguimiento?select=nombre,telefono,visitas_realizadas,ultima_visita,proximo_mantenimiento_sugerido,proximo_turno,resultado_ultimo_contacto,estado_mantenimiento&comercio_id=eq."+COMERCIO+"&order=proximo_mantenimiento_sugerido.asc.nullslast&limit=100");
+ if(!rows.length){$("clientsContent").className="empty";$("clientsContent").textContent="Todavía no hay clientas cargadas. Cuando registres las primeras, aparecerán acá.";return}
+ $("clientsContent").className="tablewrap";$("clientsContent").innerHTML="<table><thead><tr><th>Clienta</th><th>Teléfono</th><th>Visitas</th><th>Última visita</th><th>Seguimiento</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+esc(x.nombre||"—")+"</td><td>"+esc(x.telefono||"—")+"</td><td>"+(x.visitas_realizadas||0)+"</td><td>"+(x.ultima_visita?new Date(x.ultima_visita).toLocaleDateString("es-AR"):"—")+"</td><td>"+esc(x.estado_mantenimiento||"—")+"</td></tr>").join("")+"</tbody></table>";
+}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function enter(s){session=s;localStorage.setItem(STORE,JSON.stringify(s));showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;msg("loginMsg","Verificando acceso…");try{const r=await fetch(URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({email:$("email").value.trim(),password:$("password").value})});const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||"No se pudo iniciar sesión.");await enter(d)}catch(e){msg("loginMsg",e.message,"error")}finally{$("loginBtn").disabled=false}});
+$("logout").addEventListener("click",async()=>{try{await api("/auth/v1/logout",{method:"POST"})}catch{}localStorage.removeItem(STORE);session=null;showLogin();msg("loginMsg","Sesión cerrada.")});
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
+try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved?.access_token){session=saved;const v=await fetch(URL+"/auth/v1/user",{headers:{apikey:KEY,Authorization:"Bearer "+session.access_token}});if(v.ok){showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}else{localStorage.removeItem(STORE);showLogin()}}}catch{localStorage.removeItem(STORE);showLogin()}
+})();
+</script></body></html>
