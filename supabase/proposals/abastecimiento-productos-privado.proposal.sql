@@ -175,10 +175,14 @@ begin
       using errcode = '22023';
   end if;
 
-  v_confirmacion := case
-    when p_estado_disponibilidad = 'disponible' then pg_catalog.now()
-    else null
-  end;
+  select a.ultima_confirmacion_at
+    into v_confirmacion
+  from private.abastecimiento_productos a
+  where a.producto_id = p_producto_id;
+
+  if p_estado_disponibilidad in ('disponible','sin_stock') then
+    v_confirmacion := pg_catalog.now();
+  end if;
 
   insert into private.abastecimiento_productos (
     producto_id,
@@ -218,7 +222,11 @@ begin
     moneda_envio = excluded.moneda_envio,
     referencia_proveedor = excluded.referencia_proveedor,
     condiciones_privadas = excluded.condiciones_privadas,
-    ultima_confirmacion_at = excluded.ultima_confirmacion_at,
+    ultima_confirmacion_at = case
+      when excluded.estado_disponibilidad in ('disponible','sin_stock')
+        then excluded.ultima_confirmacion_at
+      else private.abastecimiento_productos.ultima_confirmacion_at
+    end,
     actualizado_at = pg_catalog.now()
   returning id into v_id;
 
