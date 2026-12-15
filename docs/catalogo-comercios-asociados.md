@@ -8,6 +8,19 @@ Preparar Encontralo Ya para comercializar productos aportados por comercios prov
 
 Esta rama documenta el diseño y los criterios de implementación. No modifica la base de datos, las funciones de pago ni los datos existentes.
 
+## Hallazgos de la revisión de Supabase (solo lectura)
+
+- `public.productos` contiene los datos públicos del producto (nombre, descripción, categoría, precio, moneda, disponibilidad e imágenes) y tiene RLS habilitado.
+- La política pública permite leer productos asociados a comercios activos. La política de propietarios permite administrar productos vinculados a comercios cuyo `propietario_id` coincide con el usuario autenticado.
+- `public.comercios` también tiene RLS habilitado; el propietario se identifica mediante `propietario_id`.
+- La tabla pública de productos no tiene hoy un campo de costo mayorista. No agregar ese dato allí: la lectura pública de la fila podría exponerlo, ya que RLS controla filas y no oculta columnas individuales.
+- Existe un esquema `private` con tablas protegidas por RLS. En la inspección actual, `anon`, `authenticated` y `service_role` no tienen privilegio USAGE sobre ese esquema; solo `postgres` lo tiene. No asumir que el frontend ni las Edge Functions pueden consultarlo directamente.
+- La revisión fue de solo lectura: no se alteraron tablas, políticas, datos, pagos ni pedidos.
+
+### Decisión técnica preliminar
+
+Mantener `public.productos` exclusivamente para los datos que puede consumir el catálogo público. Guardar costo de proveedor, margen y condiciones privadas en una estructura separada dentro de un esquema no expuesto, con acceso administrativo explícito y validado en backend. Antes de crearla hay que definir cómo se identifica de forma segura al administrador y qué mecanismo backend autorizado leerá/escribirá esos datos. No conceder acceso al esquema privado a roles públicos por comodidad.
+
 ## Modelo comercial
 
 Cada publicación asociada debe distinguir:
