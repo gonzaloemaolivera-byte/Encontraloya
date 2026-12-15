@@ -82,3 +82,18 @@ Cada publicación asociada debe distinguir:
 - La tienda puede mostrar productos de distintos proveedores.
 - Un producto sin disponibilidad confirmada no se presenta como disponible.
 - El flujo de pedidos y Mercado Pago existente permanece sin cambios hasta una etapa de integración revisada y aprobada.
+
+
+## Revisión del mecanismo administrativo existente (solo lectura)
+
+La base real ya contiene el control centralizado `private.usuario_es_admin_encontralo_ya()`. La función es `SECURITY DEFINER`, tiene `search_path` vacío y no concede ejecución directa a `anon` ni a `authenticated`. Las operaciones administrativas públicas existentes (`listar_comercios_administracion()`, `administrar_estado_comercio(...)` y `emitir_codigo_reclamo_administracion(...)`) son también `SECURITY DEFINER`, tienen `search_path` vacío, permiten ejecución a `authenticated` y la deniegan a `anon`; la validación administrativa se realiza dentro de la función del servidor.
+
+El control identifica administración mediante una cuenta de Supabase Auth con correo confirmado y una dirección autorizada codificada en la función privada. No existe en lo inspeccionado una tabla genérica de roles administrativos. La interfaz del panel llama a RPC administrativas, pero la autorización efectiva no depende de ocultar botones en el navegador: se verifica en PostgreSQL.
+
+### Decisión para el módulo de costos
+
+Reutilizar el mismo control centralizado del servidor en cualquier RPC administrativa nueva, en lugar de crear un segundo mecanismo de autorización o confiar en el frontend. Los costos y márgenes deben permanecer en tablas del esquema `private`; una futura RPC administrativa solo devolverá los campos necesarios tras validar la sesión y el control de administración. No dar `USAGE` del esquema `private` ni permisos de tabla a `anon` o `authenticated`.
+
+Antes de implementar, revisar la definición exacta y las dependencias de la función de autorización, y definir si la cuenta administrativa actual debe seguir siendo la única autorizada o si se necesita un mecanismo formal para más administradores. No ampliar el acceso por defecto.
+
+La comprobación de Supabase fue de solo lectura. Se verificó que las tres RPC administrativas indicadas existen en la base consultada y que sus permisos actuales permiten ejecución a `authenticated` pero no a `anon`; esto no significa que cualquier usuario autenticado pueda completar la operación, porque la comprobación de identidad administrativa está dentro de la función.
