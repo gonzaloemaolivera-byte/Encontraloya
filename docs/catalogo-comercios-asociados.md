@@ -143,3 +143,26 @@ La relación `productos.comercio_id` identifica al comercio que publica actualme
 6. No aplicar el SQL ni fusionar el PR hasta completar las pruebas y recibir aprobación explícita.
 
 Esta verificación no modificó tablas, funciones, políticas, datos, pedidos, pagos ni la tienda publicada.
+
+
+## RPC administrativas propuestas para costos privados (15/12/2026)
+
+Se agregó al archivo de propuesta SQL, todavía fuera de `supabase/migrations/`, un diseño de dos funciones:
+
+- `public.admin_listar_abastecimiento_producto(p_producto_id)`: devuelve los datos privados de abastecimiento y los datos mínimos de referencia del producto, solo a la cuenta administrativa autorizada.
+- `public.admin_guardar_abastecimiento_producto(...)`: crea o actualiza el registro privado. Valida sesión administrativa, existencia del producto físico (`tipo = 'producto'`), comercio proveedor si se informa, moneda, costo, estado, modalidad y coherencia del costo de envío.
+
+Ambas funciones se proponen como `SECURITY DEFINER` con `search_path = ''`, referencias calificadas y comprobación del helper privado en cada llamada. Se revoca la ejecución a `anon` y se concede solo a `authenticated`; la sesión autenticada no basta por sí sola: la función vuelve a comprobar el administrador. La tabla privada sigue sin permisos directos para roles de aplicación.
+
+La marca de última confirmación se actualiza cuando se confirma disponibilidad o falta de stock; pasar a `por_confirmar` o `pausado` conserva la última fecha conocida, en lugar de borrarla. La RPC no modifica `public.productos.disponible`, precios públicos, pedidos, pagos ni comisiones.
+
+### Pruebas pendientes antes de cualquier migración
+
+- Rechazo de llamadas anónimas y de usuarios autenticados no administradores.
+- Lectura y escritura exitosa solo con la cuenta administrativa autorizada.
+- Rechazo de servicios e inmuebles; solo `tipo = 'producto'`.
+- Rechazo de lectura directa de la tabla privada por `anon` y `authenticated`.
+- Confirmación de que ninguna consulta pública, pantalla de catálogo o respuesta de pedidos expone costo o condiciones privadas.
+- Revisión de permisos efectivos del propietario de las funciones en un entorno de staging.
+
+No se ejecutó SQL en Supabase ni se creó ninguna función o tabla real. La propuesta requiere revisión, pruebas aisladas y aprobación explícita antes de convertirse en migración.
