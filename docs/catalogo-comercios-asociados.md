@@ -97,3 +97,22 @@ Reutilizar el mismo control centralizado del servidor en cualquier RPC administr
 Antes de implementar, revisar la definición exacta y las dependencias de la función de autorización, y definir si la cuenta administrativa actual debe seguir siendo la única autorizada o si se necesita un mecanismo formal para más administradores. No ampliar el acceso por defecto.
 
 La comprobación de Supabase fue de solo lectura. Se verificó que las tres RPC administrativas indicadas existen en la base consultada y que sus permisos actuales permiten ejecución a `authenticated` pero no a `anon`; esto no significa que cualquier usuario autenticado pueda completar la operación, porque la comprobación de identidad administrativa está dentro de la función.
+
+
+## Propuesta de estructura privada de abastecimiento (no aplicada)
+
+Se agregó `supabase/proposals/abastecimiento-productos-privado.proposal.sql`. Está fuera de `supabase/migrations/` deliberadamente: es una propuesta para revisión y no debe ejecutarse ni desplegarse automáticamente.
+
+La tabla propuesta `private.abastecimiento_productos` contempla un registro por producto para el MVP, con proveedor asociado opcional, costo y moneda privados, estado de disponibilidad, modalidad de entrega, costo de envío estimado, referencia y condiciones privadas, y fecha de última confirmación. Las claves foráneas usan `ON DELETE RESTRICT` para evitar que borrar accidentalmente un producto o comercio elimine registros de abastecimiento.
+
+La tabla propuesta activa y fuerza RLS, no define políticas de acceso directo para roles de aplicación y revoca permisos de tabla a `PUBLIC`, `anon`, `authenticated` y `service_role`. El acceso futuro debe ser mediante RPC de servidor que validen `private.usuario_es_admin_encontralo_ya()`; todavía no se creó esa RPC ni se habilitó acceso desde el frontend.
+
+Reglas de negocio del MVP: un solo proveedor por producto; estado inicial `por_confirmar`; nunca publicar como disponible sin confirmación reciente; el costo de envío y la moneda deben registrarse coherentemente; no calcular ni publicar margen hasta definir cómo se comparan monedas y costos de entrega. La propuesta no cambia datos existentes, pedidos, pagos, comisiones ni la tienda publicada.
+
+### Pendientes antes de convertirla en migración
+
+1. Confirmar si el MVP necesita permitir productos sin proveedor vinculado temporalmente.
+2. Definir vigencia de una confirmación de stock y qué hacer al vencer.
+3. Definir conversión de monedas y tratamiento de envío, impuestos y comisiones antes de llamar al margen "ganancia".
+4. Diseñar RPC administrativas de alta, edición y lectura; comprobar denegación a anon y usuarios autenticados no administradores.
+5. Probar en una base descartable y revisar el SQL antes de cualquier despliegue.
