@@ -116,3 +116,30 @@ Reglas de negocio del MVP: un solo proveedor por producto; estado inicial `por_c
 3. Definir conversión de monedas y tratamiento de envío, impuestos y comisiones antes de llamar al margen "ganancia".
 4. Diseñar RPC administrativas de alta, edición y lectura; comprobar denegación a anon y usuarios autenticados no administradores.
 5. Probar en una base descartable y revisar el SQL antes de cualquier despliegue.
+
+
+## Verificación de relaciones y autorización (15/12/2026)
+
+Se confirmó directamente en la base de datos, mediante consultas de solo lectura:
+
+- `public.productos.comercio_id` referencia `public.comercios.id` y actualmente permite `NULL`. La regla de borrado de esa relación existente es `ON DELETE SET NULL`.
+- `public.productos.id` es la identidad estable de la publicación. La propuesta privada lo referencia con `ON DELETE RESTRICT` para impedir que una eliminación accidental borre el registro de costo asociado.
+- `private.usuario_es_admin_encontralo_ya()` confirma que existe una sesión cuyo usuario tiene el correo confirmado y coincide con la cuenta administrativa autorizada en el servidor. Es `SECURITY DEFINER`, `STABLE` y tiene `search_path` vacío. No se concede ejecución directa a `anon` ni `authenticated`.
+- Por lo tanto, las futuras operaciones de costos deben pasar por RPC de servidor `SECURITY DEFINER` con `search_path = ''`, que comprueben `auth.uid()` y reutilicen el helper administrativo. El navegador no debe recibir credenciales ni acceso directo a `private`.
+
+### Alcance real de la propuesta SQL existente
+
+La propuesta `supabase/proposals/abastecimiento-productos-privado.proposal.sql` queda fuera de `supabase/migrations/` y no se ejecutó. Su diseño actual representa el MVP de un solo proveedor por producto (`producto_id UNIQUE`), permite dejar el proveedor sin asignar temporalmente, exige registrar un costo positivo y deja la disponibilidad inicialmente en `por_confirmar`. No habilita acceso directo a la tabla para roles de aplicación.
+
+La relación `productos.comercio_id` identifica al comercio que publica actualmente el producto; `proveedor_comercio_id` en la tabla privada representa quién abastece y entrega. Son conceptos distintos y no deben confundirse: un comercio puede publicar una oferta de otro proveedor solo si existe un acuerdo operativo confirmado.
+
+### Decisiones que quedan pendientes antes de crear una migración
+
+1. Mantener un solo proveedor por publicación para el piloto; si más adelante hace falta comparar proveedores, diseñar una tabla de ofertas múltiples sin romper el historial.
+2. La tabla privada no debe aceptar servicios ni inmuebles: las RPC futuras deben validar que la publicación sea de tipo producto físico antes de registrar abastecimiento.
+3. Definir vencimiento de confirmación de stock y qué estado mostrar cuando venza.
+4. Definir el cálculo del margen solo después de acordar moneda, envío, impuestos, comisiones y otros costos. Hasta entonces mostrar internamente solo costo registrado y precio público, sin llamarlo ganancia.
+5. Crear y probar RPC administrativas de lectura/escritura en un entorno de prueba; comprobar rechazo de `anon` y de usuarios autenticados que no sean administradores.
+6. No aplicar el SQL ni fusionar el PR hasta completar las pruebas y recibir aprobación explícita.
+
+Esta verificación no modificó tablas, funciones, políticas, datos, pedidos, pagos ni la tienda publicada.
