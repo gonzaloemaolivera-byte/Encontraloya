@@ -166,3 +166,10 @@ La marca de última confirmación se actualiza cuando se confirma disponibilidad
 - Revisión de permisos efectivos del propietario de las funciones en un entorno de staging.
 
 No se ejecutó SQL en Supabase ni se creó ninguna función o tabla real. La propuesta requiere revisión, pruebas aisladas y aprobación explícita antes de convertirse en migración.
+
+
+## Plan de pruebas de seguridad (15/12/2026)
+
+Se creó `supabase/proposals/tests/abastecimiento-privado-security-test-plan.md` con 15 casos de aceptación para visitante anónimo, usuario autenticado no administrador y cuenta administrativa. Incluye inspección de permisos efectivos, rechazo de servicios/inmuebles, validación de monedas/costos/envío, ausencia de datos privados en catálogo/pedidos y conservación de la última confirmación de stock.
+
+La consulta a Supabase confirmó que actualmente solo está disponible la rama de base `main`; no se encontró un entorno aislado de desarrollo. No se creó una rama porque podría generar cargos, y no se ejecutaron pruebas ni DDL contra producción. El plan deja expresamente como condición de salida ejecutar los 15 casos en staging antes de construir la interfaz o aplicar una migración.
