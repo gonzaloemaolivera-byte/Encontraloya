@@ -1,0 +1,61 @@
+# Plan de pruebas de seguridad — abastecimiento privado
+
+Estado: diseño; no ejecutado. Este plan solo se puede correr en un entorno aislado después de aplicar la propuesta SQL. No ejecutar contra producción.
+
+## Precondiciones
+- Entorno Supabase de staging independiente de producción.
+- Migración de private.abastecimiento_productos y las dos RPC aplicadas únicamente en staging.
+- Tres sesiones JWT de prueba: visitante sin sesión, usuario autenticado no administrador y cuenta administrativa autorizada.
+- Productos de prueba de tipo producto, servicio e inmueble, más un comercio proveedor de prueba.
+- No usar productos, comercios, usuarios, pedidos ni pagos reales.
+
+## Matriz de aceptación
+| Caso | Perfil | Acción | Resultado esperado |
+|---|---|---|---|
+| S-01 | anon | SELECT directo a private.abastecimiento_productos | Denegado por permisos/esquema |
+| S-02 | anon | RPC admin_listar_abastecimiento_producto | Denegada |
+| S-03 | anon | RPC admin_guardar_abastecimiento_producto | Denegada |
+| S-04 | authenticated no admin | SELECT directo a tabla privada | Denegado |
+| S-05 | authenticated no admin | RPC de listado | Error 42501 |
+| S-06 | authenticated no admin | RPC de guardado | Error 42501 y sin fila creada |
+| S-07 | admin | Listar sin filtro | Devuelve solo abastecimientos asociados a productos físicos |
+| S-08 | admin | Guardar producto físico con datos válidos | Éxito; costo y condiciones quedan privados |
+| S-09 | admin | Consultar ese producto | Devuelve costo/condiciones a administración |
+| S-10 | admin | Intentar guardar servicio o inmueble | Rechazo 22023; sin fila creada |
+| S-11 | admin | Costo cero/negativo, moneda inválida o envío incoherente | Rechazo 22023 |
+| S-12 | anon y authenticated no admin | Consultar catálogo público y pedidos de prueba | Ninguna respuesta incluye costo, moneda de costo, condiciones privadas o margen |
+| S-13 | admin | Cambiar disponible a pausado/por_confirmar | Se conserva la fecha de última confirmación conocida |
+| S-14 | admin | Confirmar disponible o sin_stock | Se registra la nueva fecha de confirmación |
+| S-15 | todos | Verificar privilegios efectivos de ambas RPC | EXECUTE solo para authenticated; anon/public revocados; la función valida admin en cada llamada |
+
+## Consultas de inspección para staging
+
+Ejecutar como propietario/administrador de base en staging:
+
+```sql
+select n.nspname as schema_name, p.proname,
+       pg_catalog.pg_get_function_identity_arguments(p.oid) as arguments,
+       p.prosecdef as security_definer, p.proconfig as function_settings,
+       pg_catalog.pg_get_userbyid(p.proowner) as function_owner, p.proacl as function_acl
+from pg_catalog.pg_proc p
+join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname in ('admin_listar_abastecimiento_producto','admin_guardar_abastecimiento_producto')
+order by p.proname;
+
+select
+  has_schema_privilege('anon', 'private', 'USAGE') as anon_private_usage,
+  has_schema_privilege('authenticated', 'private', 'USAGE') as authenticated_private_usage,
+  has_table_privilege('anon', 'private.abastecimiento_productos', 'SELECT') as anon_table_select,
+  has_table_privilege('authenticated', 'private.abastecimiento_productos', 'SELECT') as authenticated_table_select,
+  has_function_privilege('anon', 'public.admin_listar_abastecimiento_producto(uuid)', 'EXECUTE') as anon_list_execute,
+  has_function_privilege('authenticated', 'public.admin_listar_abastecimiento_producto(uuid)', 'EXECUTE') as authenticated_list_execute;
+```
+
+Resultados esperados: los permisos directos sobre el esquema/tabla privada siguen denegados; anon_list_execute es false y authenticated_list_execute es true. La ejecución autenticada de la RPC solo produce datos para la cuenta administrativa autorizada.
+
+## Criterio de salida
+No pasar a interfaz ni producción hasta que todos los casos S-01 a S-15 estén ejecutados y documentados con resultado. Si falla uno, corregir la propuesta y repetir la batería completa. La cuenta de administrador y los JWT de prueba nunca se guardan en el repositorio.
+
+## Limitación actual
+En el proyecto consultado solo aparece la rama de base main; no hay un entorno de desarrollo aislado disponible en la lista. Crear una rama Supabase puede generar cargos. Por eso no se creó ninguna rama, no se aplicó DDL y no se ejecutaron pruebas contra producción.
