@@ -72,3 +72,12 @@ No pasar a interfaz ni producción hasta que todos los casos S-01 a S-15 estén 
 ## Pendiente de validación de interfaz
 
 El panel `panel-administracion.html` ahora incluye un módulo piloto que solo se muestra en la vista previa y apunta a staging. Falta probarlo con una sesión real de la cuenta administradora: carga de productos/proveedores, lectura, alta, edición y rechazo de sesión no administrativa. La UI no se considera validada hasta completar esa prueba. El módulo permanece oculto en el sitio público y no se ha desplegado ni fusionado.
+
+## Prueba adicional: selector de proveedores en staging
+
+- [x] La RPC `listar_comercios_proveedores_pruebas()` exige identidad autenticada y valida `private.usuario_es_admin_encontralo_ya()`.
+- [x] Sin identidad, la RPC no devuelve comercios.
+- [x] Con la identidad administradora confirmada de staging, devuelve los tres comercios ficticios disponibles.
+- [x] `anon` no tiene EXECUTE; `authenticated` sí tiene EXECUTE y la función aplica validación administrativa interna; `service_role` no tiene EXECUTE.
+- [x] La lista para códigos de reclamo permanece separada y continúa devolviendo únicamente comercios sin propietario vinculado (cero en el entorno actual).
+- [ ] Confirmar en la vista previa actualizada que el selector visual muestra los tres comercios ficticios; luego probar alta y edición solo con datos ficticios.
