@@ -293,7 +293,7 @@ $("agendaContent").addEventListener("click",async e=>{
  const id=(cancel||move).dataset[cancel?"cancel":"reschedule"];
  try{
   if(cancel){if(!confirm("¿Cancelar este turno? Quedará registrado en el historial."))return;
-   await api("/rest/v1/rpc/ap_actualizar_estado_turno",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_turno_id:id,p_estado:"cancelado",p_notas:"Cancelado desde la agenda"})});
+   await api("/rest/v1/rpc/ap_actualizar_estado_turno",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_turno_id:id,p_estado:"cancelado",p_notas:null})});
   }else{
    const value=prompt("Ingresá la nueva fecha y hora (AAAA-MM-DDTHH:MM). Ejemplo: 2026-12-20T15:30");if(!value)return;
    const date=new Date(value);if(!Number.isFinite(date.getTime()))throw new Error("Fecha y hora inválidas.");
