@@ -28,7 +28,7 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <form id="loginForm" onsubmit="return false"><div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginBtn" class="primary" type="button" onclick="document.getElementById('loginMsg').textContent='Iniciando…'" style="width:100%">Ingresar al panel</button><div id="loginMsg" class="msg" role="status"></div></form></section>
 <section id="appView" class="hidden">
 <div class="welcome"><div><h1>Hola, Verónica ✨</h1><p>Este es el resumen de tu negocio para hoy.</p></div><div class="today" id="todayLabel"></div></div>
-<nav class="nav" aria-label="Secciones"><button class="active" data-tab="inicio">Inicio</button><button data-tab="agenda">Agenda</button><button data-tab="seguimiento">Clientas</button><button data-tab="belleza">Belleza</button></nav>
+<nav class="nav" aria-label="Secciones"><button class="active" data-tab="inicio">Inicio</button><button data-tab="agenda">Agenda</button><button data-tab="seguimiento">Clientas</button><button data-tab="belleza">Belleza</button><button data-tab="ropa">Ropa</button></nav>
 <section id="tab-inicio">
 <div class="grid">
 <div class="metric"><small>Turnos de hoy</small><strong id="turnos">—</strong><em id="pendientes">— por confirmar</em></div>
@@ -44,7 +44,7 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <button class="shortcut" data-tab="agenda"><b>📅 Agenda</b><span>Revisar los turnos del día</span></button>
 <button class="shortcut" data-tab="seguimiento"><b>💗 Clientas</b><span>Ver a quién contactar</span></button>
 <button class="shortcut" data-tab="belleza"><b>💅 Belleza</b><span>Servicios e insumos</span></button>
-<div class="shortcut"><b>👚 Ropa</b><span>Productos y variantes · próxima etapa</span></div>
+<button class="shortcut" data-tab="ropa"><b>👚 Ropa</b><span>Productos, variantes y ventas</span></button>
 <div class="shortcut"><b>💰 Caja</b><span>Movimientos y cierres · próxima etapa</span></div>
 <div class="shortcut"><b>⚙️ Configuración</b><span>Datos del negocio · próxima etapa</span></div>
 </div></div>
@@ -92,7 +92,25 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
   <button id="saveSupplyBtn" class="primary" type="submit">Guardar insumo</button><div id="supplyMsg" class="msg" role="status"></div>
  </form><div id="suppliesContent" class="empty">Cargando insumos…</div></div>
  </section>
- <div id="appMsg" class="msg" role="status"></div>
+ <section id="tab-ropa" class="hidden">
+<div class="panel"><div class="panel-head"><h2>Nuevo producto</h2><span class="pill">Catálogo y stock</span></div>
+<form id="productForm">
+<div class="field"><label for="productName">Nombre del producto *</label><input id="productName" maxlength="140" required placeholder="Ej. Remera básica"></div>
+<div class="field"><label for="productCategory">Categoría</label><input id="productCategory" maxlength="80" placeholder="Ej. Indumentaria"></div>
+<div class="field"><label for="productDescription">Descripción</label><input id="productDescription" maxlength="300" placeholder="Detalle opcional"></div>
+<div class="grid"><div class="field"><label for="productCost">Costo (ARS) *</label><input id="productCost" type="number" min="0" step="0.01" value="0" required></div><div class="field"><label for="productPrice">Precio de venta (ARS) *</label><input id="productPrice" type="number" min="0" step="0.01" value="0" required></div></div>
+<div class="field"><label for="productSize">Talle / variante</label><input id="productSize" maxlength="40" placeholder="Ej. M / Único"></div>
+<div class="grid"><div class="field"><label for="productColor">Color</label><input id="productColor" maxlength="60" placeholder="Ej. Negro"></div><div class="field"><label for="productModel">Modelo</label><input id="productModel" maxlength="80" placeholder="Ej. Clásico"></div></div>
+<div class="grid"><div class="field"><label for="productStock">Stock inicial *</label><input id="productStock" type="number" min="0" step="1" value="0" required></div><div class="field"><label for="productMinStock">Stock mínimo *</label><input id="productMinStock" type="number" min="0" step="1" value="0" required></div></div>
+<button id="saveProductBtn" class="primary" type="submit">Guardar producto y variante</button><div id="productMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Registrar venta</h2><span class="pill">Descuenta stock</span></div>
+<form id="saleForm"><div class="field"><label for="saleVariant">Producto / variante *</label><select id="saleVariant" required><option value="">Seleccioná un producto</option></select></div>
+<div class="field"><label for="saleQuantity">Cantidad *</label><input id="saleQuantity" type="number" min="1" step="1" value="1" required></div>
+<div class="field"><label for="salePayment">Medio de pago *</label><select id="salePayment"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></div>
+<div class="field"><label for="saleNotes">Notas</label><input id="saleNotes" maxlength="300" placeholder="Opcional"></div>
+<button id="saveSaleBtn" class="primary" type="submit">Registrar venta</button><div id="saleMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Inventario de ropa</h2><span class="pill">Productos y variantes</span></div><div id="clothesContent" class="empty">Cargando inventario…</div></div></section>
+<div id="appMsg" class="msg" role="status"></div>
 </section>
 </main><footer>Amor Propio Nails & Beauty · Herramienta privada de gestión</footer>
 <script>
@@ -169,11 +187,35 @@ $("supplyForm").addEventListener("submit",async e=>{e.preventDefault();const b=$
  await api("/rest/v1/ap_insumos_belleza",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre,unidad:$("supplyUnit").value,stock_actual:stock,stock_minimo:minimo,costo_por_unidad:costo,activo:true})});
  $("supplyForm").reset();$("supplyStock").value="0";$("supplyMinimum").value="0";$("supplyCost").value="0";msg("supplyMsg","Insumo guardado correctamente.","ok");await loadBeauty();await loadDashboard();
  }catch(err){msg("supplyMsg",err.message,"error")}finally{b.disabled=false}});
+async function loadClothes(){
+ const [products,variants]=await Promise.all([
+ api("/rest/v1/ap_productos?select=id,nombre,descripcion,categoria,costo_base,precio_venta,activo&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=500"),
+ api("/rest/v1/ap_variantes_stock?select=id,producto_id,talle,color,modelo,cantidad,stock_minimo&comercio_id=eq."+COMERCIO+"&order=updated_at.desc&limit=1000")]);
+ const byId=Object.fromEntries(products.map(p=>[p.id,p]));
+ const options=variants.filter(v=>byId[v.producto_id]?.activo).map(v=>({id:v.id,label:[byId[v.producto_id].nombre,v.talle,v.color,v.modelo].filter(Boolean).join(" · "),stock:v.cantidad}));
+ $("saleVariant").innerHTML='<option value="">Seleccioná un producto</option>'+options.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.label)+' — stock: '+Number(v.stock)+'</option>').join("");
+ if(!variants.length){$("clothesContent").className="empty";$("clothesContent").textContent="Todavía no hay productos cargados."}
+ else{$("clothesContent").className="tablewrap";$("clothesContent").innerHTML="<table><thead><tr><th>Producto</th><th>Variante</th><th>Stock</th><th>Mínimo</th><th>Precio</th></tr></thead><tbody>"+variants.map(v=>{const p=byId[v.producto_id]||{};return "<tr><td>"+esc(p.nombre||"Producto")+"</td><td>"+esc([v.talle,v.color,v.modelo].filter(Boolean).join(" / ")||"General")+"</td><td>"+Number(v.cantidad)+"</td><td>"+Number(v.stock_minimo)+"</td><td>"+money(p.precio_venta)+"</td></tr>"}).join("")+"</tbody></table>"}
+}
+$("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveProductBtn");b.disabled=true;msg("productMsg","Guardando producto…");try{
+ const nombre=$("productName").value.trim(),costo=Number($("productCost").value),precio=Number($("productPrice").value),stock=Number($("productStock").value),minimo=Number($("productMinStock").value);
+ if(!nombre||![costo,precio,stock,minimo].every(Number.isFinite)||costo<0||precio<0||!Number.isInteger(stock)||stock<0||!Number.isInteger(minimo)||minimo<0)throw new Error("Revisá nombre, costos, precios y cantidades.");
+ const p=await api("/rest/v1/ap_productos",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre,descripcion:$("productDescription").value.trim()||null,categoria:$("productCategory").value.trim()||null,costo_base:costo,precio_venta:precio,activo:true})});
+ if(!p?.[0]?.id)throw new Error("Producto guardado, pero no pudimos crear la variante automáticamente.");
+ await api("/rest/v1/ap_variantes_stock",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,producto_id:p[0].id,talle:$("productSize").value.trim()||null,color:$("productColor").value.trim()||null,modelo:$("productModel").value.trim()||null,cantidad:stock,stock_minimo:minimo})});
+ $("productForm").reset();$("productCost").value="0";$("productPrice").value="0";$("productStock").value="0";$("productMinStock").value="0";msg("productMsg","Producto y variante guardados correctamente.","ok");await loadClothes();await loadDashboard();
+ }catch(err){msg("productMsg",err.message,"error")}finally{b.disabled=false}});
+$("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveSaleBtn");b.disabled=true;msg("saleMsg","Registrando venta…");try{
+ const variant=$("saleVariant").value,quantity=Number($("saleQuantity").value);
+ if(!variant||!Number.isInteger(quantity)||quantity<1)throw new Error("Seleccioná un producto y una cantidad válida.");
+ await api("/rest/v1/rpc/ap_registrar_venta",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_items:[{variante_id:variant,cantidad:quantity}],p_medio_pago:$("salePayment").value,p_notas:$("saleNotes").value.trim()||null})});
+ $("saleForm").reset();$("saleQuantity").value="1";msg("saleMsg","Venta registrada y stock actualizado correctamente.","ok");await loadClothes();await loadDashboard();
+ }catch(err){msg("saleMsg",err.message,"error")}finally{b.disabled=false}});
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function enter(s){session=s;localStorage.setItem(STORE,JSON.stringify(s));showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}
 
 $("logout").addEventListener("click",async()=>{try{await api("/auth/v1/logout",{method:"POST"})}catch{}localStorage.removeItem(STORE);session=null;showLogin();msg("loginMsg","Sesión cerrada.")});
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento","belleza"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients();if(tab==="belleza")await loadBeauty()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento","belleza","ropa"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients();if(tab==="belleza")await loadBeauty();if(tab==="ropa")await loadClothes()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
 $("clientForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveClientBtn");btn.disabled=true;msg("clientFormMsg","Guardando clienta…");try{const name=$("clientName").value.trim();const phone=$("clientPhone").value.trim();const days=$("clientMaintenance").value.trim();if(!name)throw new Error("Ingresá el nombre de la clienta.");if(days&&(Number(days)<1||Number(days)>365||!Number.isInteger(Number(days))))throw new Error("El mantenimiento debe ser un número entero entre 1 y 365 días.");await api("/rest/v1/ap_clientas",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre:name,telefono:phone||null,preferencias:$("clientPrefs").value.trim()||null,notas:$("clientNotes").value.trim()||null,mantenimiento_dias:days?Number(days):null,whatsapp_recordatorios:$("clientWhatsApp").checked})});$("clientForm").reset();msg("clientFormMsg","Clienta guardada correctamente.","ok");await loadClients();await loadDashboard()}catch(err){msg("clientFormMsg",err.message,"error")}finally{btn.disabled=false}});
 try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved?.access_token){session=saved;const v=await fetch(URL+"/auth/v1/user",{headers:{apikey:KEY,Authorization:"Bearer "+session.access_token}});if(v.ok){showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}else{localStorage.removeItem(STORE);showLogin()}}}catch{localStorage.removeItem(STORE);showLogin()}
 })();
