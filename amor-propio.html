@@ -124,6 +124,20 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="field"><label for="purchasePayment">Medio de pago</label><select id="purchasePayment"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></div>
 <div class="field"><label for="purchaseNotes">Notas</label><input id="purchaseNotes" maxlength="300" placeholder="Factura, detalle o referencia"></div>
 <button id="savePurchaseBtn" class="primary" type="submit">Registrar compra y actualizar stock</button><div id="purchaseMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Registrar compra de insumos de belleza</h2><span class="pill">Actualiza stock y costo promedio</span></div>
+<form id="supplyPurchaseForm"><div class="field"><label for="supplyPurchaseItem">Insumo *</label><select id="supplyPurchaseItem" required><option value="">Seleccioná un insumo</option></select></div>
+<div class="field"><label for="supplyPurchaseProvider">Proveedor *</label><select id="supplyPurchaseProvider" required><option value="">Seleccioná un proveedor</option></select></div>
+<div class="grid"><div class="field"><label for="supplyPurchaseQuantity">Cantidad *</label><input id="supplyPurchaseQuantity" type="number" min="0.01" step="0.01" value="1" required></div><div class="field"><label for="supplyPurchaseCost">Costo unitario (ARS) *</label><input id="supplyPurchaseCost" type="number" min="0" step="0.01" value="0" required></div></div>
+<div class="field"><label for="supplyPurchasePaid">Pago inicial (ARS)</label><input id="supplyPurchasePaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label for="supplyPurchasePayment">Medio de pago</label><select id="supplyPurchasePayment"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div>
+<div class="field"><label for="supplyPurchaseNotes">Notas</label><input id="supplyPurchaseNotes" maxlength="300"></div>
+<button id="saveSupplyPurchaseBtn" class="primary" type="submit">Registrar compra de insumos</button><div id="supplyPurchaseMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Registrar pago de insumos pendiente</h2><span class="pill">Cuenta del proveedor</span></div>
+<form id="supplyPurchasePaymentForm"><div class="field"><label for="pendingSupplyPurchase">Compra pendiente *</label><select id="pendingSupplyPurchase" required><option value="">Seleccioná una compra</option></select></div>
+<div class="grid"><div class="field"><label for="supplyPurchasePayAmount">Importe (ARS) *</label><input id="supplyPurchasePayAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="supplyPurchasePayMethod">Medio de pago *</label><select id="supplyPurchasePayMethod"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div></div>
+<div class="field"><label for="supplyPurchasePayReference">Referencia</label><input id="supplyPurchasePayReference" maxlength="150"></div>
+<button id="saveSupplyPurchasePaymentBtn" class="primary" type="submit">Registrar pago de insumos</button><div id="supplyPurchasePayMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Historial de compras de insumos</h2><span class="pill">Últimas 100</span></div><div id="supplyPurchasesContent" class="empty">Cargando compras…</div></div>
 <div class="panel"><div class="panel-head"><h2>Registrar pago pendiente</h2><span class="pill">Deuda con proveedores</span></div>
 <form id="purchasePaymentForm"><div class="field"><label for="pendingPurchase">Compra pendiente *</label><select id="pendingPurchase" required><option value="">Seleccioná una compra</option></select></div>
 <div class="grid"><div class="field"><label for="purchasePayAmount">Importe a pagar (ARS) *</label><input id="purchasePayAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label for="purchasePayMethod">Medio de pago *</label><select id="purchasePayMethod"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="tarjeta">Tarjeta</option><option value="otro">Otro</option></select></div></div>
@@ -283,11 +297,13 @@ $("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("
  $("saleForm").reset();$("saleQuantity").value="1";msg("saleMsg","Venta registrada y stock actualizado correctamente.","ok");await loadClothes();await loadDashboard();
  }catch(err){msg("saleMsg",err.message,"error")}finally{b.disabled=false}});
 async function loadPurchases(){
- const [providers,purchases,products,variants]=await Promise.all([
+ const [providers,purchases,products,variants,supplies,supplyPurchases]=await Promise.all([
   api("/rest/v1/ap_proveedores?select=id,nombre,telefono,contacto,notas&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=300"),
   api("/rest/v1/ap_compras?select=id,fecha,total,pagado,proveedor_id,notas&comercio_id=eq."+COMERCIO+"&order=fecha.desc&limit=100"),
   api("/rest/v1/ap_productos?select=id,nombre,activo&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=500"),
-  api("/rest/v1/ap_variantes_stock?select=id,producto_id,talle,color,modelo,cantidad&comercio_id=eq."+COMERCIO+"&order=updated_at.desc&limit=1000")
+  api("/rest/v1/ap_variantes_stock?select=id,producto_id,talle,color,modelo,cantidad&comercio_id=eq."+COMERCIO+"&order=updated_at.desc&limit=1000"),
+  api("/rest/v1/ap_insumos_belleza?select=id,nombre,unidad,activo&comercio_id=eq."+COMERCIO+"&activo=eq.true&order=nombre.asc&limit=500"),
+  api("/rest/v1/ap_compras_insumos?select=id,fecha,total,pagado,proveedor_id,notas&comercio_id=eq."+COMERCIO+"&order=fecha.desc&limit=100")
  ]);
  const providerMap=Object.fromEntries(providers.map(x=>[x.id,x]));
  $("providerContact").value=$("providerContact").value||"";
@@ -297,6 +313,12 @@ async function loadPurchases(){
  const byId=Object.fromEntries(products.map(x=>[x.id,x]));
  const choices=variants.filter(v=>byId[v.producto_id]?.activo);
  $("purchaseVariant").innerHTML='<option value="">Seleccioná una variante</option>'+choices.map(v=>'<option value="'+esc(v.id)+'">'+esc([byId[v.producto_id].nombre,v.talle,v.color,v.modelo].filter(Boolean).join(" · ")||"Variante")+' · stock actual: '+Number(v.cantidad)+'</option>').join("");
+ $("supplyPurchaseProvider").innerHTML='<option value="">Seleccioná un proveedor</option>'+providers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join("");
+ $("supplyPurchaseItem").innerHTML='<option value="">Seleccioná un insumo</option>'+supplies.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+' · '+esc(x.unidad)+'</option>').join("");
+ const pendingSupplies=supplyPurchases.filter(x=>Number(x.total)>Number(x.pagado));
+ $("pendingSupplyPurchase").innerHTML='<option value="">Seleccioná una compra</option>'+pendingSupplies.map(x=>'<option value="'+esc(x.id)+'" data-balance="'+(Number(x.total)-Number(x.pagado))+'">Compra '+new Date(x.fecha).toLocaleDateString("es-AR")+' · '+esc(providerMap[x.proveedor_id]?.nombre||"Proveedor")+' · saldo '+money(Number(x.total)-Number(x.pagado))+'</option>').join("");
+ if(!supplyPurchases.length){$("supplyPurchasesContent").className="empty";$("supplyPurchasesContent").textContent="Todavía no hay compras de insumos registradas."}
+ else{$("supplyPurchasesContent").className="tablewrap";$("supplyPurchasesContent").innerHTML='<table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Total</th><th>Pagado</th><th>Saldo</th></tr></thead><tbody>'+supplyPurchases.map(x=>'<tr><td>'+new Date(x.fecha).toLocaleDateString("es-AR")+'</td><td>'+esc(providerMap[x.proveedor_id]?.nombre||"Proveedor")+'</td><td>'+money(x.total)+'</td><td>'+money(x.pagado)+'</td><td>'+money(Number(x.total)-Number(x.pagado))+'</td></tr>').join("")+'</tbody></table>'}
  const pending=purchases.filter(x=>Number(x.total)>Number(x.pagado));
  $("pendingPurchase").innerHTML='<option value="">Seleccioná una compra</option>'+pending.map(x=>'<option value="'+esc(x.id)+'" data-balance="'+(Number(x.total)-Number(x.pagado))+'">Compra '+esc(x.fecha)+' · '+esc(providerMap[x.proveedor_id]?.nombre||"Sin proveedor")+' · saldo '+money(Number(x.total)-Number(x.pagado))+'</option>').join("");
  if(!purchases.length){$("purchasesContent").className="empty";$("purchasesContent").textContent="Todavía no hay compras registradas."}
@@ -314,6 +336,20 @@ $("purchaseForm").addEventListener("submit",async e=>{e.preventDefault();const b
  await api("/rest/v1/rpc/ap_registrar_compra",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_items:[{variante_id:variant,cantidad:quantity,costo_unitario:cost}],p_proveedor_id:$("purchaseProvider").value||null,p_pagado:paid,p_medio_pago:$("purchasePayment").value,p_notas:$("purchaseNotes").value.trim()||null})});
  $("purchaseForm").reset();$("purchaseQuantity").value="1";$("purchaseCost").value="0";$("purchasePaid").value="0";msg("purchaseMsg","Compra registrada. Se actualizó el stock y quedó asentado el pago inicial.","ok");await Promise.all([loadPurchases(),loadClothes(),loadReports(),loadDashboard()]);
  }catch(err){msg("purchaseMsg",err.message,"error")}finally{b.disabled=false}});
+$("supplyPurchaseForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveSupplyPurchaseBtn");b.disabled=true;msg("supplyPurchaseMsg","Registrando compra de insumos…");try{
+ const item=$("supplyPurchaseItem").value,provider=$("supplyPurchaseProvider").value,quantity=Number($("supplyPurchaseQuantity").value),cost=Number($("supplyPurchaseCost").value),paid=Number($("supplyPurchasePaid").value);
+ if(!item||!provider||!Number.isFinite(quantity)||quantity<=0||!Number.isFinite(cost)||cost<0||!Number.isFinite(paid)||paid<0)throw new Error("Revisá insumo, proveedor, cantidad, costo y pago.");
+ if(paid>quantity*cost)throw new Error("El pago inicial no puede superar el total de la compra.");
+ await api("/rest/v1/rpc/ap_registrar_compra_insumos",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_proveedor_id:provider,p_items:[{insumo_id:item,cantidad:quantity,costo_unitario:cost}],p_importe_pagado:paid,p_medio_pago:$("supplyPurchasePayment").value,p_notas:$("supplyPurchaseNotes").value.trim()||null})});
+ $("supplyPurchaseForm").reset();$("supplyPurchaseQuantity").value="1";$("supplyPurchaseCost").value="0";$("supplyPurchasePaid").value="0";msg("supplyPurchaseMsg","Compra de insumos registrada y stock actualizado.","ok");await Promise.all([loadPurchases(),loadBeauty(),loadDashboard()]);
+ }catch(err){msg("supplyPurchaseMsg",err.message,"error")}finally{b.disabled=false}});
+$("pendingSupplyPurchase").addEventListener("change",()=>{const o=$("pendingSupplyPurchase").selectedOptions[0];if(o?.dataset.balance)$("supplyPurchasePayAmount").max=o.dataset.balance});
+$("supplyPurchasePaymentForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveSupplyPurchasePaymentBtn");b.disabled=true;msg("supplyPurchasePayMsg","Registrando pago…");try{
+ const id=$("pendingSupplyPurchase").value,amount=Number($("supplyPurchasePayAmount").value);if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Seleccioná una compra e ingresá un importe válido.");
+ const balance=Number($("pendingSupplyPurchase").selectedOptions[0]?.dataset.balance||0);if(amount>balance)throw new Error("El pago supera el saldo pendiente.");
+ await api("/rest/v1/rpc/ap_registrar_pago_compra_insumos",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_compra_id:id,p_importe:amount,p_medio_pago:$("supplyPurchasePayMethod").value,p_referencia:$("supplyPurchasePayReference").value.trim()||null})});
+ $("supplyPurchasePaymentForm").reset();msg("supplyPurchasePayMsg","Pago de insumos registrado y descontado de Caja.","ok");await Promise.all([loadPurchases(),loadDashboard(),loadCash()]);
+ }catch(err){msg("supplyPurchasePayMsg",err.message,"error")}finally{b.disabled=false}});
 $("pendingPurchase").addEventListener("change",()=>{const o=$("pendingPurchase").selectedOptions[0];if(o?.dataset.balance)$("purchasePayAmount").max=o.dataset.balance});
 $("purchasePaymentForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("savePurchasePaymentBtn");b.disabled=true;msg("purchasePayMsg","Registrando pago…");try{
  const id=$("pendingPurchase").value,amount=Number($("purchasePayAmount").value);if(!id||!Number.isFinite(amount)||amount<=0)throw new Error("Seleccioná una compra e ingresá un importe válido.");
