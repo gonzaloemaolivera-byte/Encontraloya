@@ -173,3 +173,10 @@ No se ejecutó SQL en Supabase ni se creó ninguna función o tabla real. La pro
 Se creó `supabase/proposals/tests/abastecimiento-privado-security-test-plan.md` con 15 casos de aceptación para visitante anónimo, usuario autenticado no administrador y cuenta administrativa. Incluye inspección de permisos efectivos, rechazo de servicios/inmuebles, validación de monedas/costos/envío, ausencia de datos privados en catálogo/pedidos y conservación de la última confirmación de stock.
 
 La consulta a Supabase confirmó que actualmente solo está disponible la rama de base `main`; no se encontró un entorno aislado de desarrollo. No se creó una rama porque podría generar cargos, y no se ejecutaron pruebas ni DDL contra producción. El plan deja expresamente como condición de salida ejecutar los 15 casos en staging antes de construir la interfaz o aplicar una migración.
+
+
+## Revisión estática adicional
+
+En la revisión de la propuesta SQL se detectó y corrigió una validación incompleta: moneda de costo, estado y modalidad ahora rechazan explícitamente NULL; también se exige moneda de envío válida cuando se informa un costo de envío. La matriz S-11 del plan de pruebas se amplió para cubrir estos casos.
+
+Punto pendiente obligatorio en staging: verificar el propietario efectivo de ambas funciones SECURITY DEFINER y su capacidad para acceder a la tabla con FORCE ROW LEVEL SECURITY. No se ejecutó SQL ni se alteró Supabase.
