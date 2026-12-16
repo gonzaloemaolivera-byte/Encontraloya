@@ -180,3 +180,10 @@ La consulta a Supabase confirmó que actualmente solo está disponible la rama d
 En la revisión de la propuesta SQL se detectó y corrigió una validación incompleta: moneda de costo, estado y modalidad ahora rechazan explícitamente NULL; también se exige moneda de envío válida cuando se informa un costo de envío. La matriz S-11 del plan de pruebas se amplió para cubrir estos casos.
 
 Punto pendiente obligatorio en staging: verificar el propietario efectivo de ambas funciones SECURITY DEFINER y su capacidad para acceder a la tabla con FORCE ROW LEVEL SECURITY. No se ejecutó SQL ni se alteró Supabase.
+
+
+## Corrección del selector de proveedores (15/12/2026)
+
+La vista previa usa `listar_comercios_reclamo_pruebas()`, que devuelve únicamente comercios sin propietario vinculado; no debe reutilizarse como fuente de proveedores. Se agregó la RPC separada `listar_comercios_proveedores_pruebas()` en `resenas-testing` y su propuesta SQL en `supabase/proposals/listar-comercios-proveedores-pruebas.proposal.sql`. La nueva RPC lista los comercios de prueba para el selector de proveedor, exige sesión y validación del helper administrador, usa `SECURITY DEFINER` con `search_path=''`, revoca ejecución a `public`, `anon` y `service_role`, y concede ejecución a `authenticated` (la función valida admin internamente).
+
+El panel mantiene separada la lista de comercios sin cuenta usada para códigos de reclamo y carga los proveedores mediante la RPC nueva. En staging se verificó que la consulta sin identidad no devuelve filas y que, simulando la identidad de la cuenta administradora confirmada, devuelve los tres comercios ficticios existentes. No se alteraron registros ni producción.
