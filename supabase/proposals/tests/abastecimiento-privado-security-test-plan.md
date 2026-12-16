@@ -22,7 +22,7 @@ Estado: diseño; no ejecutado. Este plan solo se puede correr en un entorno aisl
 | S-08 | admin | Guardar producto físico con datos válidos | Éxito; costo y condiciones quedan privados |
 | S-09 | admin | Consultar ese producto | Devuelve costo/condiciones a administración |
 | S-10 | admin | Intentar guardar servicio o inmueble | Rechazo 22023; sin fila creada |
-| S-11 | admin | Costo cero/negativo, moneda inválida o envío incoherente | Rechazo 22023 |
+| S-11 | admin | Costo cero/negativo, moneda inválida/NULL, estado o modalidad NULL, moneda de envío NULL/inválida o envío incoherente | Rechazo 22023 |
 | S-12 | anon y authenticated no admin | Consultar catálogo público y pedidos de prueba | Ninguna respuesta incluye costo, moneda de costo, condiciones privadas o margen |
 | S-13 | admin | Cambiar disponible a pausado/por_confirmar | Se conserva la fecha de última confirmación conocida |
 | S-14 | admin | Confirmar disponible o sin_stock | Se registra la nueva fecha de confirmación |
