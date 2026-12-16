@@ -467,7 +467,7 @@ async function loadDashboard(){
   ].map(x=>"<tr><td>#"+x.numero_pedido+"</td><td>"+date(x.fecha)+"</td><td>"+ars(x.comision)+" ("+x.porcentaje+"%)<br><span class='muted'>Base: "+ars(x.base)+"</span></td><td><span class='pill'>"+x.estado_comision+"</span></td><td>"+x.estado_pago+"</td><td>"+(x.fee_mp_reportado?ars(x.fee_mp_reportado):"—")+"</td></tr>").join("");
   await loadCommerceManagement();
   await loadSupplyModule();
-  $("dashboardMessage").textContent="Vista previa aislada: conciliación de muestra y códigos ficticios. No consulta ni modifica datos reales.";
+  $("dashboardMessage").textContent="Vista previa aislada: resumen y códigos de muestra. El módulo de abastecimiento, si iniciás sesión como administración, consulta y modifica únicamente el proyecto de pruebas.";
   return;
  }
  $("dashboardMessage").textContent="Cargando información…";
