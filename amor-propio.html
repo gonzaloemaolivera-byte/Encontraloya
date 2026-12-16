@@ -63,6 +63,13 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <tr><td>Sábado</td><td><input type="checkbox" id="scheduleEnabled6"></td><td><input type="time" id="scheduleStart6" value="09:00"></td><td><input type="time" id="scheduleEnd6" value="18:00"></td><td><input type="time" id="scheduleBreakStart6"></td><td><input type="time" id="scheduleBreakEnd6"></td></tr>
 </tbody></table></div>
 <button class="primary" id="saveScheduleBtn" type="submit">Guardar horarios</button><div id="scheduleMsg" class="msg" role="status"></div></form></div>
+<div class="panel"><div class="panel-head"><h2>Bloquear fecha u horario</h2><span class="pill">Ausencias y vacaciones</span></div>
+<form id="blockForm">
+<div class="field"><label for="blockStart">Desde *</label><input id="blockStart" type="datetime-local" required></div>
+<div class="field"><label for="blockEnd">Hasta *</label><input id="blockEnd" type="datetime-local" required></div>
+<div class="field"><label for="blockReason">Motivo</label><input id="blockReason" maxlength="180" placeholder="Vacaciones, feriado, trámite…"></div>
+<button class="primary" id="saveBlockBtn" type="submit">Guardar bloqueo</button><div id="blockMsg" class="msg" role="status"></div></form>
+<div id="blocksContent" class="empty">Cargando bloqueos…</div></div>
 <div class="panel"><div class="panel-head"><h2>Agendar un turno</h2><span class="pill">Nuevo turno</span></div>
 <form id="appointmentForm">
 <div class="field"><label for="appointmentClient">Clienta *</label><select id="appointmentClient" required><option value="">Seleccioná una clienta</option></select></div>
@@ -268,12 +275,40 @@ $("scheduleForm").addEventListener("submit",async e=>{e.preventDefault();const b
  await api("/rest/v1/ap_horarios_atencion?on_conflict=comercio_id,dia_semana",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
  msg("scheduleMsg","Horarios guardados. Los nuevos turnos respetarán esta disponibilidad.","ok");
  }catch(err){msg("scheduleMsg",err.message,"error")}finally{b.disabled=false}});
+async function loadBlocks(){
+ const rows=await api("/rest/v1/ap_bloqueos_agenda?select=id,inicio,fin,motivo&comercio_id=eq."+COMERCIO+"&fin=gte."+encodeURIComponent(new Date().toISOString())+"&order=inicio.asc&limit=100");
+ if(!rows.length){$("blocksContent").className="empty";$("blocksContent").textContent="No hay bloqueos futuros cargados.";return}
+ $("blocksContent").className="tablewrap";
+ $("blocksContent").innerHTML="<table><thead><tr><th>Desde</th><th>Hasta</th><th>Motivo</th><th></th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.inicio).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td>"+new Date(x.fin).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td>"+esc(x.motivo||"—")+"</td><td><button type=\"button\" data-unblock=\""+esc(x.id)+"\">Quitar</button></td></tr>").join("")+"</tbody></table>";
+}
+$("blockForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveBlockBtn");b.disabled=true;try{
+ const start=new Date($("blockStart").value),end=new Date($("blockEnd").value);
+ if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||start<Date.now())throw new Error("Ingresá un período futuro válido.");
+ await api("/rest/v1/ap_bloqueos_agenda",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({comercio_id:COMERCIO,inicio:start.toISOString(),fin:end.toISOString(),motivo:$("blockReason").value.trim()||null})});
+ $("blockForm").reset();msg("blockMsg","Bloqueo guardado. No se podrán reservar turnos en ese período.","ok");await loadBlocks();
+ }catch(err){msg("blockMsg",err.message,"error")}finally{b.disabled=false}});
+$("blocksContent").addEventListener("click",async e=>{const b=e.target.closest("[data-unblock]");if(!b)return;if(!confirm("¿Quitar este bloqueo?"))return;b.disabled=true;try{await api("/rest/v1/ap_bloqueos_agenda?id=eq."+encodeURIComponent(b.dataset.unblock),{method:"DELETE"});await loadBlocks()}catch(err){alert(err.message)}finally{b.disabled=false}});
+$("agendaContent").addEventListener("click",async e=>{
+ const cancel=e.target.closest("[data-cancel]"),move=e.target.closest("[data-reschedule]");if(!cancel&&!move)return;
+ const id=(cancel||move).dataset[cancel?"cancel":"reschedule"];
+ try{
+  if(cancel){if(!confirm("¿Cancelar este turno? Quedará registrado en el historial."))return;
+   await api("/rest/v1/rpc/ap_actualizar_estado_turno",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_turno_id:id,p_estado:"cancelado",p_notas:"Cancelado desde la agenda"})});
+  }else{
+   const value=prompt("Ingresá la nueva fecha y hora (AAAA-MM-DDTHH:MM). Ejemplo: 2026-12-20T15:30");if(!value)return;
+   const date=new Date(value);if(!Number.isFinite(date.getTime()))throw new Error("Fecha y hora inválidas.");
+   await api("/rest/v1/rpc/ap_reprogramar_turno",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_turno_id:id,p_inicio:date.toISOString()})});
+  }
+  await loadAgenda();await loadDashboard();
+ }catch(err){alert(err.message)}
+});
 async function loadAgenda(){
  await loadSchedule();
+ await loadBlocks();
  await loadAppointmentOptions();
- const rows=await api("/rest/v1/ap_agenda_detalle?select=fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
+ const rows=await api("/rest/v1/ap_agenda_detalle?select=id,fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
  if(!rows.length){$("agendaContent").className="empty";$("agendaContent").textContent="Todavía no hay turnos cargados.";return}
- $("agendaContent").className="tablewrap";$("agendaContent").innerHTML="<table><thead><tr><th>Horario</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Saldo</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.fecha_inicio).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+"</td><td>"+esc(x.clienta_nombre||"—")+"</td><td>"+esc(x.servicio_nombre||"—")+"</td><td>"+esc(x.estado||"—")+"</td><td>"+money(x.saldo_pendiente)+"</td></tr>").join("")+"</tbody></table>";
+ $("agendaContent").className="tablewrap";$("agendaContent").innerHTML="<table><thead><tr><th>Horario</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Saldo</th><th>Acciones</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.fecha_inicio).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td>"+esc(x.clienta_nombre||"—")+"</td><td>"+esc(x.servicio_nombre||"—")+"</td><td>"+esc(x.estado||"—")+"</td><td>"+money(x.saldo_pendiente)+"</td><td>"+(["pendiente","confirmado"].includes(x.estado)?"<button type=\"button\" data-reschedule=\""+esc(x.id)+"\">Reprogramar</button> <button type=\"button\" data-cancel=\""+esc(x.id)+"\">Cancelar</button>":"—")+"</td></tr>").join("")+"</tbody></table>";
 }
 async function loadClients(){
  const rows=await api("/rest/v1/ap_clientas_seguimiento?select=nombre,telefono,visitas_realizadas,ultima_visita,proximo_mantenimiento_sugerido,proximo_turno,resultado_ultimo_contacto,estado_mantenimiento&comercio_id=eq."+COMERCIO+"&order=proximo_mantenimiento_sugerido.asc.nullslast&limit=100");
