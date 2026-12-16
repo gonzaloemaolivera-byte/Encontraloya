@@ -880,15 +880,11 @@ async function supabaseGet(path) {
 // En la vista previa, el catálogo se consulta en producción únicamente mediante
 // solicitudes GET de lectura. El resto de las funciones sigue conectado al sandbox.
 async function catalogGet(path) {
-  const catalogUrl = PREVIEW_MODE
-    ? "https://egvchkzktjaitskcqlnr.supabase.co"
-    : SUPABASE_URL;
-  const catalogKey = PREVIEW_MODE
-    ? "sb_publishable_MhdqvUOMFQrImKw0ePCH1g_FU2BpGxj"
-    : SUPABASE_ANON_KEY;
-  const response = await fetch(`${catalogUrl}/rest/v1/${path}`, {
+  // Usar el proyecto y la clave seleccionados según el entorno.
+  // La vista previa debe leer staging; producción debe leer producción.
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     method: "GET",
-    headers: { apikey: catalogKey, Authorization: `Bearer ${catalogKey}` }
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
   });
 
   if (!response.ok) {
@@ -898,7 +894,6 @@ async function catalogGet(path) {
 
   return response.json();
 }
-
 function normalizeCatalogSearch(value) {
   return String(value ?? "")
     .toLocaleLowerCase("es-AR")
