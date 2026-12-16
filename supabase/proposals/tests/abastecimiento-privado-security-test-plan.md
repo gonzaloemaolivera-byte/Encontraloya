@@ -1,6 +1,6 @@
 # Plan de pruebas de seguridad — abastecimiento privado
 
-Estado: diseño; no ejecutado. Este plan solo se puede correr en un entorno aislado después de aplicar la propuesta SQL. No ejecutar contra producción.
+Estado: pruebas SQL ejecutadas en staging gratuito `resenas-testing` (proyecto `mqmiugdofxibkxrhbtdg`) el 16/12/2026. Los 15 casos de aceptación fueron cubiertos mediante consultas y sesiones/roles simulados; los registros temporales se revirtieron o limpiaron. No se ejecutó contra producción. La interfaz del panel todavía requiere prueba funcional en una vista previa conectada a staging.
 
 ## Precondiciones
 - Entorno Supabase de staging independiente de producción.
@@ -57,5 +57,18 @@ Resultados esperados: los permisos directos sobre el esquema/tabla privada sigue
 ## Criterio de salida
 No pasar a interfaz ni producción hasta que todos los casos S-01 a S-15 estén ejecutados y documentados con resultado. Si falla uno, corregir la propuesta y repetir la batería completa. La cuenta de administrador y los JWT de prueba nunca se guardan en el repositorio.
 
-## Limitación actual
-En el proyecto consultado solo aparece la rama de base main; no hay un entorno de desarrollo aislado disponible en la lista. Crear una rama Supabase puede generar cargos. Por eso no se creó ninguna rama, no se aplicó DDL y no se ejecutaron pruebas contra producción.
+## Resultados de ejecución en staging (16/12/2026)
+
+- Se aplicó la propuesta SQL únicamente en `resenas-testing`; producción permaneció intacta.
+- Tabla privada con RLS y FORCE RLS activos; propietario `postgres` con privilegios suficientes para las funciones `SECURITY DEFINER`.
+- `anon` no tiene `USAGE` sobre `private`, no puede leer la tabla ni ejecutar las RPC. `authenticated` no puede leer directamente la tabla; puede invocar las RPC, que rechazan usuarios no administradores con `42501`.
+- La cuenta administradora pudo guardar y listar un registro temporal de producto físico; la prueba de escritura transaccional se revirtió.
+- Servicios e inmuebles, costos cero/negativos, monedas/estados/modalidades inválidas o NULL y combinaciones incoherentes de envío fueron rechazados.
+- Se verificó que las respuestas públicas de catálogo/pedidos no exponen costo, moneda de costo, condiciones privadas ni margen.
+- Se verificó el comportamiento de `ultima_confirmacion_at`: se actualiza al confirmar `disponible` o `sin_stock` y se conserva al pasar a `pausado`.
+- Conteos preexistentes en staging se conservaron: 5 productos, 3 comercios, 3 pedidos y 3 reseñas. La tabla privada quedó sin filas de prueba.
+- No se creó una rama Supabase paga, no se consumieron créditos ni se modificó producción.
+
+## Pendiente de validación de interfaz
+
+El panel `panel-administracion.html` ahora incluye un módulo piloto que solo se muestra en la vista previa y apunta a staging. Falta probarlo con una sesión real de la cuenta administradora: carga de productos/proveedores, lectura, alta, edición y rechazo de sesión no administrativa. La UI no se considera validada hasta completar esa prueba. El módulo permanece oculto en el sitio público y no se ha desplegado ni fusionado.
