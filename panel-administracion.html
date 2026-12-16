@@ -386,7 +386,7 @@ async function loadSupplyModule(){
  if(!PREVIEW_MODE){card.classList.add("hidden");return;}
  const {data:{session}}=await client.auth.getSession();
  if(!session||String(session.user.email||"").toLowerCase()!==ADMIN_EMAIL){
-  setMessage("supplyModuleMessage","Para consultar o modificar costos privados, cerrá la vista previa e ingresá con la cuenta administradora del entorno de pruebas.","error");
+  setMessage("supplyModuleMessage","Para consultar o modificar costos privados, tocá “Cerrar sesión” y luego ingresá con la cuenta administradora del entorno de pruebas.","error");
   return;
  }
  setMessage("supplyModuleMessage","Conectado al entorno de pruebas. Los cambios afectan únicamente resenas-testing.","ok");
