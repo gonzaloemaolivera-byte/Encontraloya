@@ -146,11 +146,14 @@ begin
   if p_producto_id is null
      or p_costo_compra is null
      or p_costo_compra <= 0
+     or p_moneda_costo is null
      or p_moneda_costo not in ('ARS','USD')
+     or p_estado_disponibilidad is null
      or p_estado_disponibilidad not in ('por_confirmar','disponible','sin_stock','pausado')
+     or p_modalidad_entrega is null
      or p_modalidad_entrega not in ('por_acordar','retiro','envio_por_comercio','despacho_directo')
      or (p_costo_envio_estimado is not null and p_costo_envio_estimado < 0)
-     or (p_costo_envio_estimado is not null and p_moneda_envio not in ('ARS','USD'))
+     or (p_costo_envio_estimado is not null and (p_moneda_envio is null or p_moneda_envio not in ('ARS','USD')))
      or (p_costo_envio_estimado is null and p_moneda_envio is not null) then
     raise exception 'Datos de abastecimiento inválidos'
       using errcode = '22023';
