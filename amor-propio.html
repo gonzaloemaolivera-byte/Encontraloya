@@ -70,6 +70,9 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="field"><label for="blockReason">Motivo</label><input id="blockReason" maxlength="180" placeholder="Vacaciones, feriado, trámite…"></div>
 <button class="primary" id="saveBlockBtn" type="submit">Guardar bloqueo</button><div id="blockMsg" class="msg" role="status"></div></form>
 <div id="blocksContent" class="empty">Cargando bloqueos…</div></div>
+<div class="panel"><div class="panel-head"><h2>Recordatorios de turnos</h2><span class="pill">WhatsApp · con autorización</span></div>
+<p>Se preparan recordatorios 24 horas antes únicamente para clientas con teléfono y autorización activa.</p>
+<div id="remindersContent" class="empty">Cargando recordatorios…</div></div>
 <div class="panel"><div class="panel-head"><h2>Agendar un turno</h2><span class="pill">Nuevo turno</span></div>
 <form id="appointmentForm">
 <div class="field"><label for="appointmentClient">Clienta *</label><select id="appointmentClient" required><option value="">Seleccioná una clienta</option></select></div>
@@ -275,6 +278,17 @@ $("scheduleForm").addEventListener("submit",async e=>{e.preventDefault();const b
  await api("/rest/v1/ap_horarios_atencion?on_conflict=comercio_id,dia_semana",{method:"POST",headers:{"Prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
  msg("scheduleMsg","Horarios guardados. Los nuevos turnos respetarán esta disponibilidad.","ok");
  }catch(err){msg("scheduleMsg",err.message,"error")}finally{b.disabled=false}});
+async function loadReminders(){
+ const rows=await api("/rest/v1/ap_recordatorios_detalle?select=id,clienta_nombre,telefono,mensaje,programado_para,estado,fecha_inicio&comercio_id=eq."+COMERCIO+"&estado=eq.pendiente&fecha_inicio=gte."+encodeURIComponent(new Date().toISOString())+"&order=programado_para.asc&limit=100");
+ if(!rows.length){$("remindersContent").className="empty";$("remindersContent").textContent="No hay recordatorios pendientes para turnos futuros con autorización.";return}
+ $("remindersContent").className="tablewrap";
+ $("remindersContent").innerHTML="<table><thead><tr><th>Clienta</th><th>Turno</th><th>Recordatorio</th><th>Acción</th></tr></thead><tbody>"+rows.map(x=>{
+ const digits=String(x.telefono||"").replace(/\D/g,"");const phone=digits.startsWith("54")?digits:(digits.length===10?"549"+digits:digits);
+ const href="https://wa.me/"+phone+"?text="+encodeURIComponent(x.mensaje);
+ return "<tr><td>"+esc(x.clienta_nombre)+"</td><td>"+new Date(x.fecha_inicio).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td>"+new Date(x.programado_para).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td><a href=\""+href+"\" target=\"_blank\" rel=\"noopener\">Abrir WhatsApp</a> <button type=\"button\" data-reminder-sent=\""+esc(x.id)+"\">Marcar enviado</button></td></tr>";
+ }).join("")+"</tbody></table>";
+}
+$("remindersContent").addEventListener("click",async e=>{const b=e.target.closest("[data-reminder-sent]");if(!b)return;if(!confirm("¿Confirmás que el mensaje fue enviado por WhatsApp?"))return;b.disabled=true;try{await api("/rest/v1/ap_recordatorios_turnos?id=eq."+encodeURIComponent(b.dataset.reminderSent),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({estado:"enviado",enviado_at:new Date().toISOString()})});await loadReminders()}catch(err){alert(err.message)}finally{b.disabled=false}});
 async function loadBlocks(){
  const rows=await api("/rest/v1/ap_bloqueos_agenda?select=id,inicio,fin,motivo&comercio_id=eq."+COMERCIO+"&fin=gte."+encodeURIComponent(new Date().toISOString())+"&order=inicio.asc&limit=100");
  if(!rows.length){$("blocksContent").className="empty";$("blocksContent").textContent="No hay bloqueos futuros cargados.";return}
@@ -305,6 +319,7 @@ $("agendaContent").addEventListener("click",async e=>{
 async function loadAgenda(){
  await loadSchedule();
  await loadBlocks();
+ await loadReminders();
  await loadAppointmentOptions();
  const rows=await api("/rest/v1/ap_agenda_detalle?select=id,fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
  if(!rows.length){$("agendaContent").className="empty";$("agendaContent").textContent="Todavía no hay turnos cargados.";return}
