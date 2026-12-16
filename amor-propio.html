@@ -28,7 +28,7 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <form id="loginForm" onsubmit="return false"><div class="field"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginBtn" class="primary" type="button" onclick="document.getElementById('loginMsg').textContent='Iniciando…'" style="width:100%">Ingresar al panel</button><div id="loginMsg" class="msg" role="status"></div></form></section>
 <section id="appView" class="hidden">
 <div class="welcome"><div><h1>Hola, Verónica ✨</h1><p>Este es el resumen de tu negocio para hoy.</p></div><div class="today" id="todayLabel"></div></div>
-<nav class="nav" aria-label="Secciones"><button class="active" data-tab="inicio">Inicio</button><button data-tab="agenda">Agenda</button><button data-tab="seguimiento">Clientas</button></nav>
+<nav class="nav" aria-label="Secciones"><button class="active" data-tab="inicio">Inicio</button><button data-tab="agenda">Agenda</button><button data-tab="seguimiento">Clientas</button><button data-tab="belleza">Belleza</button></nav>
 <section id="tab-inicio">
 <div class="grid">
 <div class="metric"><small>Turnos de hoy</small><strong id="turnos">—</strong><em id="pendientes">— por confirmar</em></div>
@@ -43,7 +43,7 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="panel"><div class="panel-head"><h2>Accesos rápidos</h2><span class="pill">Panel privado</span></div><div class="cards">
 <button class="shortcut" data-tab="agenda"><b>📅 Agenda</b><span>Revisar los turnos del día</span></button>
 <button class="shortcut" data-tab="seguimiento"><b>💗 Clientas</b><span>Ver a quién contactar</span></button>
-<div class="shortcut"><b>💅 Belleza</b><span>Servicios e insumos · próxima etapa</span></div>
+<button class="shortcut" data-tab="belleza"><b>💅 Belleza</b><span>Servicios e insumos</span></button>
 <div class="shortcut"><b>👚 Ropa</b><span>Productos y variantes · próxima etapa</span></div>
 <div class="shortcut"><b>💰 Caja</b><span>Movimientos y cierres · próxima etapa</span></div>
 <div class="shortcut"><b>⚙️ Configuración</b><span>Datos del negocio · próxima etapa</span></div>
@@ -74,7 +74,25 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <button id="saveClientBtn" class="primary" type="submit">Guardar clienta</button><div id="clientFormMsg" class="msg" role="status"></div>
 </form></div>
 <div class="panel"><div class="panel-head"><h2>Seguimiento de clientas</h2><span class="pill">Listado</span></div><div id="clientsContent" class="empty">Cargando clientas…</div></div></section>
-<div id="appMsg" class="msg" role="status"></div>
+<section id="tab-belleza" class="hidden">
+ <div class="panel"><div class="panel-head"><h2>Servicios de belleza</h2><span class="pill">Catálogo</span></div>
+ <form id="serviceForm">
+  <div class="field"><label for="serviceName">Nombre del servicio *</label><input id="serviceName" maxlength="120" required placeholder="Ej. Kapping"></div>
+  <div class="field"><label for="serviceDuration">Duración (minutos) *</label><input id="serviceDuration" type="number" min="5" max="600" step="5" value="60" required></div>
+  <div class="field"><label for="servicePrice">Precio (ARS) *</label><input id="servicePrice" type="number" min="0" step="0.01" value="0" required></div>
+  <button id="saveServiceBtn" class="primary" type="submit">Guardar servicio</button><div id="serviceMsg" class="msg" role="status"></div>
+ </form><div id="servicesContent" class="empty">Cargando servicios…</div></div>
+ <div class="panel"><div class="panel-head"><h2>Insumos de belleza</h2><span class="pill">Control de stock</span></div>
+ <form id="supplyForm">
+  <div class="field"><label for="supplyName">Nombre del insumo *</label><input id="supplyName" maxlength="120" required placeholder="Ej. Esmalte semipermanente"></div>
+  <div class="field"><label for="supplyUnit">Unidad *</label><select id="supplyUnit"><option value="unidad">Unidad</option><option value="ml">Mililitros (ml)</option><option value="gr">Gramos (gr)</option><option value="par">Par</option><option value="rollo">Rollo</option><option value="pack">Pack</option></select></div>
+  <div class="field"><label for="supplyStock">Stock actual *</label><input id="supplyStock" type="number" min="0" step="0.01" value="0" required></div>
+  <div class="field"><label for="supplyMinimum">Stock mínimo *</label><input id="supplyMinimum" type="number" min="0" step="0.01" value="0" required></div>
+  <div class="field"><label for="supplyCost">Costo por unidad (ARS) *</label><input id="supplyCost" type="number" min="0" step="0.01" value="0" required></div>
+  <button id="saveSupplyBtn" class="primary" type="submit">Guardar insumo</button><div id="supplyMsg" class="msg" role="status"></div>
+ </form><div id="suppliesContent" class="empty">Cargando insumos…</div></div>
+ </section>
+ <div id="appMsg" class="msg" role="status"></div>
 </section>
 </main><footer>Amor Propio Nails & Beauty · Herramienta privada de gestión</footer>
 <script>
@@ -129,11 +147,33 @@ async function loadClients(){
  if(!rows.length){$("clientsContent").className="empty";$("clientsContent").textContent="Todavía no hay clientas cargadas. Cuando registres las primeras, aparecerán acá.";return}
  $("clientsContent").className="tablewrap";$("clientsContent").innerHTML="<table><thead><tr><th>Clienta</th><th>Teléfono</th><th>Visitas</th><th>Última visita</th><th>Seguimiento</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+esc(x.nombre||"—")+"</td><td>"+esc(x.telefono||"—")+"</td><td>"+(x.visitas_realizadas||0)+"</td><td>"+(x.ultima_visita?new Date(x.ultima_visita).toLocaleDateString("es-AR"):"—")+"</td><td>"+esc(x.estado_mantenimiento||"—")+"</td></tr>").join("")+"</tbody></table>";
 }
+async function loadBeauty(){
+ const [services,supplies]=await Promise.all([
+  api("/rest/v1/ap_servicios?select=id,nombre,duracion_minutos,precio,activo&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=300"),
+  api("/rest/v1/ap_insumos_belleza?select=id,nombre,unidad,stock_actual,stock_minimo,costo_por_unidad,activo&comercio_id=eq."+COMERCIO+"&order=nombre.asc&limit=300")
+ ]);
+ if(!services.length){$("servicesContent").className="empty";$("servicesContent").textContent="Todavía no hay servicios cargados."}
+ else{$("servicesContent").className="tablewrap";$("servicesContent").innerHTML="<table><thead><tr><th>Servicio</th><th>Duración</th><th>Precio</th><th>Estado</th></tr></thead><tbody>"+services.map(x=>"<tr><td>"+esc(x.nombre)+"</td><td>"+Number(x.duracion_minutos||0)+" min</td><td>"+money(x.precio)+"</td><td>"+(x.activo?"Activo":"Inactivo")+"</td></tr>").join("")+"</tbody></table>"}
+ if(!supplies.length){$("suppliesContent").className="empty";$("suppliesContent").textContent="Todavía no hay insumos cargados."}
+ else{$("suppliesContent").className="tablewrap";$("suppliesContent").innerHTML="<table><thead><tr><th>Insumo</th><th>Stock</th><th>Mínimo</th><th>Costo/unidad</th></tr></thead><tbody>"+supplies.map(x=>"<tr><td>"+esc(x.nombre)+"</td><td>"+Number(x.stock_actual)+" "+esc(x.unidad)+"</td><td>"+Number(x.stock_minimo)+"</td><td>"+money(x.costo_por_unidad)+"</td></tr>").join("")+"</tbody></table>"}
+}
+$("serviceForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveServiceBtn");b.disabled=true;msg("serviceMsg","Guardando servicio…");try{
+ const nombre=$("serviceName").value.trim(),duracion=Number($("serviceDuration").value),precio=Number($("servicePrice").value);
+ if(!nombre||!Number.isInteger(duracion)||duracion<5||duracion>600||!Number.isFinite(precio)||precio<0)throw new Error("Revisá el nombre, la duración y el precio.");
+ await api("/rest/v1/ap_servicios",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre,duracion_minutos:duracion,precio,activo:true})});
+ $("serviceForm").reset();$("serviceDuration").value="60";$("servicePrice").value="0";msg("serviceMsg","Servicio guardado correctamente.","ok");await loadBeauty();await loadAppointmentOptions();
+ }catch(err){msg("serviceMsg",err.message,"error")}finally{b.disabled=false}});
+$("supplyForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveSupplyBtn");b.disabled=true;msg("supplyMsg","Guardando insumo…");try{
+ const nombre=$("supplyName").value.trim(),stock=Number($("supplyStock").value),minimo=Number($("supplyMinimum").value),costo=Number($("supplyCost").value);
+ if(!nombre||![stock,minimo,costo].every(Number.isFinite)||stock<0||minimo<0||costo<0)throw new Error("Revisá el nombre, el stock y el costo.");
+ await api("/rest/v1/ap_insumos_belleza",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre,unidad:$("supplyUnit").value,stock_actual:stock,stock_minimo:minimo,costo_por_unidad:costo,activo:true})});
+ $("supplyForm").reset();$("supplyStock").value="0";$("supplyMinimum").value="0";$("supplyCost").value="0";msg("supplyMsg","Insumo guardado correctamente.","ok");await loadBeauty();await loadDashboard();
+ }catch(err){msg("supplyMsg",err.message,"error")}finally{b.disabled=false}});
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function enter(s){session=s;localStorage.setItem(STORE,JSON.stringify(s));showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}
 
 $("logout").addEventListener("click",async()=>{try{await api("/auth/v1/logout",{method:"POST"})}catch{}localStorage.removeItem(STORE);session=null;showLogin();msg("loginMsg","Sesión cerrada.")});
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento","belleza"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients();if(tab==="belleza")await loadBeauty()}catch(e){const target=tab==="agenda"?"agendaContent":"clientsContent";$(target).className="empty";$(target).textContent=e.message}}));
 $("clientForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveClientBtn");btn.disabled=true;msg("clientFormMsg","Guardando clienta…");try{const name=$("clientName").value.trim();const phone=$("clientPhone").value.trim();const days=$("clientMaintenance").value.trim();if(!name)throw new Error("Ingresá el nombre de la clienta.");if(days&&(Number(days)<1||Number(days)>365||!Number.isInteger(Number(days))))throw new Error("El mantenimiento debe ser un número entero entre 1 y 365 días.");await api("/rest/v1/ap_clientas",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre:name,telefono:phone||null,preferencias:$("clientPrefs").value.trim()||null,notas:$("clientNotes").value.trim()||null,mantenimiento_dias:days?Number(days):null,whatsapp_recordatorios:$("clientWhatsApp").checked})});$("clientForm").reset();msg("clientFormMsg","Clienta guardada correctamente.","ok");await loadClients();await loadDashboard()}catch(err){msg("clientFormMsg",err.message,"error")}finally{btn.disabled=false}});
 try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved?.access_token){session=saved;const v=await fetch(URL+"/auth/v1/user",{headers:{apikey:KEY,Authorization:"Bearer "+session.access_token}});if(v.ok){showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}else{localStorage.removeItem(STORE);showLogin()}}}catch{localStorage.removeItem(STORE);showLogin()}
 })();
