@@ -365,6 +365,7 @@ async function loadCommissionReconciliation(){
 }
 
 let supplyProducts=[];
+let supplierBusinesses=[];
 let supplyRows=[];
 function resetSupplyForm(){
  $("supplyProduct").value="";
@@ -380,7 +381,7 @@ function resetSupplyForm(){
  $("supplySaveMessage").textContent="";
 }
 function renderSupplyRows(){
- const providerName=id=>adminBusinesses.find(x=>x.id===id)?.nombre||"Sin asignar";
+ const providerName=id=>supplierBusinesses.find(x=>x.id===id)?.nombre||"Sin asignar";
  $("supplyRows").innerHTML=supplyRows.map(x=>"<tr><td>"+safe(x.producto_nombre)+"</td><td>"+safe(providerName(x.proveedor_comercio_id))+"</td><td>"+safe(x.moneda_costo||"")+" "+number(x.costo_compra)+"</td><td><span class='pill'>"+safe(x.estado_disponibilidad)+"</span></td><td>"+safe(x.modalidad_entrega)+"</td><td><button class='secondary' type='button' data-edit-supply='"+safe(x.producto_id)+"'>Editar</button></td></tr>").join("")||"<tr><td colspan='6' class='empty'>Todavía no hay registros privados de abastecimiento.</td></tr>";
 }
 async function loadSupplyModule(){
@@ -392,16 +393,19 @@ async function loadSupplyModule(){
   return;
  }
  setMessage("supplyModuleMessage","Conectado al entorno de pruebas. Los cambios afectan únicamente resenas-testing.","ok");
- const [productsResult,rowsResult]=await Promise.all([
+ const [productsResult,rowsResult,providersResult]=await Promise.all([
   client.from("productos").select("id,nombre,precio,moneda").eq("tipo","producto").order("nombre"),
-  client.rpc("admin_listar_abastecimiento_producto",{p_producto_id:null})
+  client.rpc("admin_listar_abastecimiento_producto",{p_producto_id:null}),
+  client.rpc("listar_comercios_proveedores_pruebas")
  ]);
  if(productsResult.error){setMessage("supplyModuleMessage","No se pudieron cargar los productos de prueba: "+productsResult.error.message,"error");return;}
  if(rowsResult.error){setMessage("supplyModuleMessage","No se pudieron consultar los datos privados. Verificá sesión de administración y RPC de staging: "+rowsResult.error.message,"error");return;}
+ if(providersResult.error){setMessage("supplyModuleMessage","No se pudieron cargar los comercios proveedores de prueba: "+providersResult.error.message,"error");return;}
  supplyProducts=productsResult.data||[];
+ supplierBusinesses=Array.isArray(providersResult.data)?providersResult.data:[];
  supplyRows=Array.isArray(rowsResult.data)?rowsResult.data:[];
  $("supplyProduct").innerHTML="<option value=''>Seleccioná un producto físico…</option>"+supplyProducts.map(p=>"<option value='"+safe(p.id)+"'>"+safe(p.nombre)+" — "+safe(p.moneda||"ARS")+" "+number(p.precio)+"</option>").join("");
- $("supplyProvider").innerHTML="<option value=''>Sin asignar todavía</option>"+adminBusinesses.map(x=>"<option value='"+safe(x.id)+"'>"+safe(x.nombre)+"</option>").join("");
+ $("supplyProvider").innerHTML="<option value=''>Sin asignar todavía</option>"+supplierBusinesses.map(x=>"<option value='"+safe(x.id)+"'>"+safe(x.nombre)+"</option>").join("");
  renderSupplyRows();
 }
 $("supplyProduct").addEventListener("change",()=>{
