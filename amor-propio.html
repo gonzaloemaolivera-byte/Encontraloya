@@ -45,7 +45,7 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <button class="shortcut" data-tab="seguimiento"><b>💗 Clientas</b><span>Ver a quién contactar</span></button>
 <button class="shortcut" data-tab="belleza"><b>💅 Belleza</b><span>Servicios e insumos</span></button>
 <button class="shortcut" data-tab="ropa"><b>👚 Ropa</b><span>Productos, variantes y ventas</span></button>
-<div class="shortcut"><b>💰 Caja</b><span>Movimientos y cierres · próxima etapa</span></div>
+<button class="shortcut" data-tab="caja"><b>💰 Caja</b><span>Ingresos, egresos y cierres</span></button>
 <div class="shortcut"><b>⚙️ Configuración</b><span>Datos del negocio · próxima etapa</span></div>
 </div></div>
 </section>
@@ -110,6 +110,29 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="field"><label for="saleNotes">Notas</label><input id="saleNotes" maxlength="300" placeholder="Opcional"></div>
 <button id="saveSaleBtn" class="primary" type="submit">Registrar venta</button><div id="saleMsg" class="msg" role="status"></div></form></div>
 <div class="panel"><div class="panel-head"><h2>Inventario de ropa</h2><span class="pill">Productos y variantes</span></div><div id="clothesContent" class="empty">Cargando inventario…</div></div></section>
+<section id="tab-caja" class="hidden">
+<div class="panel"><div class="panel-head"><h2>Resumen de caja</h2><span class="pill" id="cashDateLabel">Hoy</span></div>
+<div class="grid">
+<div class="metric"><small>Ingresos</small><strong id="cashIncome">$ 0</strong></div>
+<div class="metric"><small>Egresos</small><strong id="cashExpense">$ 0</strong></div>
+<div class="metric"><small>Resultado</small><strong id="cashBalance">$ 0</strong></div>
+</div><div id="cashClosedNotice" class="msg" role="status"></div></div>
+<div class="panel"><div class="panel-head"><h2>Registrar movimiento</h2><span class="pill">Ingreso o egreso</span></div>
+<form id="cashForm">
+<div class="grid"><div class="field"><label for="cashType">Tipo *</label><select id="cashType"><option value="ingreso">Ingreso</option><option value="egreso">Egreso</option></select></div>
+<div class="field"><label for="cashArea">Área *</label><select id="cashArea"><option value="belleza">Belleza</option><option value="ropa">Ropa</option><option value="general">General</option></select></div></div>
+<div class="grid"><div class="field"><label for="cashCategory">Categoría *</label><input id="cashCategory" maxlength="100" required placeholder="Ej. Compra de insumos"></div>
+<div class="field"><label for="cashAmount">Importe (ARS) *</label><input id="cashAmount" type="number" min="0.01" step="0.01" required placeholder="0"></div></div>
+<div class="field"><label for="cashPayment">Medio de pago *</label><select id="cashPayment"><option value="efectivo">Efectivo</option><option value="transferencia">Transferencia</option><option value="mercado_pago">Mercado Pago</option><option value="otro">Otro</option></select></div>
+<div class="field"><label for="cashDescription">Descripción</label><input id="cashDescription" maxlength="300" placeholder="Detalle opcional"></div>
+<button id="saveCashBtn" class="primary" type="submit">Guardar movimiento</button><div id="cashFormMsg" class="msg" role="status"></div>
+</form></div>
+<div class="panel"><div class="panel-head"><h2>Movimientos de hoy</h2><span class="pill">Historial diario</span></div><div id="cashMovements" class="empty">Cargando movimientos…</div></div>
+<div class="panel"><div class="panel-head"><h2>Cierre diario</h2><span class="pill">Resumen definitivo</span></div>
+<div class="field"><label for="cashCloseNotes">Observaciones del cierre</label><input id="cashCloseNotes" maxlength="500" placeholder="Opcional"></div>
+<button id="closeCashBtn" class="primary" type="button">Cerrar caja de hoy</button><div id="cashCloseMsg" class="msg" role="status"></div>
+<div id="cashClosures" class="empty">Cargando cierres…</div></div>
+</section>
 <div id="appMsg" class="msg" role="status"></div>
 </section>
 </main><footer>Amor Propio Nails & Beauty · Herramienta privada de gestión</footer>
@@ -211,11 +234,41 @@ $("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("
  await api("/rest/v1/rpc/ap_registrar_venta",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_items:[{variante_id:variant,cantidad:quantity}],p_medio_pago:$("salePayment").value,p_notas:$("saleNotes").value.trim()||null})});
  $("saleForm").reset();$("saleQuantity").value="1";msg("saleMsg","Venta registrada y stock actualizado correctamente.","ok");await loadClothes();await loadDashboard();
  }catch(err){msg("saleMsg",err.message,"error")}finally{b.disabled=false}});
+function localDayBounds(){const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);return {date:start.getFullYear()+"-"+String(start.getMonth()+1).padStart(2,"0")+"-"+String(start.getDate()).padStart(2,"0"),from:start.toISOString(),to:end.toISOString()}}
+async function loadCash(){
+ const day=localDayBounds();$("cashDateLabel").textContent=new Date(day.from).toLocaleDateString("es-AR");
+ const [movements,closures]=await Promise.all([
+ api("/rest/v1/ap_movimientos_caja?select=id,fecha,tipo,area,categoria,descripcion,importe,medio_pago&comercio_id=eq."+COMERCIO+"&fecha=gte."+encodeURIComponent(day.from)+"&fecha=lt."+encodeURIComponent(day.to)+"&order=fecha.desc&limit=500"),
+ api("/rest/v1/ap_cierres_caja?select=id,fecha,ingresos_total,egresos_total,saldo_neto,observaciones,created_at&comercio_id=eq."+COMERCIO+"&order=fecha.desc&limit=30")]);
+ const closed=closures.find(x=>x.fecha===day.date);
+ const income=movements.filter(x=>x.tipo==="ingreso").reduce((s,x)=>s+Number(x.importe||0),0),expense=movements.filter(x=>x.tipo==="egreso").reduce((s,x)=>s+Number(x.importe||0),0);
+ $("cashIncome").textContent=money(income);$("cashExpense").textContent=money(expense);$("cashBalance").textContent=money(income-expense);
+ $("cashClosedNotice").textContent=closed?"La caja de hoy ya fue cerrada. No se pueden registrar más movimientos para esta fecha.":"La caja de hoy está abierta.";
+ $("cashClosedNotice").className="msg "+(closed?"error":"");
+ $("cashForm").querySelectorAll("input,select,button").forEach(x=>x.disabled=!!closed);
+ $("closeCashBtn").disabled=!!closed;
+ if(!movements.length){$("cashMovements").className="empty";$("cashMovements").textContent="Todavía no hay movimientos registrados hoy."}
+ else{$("cashMovements").className="tablewrap";$("cashMovements").innerHTML="<table><thead><tr><th>Hora</th><th>Tipo</th><th>Área</th><th>Categoría</th><th>Medio</th><th>Importe</th></tr></thead><tbody>"+movements.map(x=>"<tr><td>"+new Date(x.fecha).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})+"</td><td>"+(x.tipo==="ingreso"?"Ingreso":"Egreso")+"</td><td>"+esc(x.area)+"</td><td>"+esc(x.categoria)+"</td><td>"+esc(x.medio_pago)+"</td><td>"+money(x.importe)+"</td></tr>").join("")+"</tbody></table>"}
+ if(!closures.length){$("cashClosures").className="empty";$("cashClosures").textContent="Todavía no hay cierres registrados."}
+ else{$("cashClosures").className="tablewrap";$("cashClosures").innerHTML="<table><thead><tr><th>Fecha</th><th>Ingresos</th><th>Egresos</th><th>Resultado</th></tr></thead><tbody>"+closures.map(x=>"<tr><td>"+new Date(x.fecha+"T12:00:00").toLocaleDateString("es-AR")+"</td><td>"+money(x.ingresos_total)+"</td><td>"+money(x.egresos_total)+"</td><td>"+money(x.saldo_neto)+"</td></tr>").join("")+"</tbody></table>"}
+}
+$("cashForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("saveCashBtn");b.disabled=true;msg("cashFormMsg","Guardando movimiento…");try{
+ const amount=Number($("cashAmount").value),category=$("cashCategory").value.trim();
+ if(!category||!Number.isFinite(amount)||amount<=0)throw new Error("Ingresá una categoría y un importe mayor que cero.");
+ const d=localDayBounds(),date=new Date().toISOString();
+ await api("/rest/v1/rpc/ap_registrar_movimiento_caja",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_tipo:$("cashType").value,p_area:$("cashArea").value,p_categoria:category,p_importe:amount,p_medio_pago:$("cashPayment").value,p_descripcion:$("cashDescription").value.trim()||null,p_fecha:date})});
+ $("cashForm").reset();msg("cashFormMsg","Movimiento registrado correctamente.","ok");await loadCash();await loadDashboard();
+ }catch(err){msg("cashFormMsg",err.message,"error")}finally{b.disabled=false}});
+$("closeCashBtn").addEventListener("click",async()=>{const b=$("closeCashBtn");if(!confirm("¿Confirmás el cierre definitivo de la caja de hoy? Después no podrás registrar nuevos movimientos con fecha de hoy."))return;b.disabled=true;msg("cashCloseMsg","Procesando cierre…");try{
+ const d=localDayBounds();
+ await api("/rest/v1/rpc/ap_cerrar_caja_dia",{method:"POST",body:JSON.stringify({p_comercio_id:COMERCIO,p_fecha:d.date,p_observaciones:$("cashCloseNotes").value.trim()||null})});
+ msg("cashCloseMsg","Caja cerrada correctamente.","ok");await loadCash();await loadDashboard();
+ }catch(err){msg("cashCloseMsg",err.message,"error");b.disabled=false}});
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function enter(s){session=s;localStorage.setItem(STORE,JSON.stringify(s));showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}
 
 $("logout").addEventListener("click",async()=>{try{await api("/auth/v1/logout",{method:"POST"})}catch{}localStorage.removeItem(STORE);session=null;showLogin();msg("loginMsg","Sesión cerrada.")});
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento","belleza","ropa"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients();if(tab==="belleza")await loadBeauty();if(tab==="ropa")await loadClothes()}catch(e){const target=tab==="agenda"?"agendaContent":tab==="seguimiento"?"clientsContent":tab==="ropa"?"clothesContent":"servicesContent";$(target).className="empty";$(target).textContent=e.message}}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{const tab=b.dataset.tab;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));["inicio","agenda","seguimiento","belleza","ropa","caja"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==tab));try{if(tab==="agenda")await loadAgenda();if(tab==="seguimiento")await loadClients();if(tab==="belleza")await loadBeauty();if(tab==="ropa")await loadClothes();if(tab==="caja")await loadCash()}catch(e){const target=tab==="agenda"?"agendaContent":tab==="seguimiento"?"clientsContent":tab==="ropa"?"clothesContent":tab==="caja"?"cashMovements":"servicesContent";$(target).className="empty";$(target).textContent=e.message}}));
 $("clientForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveClientBtn");btn.disabled=true;msg("clientFormMsg","Guardando clienta…");try{const name=$("clientName").value.trim();const phone=$("clientPhone").value.trim();const days=$("clientMaintenance").value.trim();if(!name)throw new Error("Ingresá el nombre de la clienta.");if(days&&(Number(days)<1||Number(days)>365||!Number.isInteger(Number(days))))throw new Error("El mantenimiento debe ser un número entero entre 1 y 365 días.");await api("/rest/v1/ap_clientas",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre:name,telefono:phone||null,preferencias:$("clientPrefs").value.trim()||null,notas:$("clientNotes").value.trim()||null,mantenimiento_dias:days?Number(days):null,whatsapp_recordatorios:$("clientWhatsApp").checked})});$("clientForm").reset();msg("clientFormMsg","Clienta guardada correctamente.","ok");await loadClients();await loadDashboard()}catch(err){msg("clientFormMsg",err.message,"error")}finally{btn.disabled=false}});
 try{const saved=JSON.parse(localStorage.getItem(STORE)||"null");if(saved?.access_token){session=saved;const v=await fetch(URL+"/auth/v1/user",{headers:{apikey:KEY,Authorization:"Bearer "+session.access_token}});if(v.ok){showApp();try{await loadDashboard()}catch(e){msg("appMsg",e.message,"error")}}else{localStorage.removeItem(STORE);showLogin()}}}catch{localStorage.removeItem(STORE);showLogin()}
 })();
