@@ -20,3 +20,8 @@ verify_jwt = true
 
 [functions.mp-oauth-disconnect]
 verify_jwt = true
+
+# Formulario público de solicitudes: la Edge Function aplica honeypot,
+# huella HMAC y límites de frecuencia antes de usar service_role internamente.
+[functions.crear-solicitud-servicio]
+verify_jwt = false
