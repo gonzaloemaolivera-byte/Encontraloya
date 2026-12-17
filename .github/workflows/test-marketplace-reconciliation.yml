@@ -1,0 +1,59 @@
+name: Verificar conciliación Mercado Pago Marketplace
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/mp-marketplace-reconciliation/**"
+      - "supabase/migrations/20261206233000_registrar_conciliacion_marketplace.sql"
+      - "supabase/config.toml"
+      - ".github/workflows/test-marketplace-reconciliation.yml"
+  push:
+    branches: [feat/mp-marketplace-sales-reconciliation]
+    paths:
+      - "supabase/functions/mp-marketplace-reconciliation/**"
+      - "supabase/migrations/20261206233000_registrar_conciliacion_marketplace.sql"
+      - "supabase/config.toml"
+      - ".github/workflows/test-marketplace-reconciliation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Revisar TypeScript de la Edge Function
+        run: deno check supabase/functions/mp-marketplace-reconciliation/index.ts
+      - name: Verificar JWT y RPC transaccional
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          with open("supabase/config.toml", "rb") as f:
+              config = tomllib.load(f)
+          assert config["functions"]["mp-marketplace-reconciliation"]["verify_jwt"] is True
+          source = Path("supabase/functions/mp-marketplace-reconciliation/index.ts").read_text()
+          assert "x-reconciliation-admin-key" in source
+          assert "MP_RECONCILIATION_ADMIN_KEY" in source
+          assert "constantTimeEqual" in source
+          assert 'action === "status"' in source
+          assert "Boolean(Deno.env.get" in source
+          assert "partial_setup" in source
+          assert "if (!structureId)" in source
+          assert "if (!notifierId)" in source
+          assert "Guardá structure_id como MP_MARKETPLACE_REPORT_STRUCTURE_ID" in source
+          assert "Acción inválida. Usá status, setup, create_statement o reconcile." in source
+          sql = Path("supabase/migrations/20261206233000_registrar_conciliacion_marketplace.sql").read_text()
+          assert "SECURITY DEFINER" in sql
+          assert "GRANT EXECUTE" in sql and "TO service_role" in sql
+          assert "p_transaction_amount numeric" in sql
+          assert "SET estado = 'cobrada'" in sql
+          print("JWT, permisos y conciliación transaccional verificados.")
+          PY
