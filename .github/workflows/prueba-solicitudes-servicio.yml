@@ -6,6 +6,7 @@ on:
       - "index.html"
       - "supabase/config.toml"
       - "supabase/functions/crear-solicitud-servicio/**"
+      - "supabase/functions/_shared/trusted-client-ip*"
       - "supabase/migrations/*proteger_solicitudes_servicio_por_huella.sql"
       - ".github/workflows/prueba-solicitudes-servicio.yml"
   workflow_dispatch:
@@ -28,6 +29,9 @@ jobs:
       - name: Verificar tipos de la Edge Function
         run: deno check supabase/functions/crear-solicitud-servicio/index.ts
 
+      - name: Probar selección segura de IP
+        run: deno test supabase/functions/_shared/trusted-client-ip_test.ts
+
       - name: Verificar que la función pública no exija JWT
         run: |
           python3 - <<'PY'
@@ -47,6 +51,6 @@ jobs:
           scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
           if not scripts:
               raise SystemExit("No se encontraron scripts inline en index.html")
-          Path("/tmp/index-inline.js").write_text("\n".join(scripts))
+          Path("/tmp/index-inline.js").write_text("\\n".join(scripts))
           PY
           node --check /tmp/index-inline.js
