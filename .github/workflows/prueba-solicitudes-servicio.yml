@@ -42,6 +42,19 @@ jobs:
           print("La función pública está configurada con verify_jwt = false.")
           PY
 
+      - name: Verificar aislamiento del preview y ausencia de secretos
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          assert 'window.location.hostname.startsWith("deploy-preview-")' in html
+          assert 'https://mqmiugdofxibkxrhbtdg.supabase.co' in html
+          assert 'https://egvchkzktjaitskcqlnr.supabase.co' in html
+          assert "SUPABASE_SERVICE_ROLE_KEY" not in html
+          assert "service_role" not in html.lower()
+          print("Preview aislado en Sandbox y sin claves service_role en el frontend.")
+          PY
+
       - name: Verificar sintaxis JavaScript del frontend
         run: |
           python3 - <<'PY'
