@@ -20,3 +20,8 @@ verify_jwt = true
 
 [functions.mp-oauth-disconnect]
 verify_jwt = true
+
+# Asesor conversacional web: invocado desde la web con la clave pública anon.
+# La función no modifica datos y aplica validaciones internas.
+[functions.asistente-ia]
+verify_jwt = false
