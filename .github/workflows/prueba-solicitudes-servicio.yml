@@ -51,6 +51,6 @@ jobs:
           scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
           if not scripts:
               raise SystemExit("No se encontraron scripts inline en index.html")
-          Path("/tmp/index-inline.js").write_text("\\n".join(scripts))
+          Path("/tmp/index-inline.js").write_text("\n".join(scripts))
           PY
           node --check /tmp/index-inline.js
