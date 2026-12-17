@@ -246,6 +246,7 @@ footer strong{color:white}
 <section class="card" id="comercioCard">
 <h2 id="comercioNombre">Mi comercio</h2>
 <p class="sub" id="comercioDetalle"></p>
+<p id="publicationApprovalNotice" class="form-message hidden" role="status" aria-live="polite" style="margin:10px 0;padding:12px;border-radius:10px;background:#eef5ff;color:#174477"></p>
 <div class="field" style="margin-top:14px"><label for="businessLogoFile">Logo o foto representativa (opcional)</label><input id="businessLogoFile" type="file" accept="image/*"><small class="hint">Podés elegir una foto de tu iPhone o cámara. Se optimiza automáticamente antes de subirla.</small><img id="businessLogoPreview" class="hidden" alt="Vista previa del logo" style="display:block;max-width:120px;max-height:120px;object-fit:contain;margin-top:10px;border-radius:14px;background:#f4f7fb;padding:6px"><div class="form-foot"><button class="ghost" id="businessLogoSave" type="button">Guardar logo</button><span class="form-message" id="businessLogoMessage" role="status"></span></div></div>
 <div class="field" id="shopSelectorWrap" style="margin-top:14px">
 <label for="shopSelect">Comercio que estás administrando</label>
@@ -955,6 +956,17 @@ function renderComercio() {
   $("comercioDetalle").textContent = partes
     ? `Comercio vinculado a tu cuenta: ${partes}`
     : "Comercio vinculado a tu cuenta.";
+  const approvalNotice = $("publicationApprovalNotice");
+  const publicationMessages = {
+    pendiente: "Recibimos tu comercio. Está pendiente de revisión administrativa y todavía no aparecerá en el catálogo público. Podés completar los datos mientras se revisa.",
+    rechazado: "La publicación de este comercio fue rechazada. Contactá a soporte para conocer cómo corregir los datos antes de volver a solicitar la revisión.",
+    pausado: "Este comercio está pausado y no aparece en el catálogo público. Contactá a administración si necesitás reactivarlo.",
+    suspendido: "Este comercio está suspendido y no aparece en el catálogo público. Contactá a soporte para revisar su situación."
+  };
+  const publicationMessage = publicationMessages[comercio.estado_publicacion];
+  approvalNotice.textContent = publicationMessage || "";
+  approvalNotice.classList.toggle("hidden", !publicationMessage);
+  approvalNotice.classList.toggle("error", ["rechazado", "suspendido"].includes(comercio.estado_publicacion));
   $("comercioEmail").textContent = session?.email || "";
 
   const selector = $("shopSelect");
@@ -1358,7 +1370,7 @@ async function afterAuth() {
       const ids = comercios.map(item => item.id).filter(Boolean);
       const inList = ids.map(id => `\"${String(id).replace(/"/g, "")}\"`).join(",");
       if (inList) {
-        const detailResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url&id=in.(${encodeURIComponent(inList)})`);
+        const detailResponse = await authenticatedGet(`${SUPABASE_URL}/rest/v1/comercios?select=id,nombre,rubro,que_vende,localidad,provincia,telefono,cobertura_localidades,logo_url,estado_publicacion&id=in.(${encodeURIComponent(inList)})`);
         if (detailResponse.ok) {
           const details = await detailResponse.json();
           comercios = comercios.map(item => ({ ...item, ...(details.find(detail => detail.id === item.id) || {}) }));
