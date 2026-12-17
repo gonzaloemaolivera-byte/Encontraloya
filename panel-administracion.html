@@ -18,8 +18,10 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.metric{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;min-width:0}.metric small{display:block;color:var(--muted);font-weight:700}.metric strong{display:block;color:var(--navy);font-size:1.7rem;line-height:1.25;margin-top:5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.metric.money strong{font-size:1.35rem;color:var(--green)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.card h2{font-size:1.08rem}.table-wrap{overflow-x:auto}.table{width:100%;border-collapse:collapse;font-size:.87rem}.table th,.table td{text-align:left;padding:9px 7px;border-bottom:1px solid #edf2f7;vertical-align:top}.table th{color:var(--muted);font-size:.78rem}.table td:last-child,.table th:last-child{text-align:right;white-space:nowrap}.empty{color:var(--muted);padding:12px 0;font-size:.9rem}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:#edf4fa;color:#34536d;font-size:.75rem;font-weight:800}
 @media(max-width:820px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}}@media(max-width:390px){.metric{padding:12px}.metric strong{font-size:1.45rem}.metric.money strong{font-size:1.18rem}}
-.sandbox-preview #dashboard > :not(#claimCodesCard):not(#commissionReconciliation){display:none!important}
+.sandbox-preview #dashboard > :not(#claimCodesCard):not(#commissionReconciliation):not(#supplierInventoryCard){display:none!important}
 .sandbox-preview #claimCodesCard{display:block!important;margin-top:18px}
+.sandbox-preview #supplierInventoryCard{display:block!important;margin-top:18px}
+.sandbox-preview #supplierInventoryCard::before{content:"MÓDULO DE ABASTECIMIENTO — SOLO PRUEBAS";display:inline-block;margin-bottom:12px;padding:4px 9px;border-radius:6px;background:#e8f5ee;color:#17633f;font-size:.75rem;font-weight:900}
 .sandbox-preview #claimCodesCard::before{content:"PRUEBA AISLADA";display:inline-block;margin-bottom:12px;padding:4px 9px;border-radius:6px;background:#fff3cd;color:#664d03;font-size:.75rem;font-weight:900}
 </style>
 </head>
@@ -108,6 +110,29 @@ main{padding:26px 0 54px}.card{background:white;border:1px solid var(--line);bor
   </table></div>
   <p class="msg" id="shopsAdminMessage" role="status"></p>
 </section>
+
+<section class="card" id="supplierInventoryCard" style="margin-top:15px">
+ <h2>Abastecimiento de productos — módulo piloto</h2>
+ <p class="sub">Solo administración. El costo, proveedor y condiciones se guardan en el esquema privado; no se muestran en el catálogo público.</p>
+ <p class="msg" id="supplyModuleMessage" role="status">Este módulo funciona únicamente en la vista previa conectada al entorno de pruebas.</p>
+ <div class="field"><label for="supplyProduct">Producto físico</label><select id="supplyProduct" required><option value="">Cargando productos…</option></select></div>
+ <div class="field"><label for="supplyProvider">Comercio proveedor</label><select id="supplyProvider"><option value="">Sin asignar todavía</option></select></div>
+ <div class="columns">
+  <div class="field"><label for="supplyCost">Costo de compra (privado)</label><input id="supplyCost" type="number" min="0.01" step="0.01" placeholder="Ej. 4100"></div>
+  <div class="field"><label for="supplyCurrency">Moneda del costo</label><select id="supplyCurrency"><option value="ARS">ARS — pesos</option><option value="USD">USD — dólares</option></select></div>
+  <div class="field"><label for="supplyStatus">Disponibilidad confirmada</label><select id="supplyStatus"><option value="por_confirmar">Por confirmar</option><option value="disponible">Disponible</option><option value="sin_stock">Sin stock</option><option value="pausado">Pausado</option></select></div>
+  <div class="field"><label for="supplyDelivery">Modalidad de entrega</label><select id="supplyDelivery"><option value="por_acordar">Por acordar</option><option value="retiro">Retiro</option><option value="envio_por_comercio">Envío por comercio</option><option value="despacho_directo">Despacho directo</option></select></div>
+  <div class="field"><label for="supplyShipping">Costo de envío estimado (opcional)</label><input id="supplyShipping" type="number" min="0" step="0.01" placeholder="Dejar vacío si no está definido"></div>
+  <div class="field"><label for="supplyShippingCurrency">Moneda del envío</label><select id="supplyShippingCurrency"><option value="">Sin costo informado</option><option value="ARS">ARS — pesos</option><option value="USD">USD — dólares</option></select></div>
+ </div>
+ <div class="field"><label for="supplyReference">Referencia privada del proveedor</label><input id="supplyReference" maxlength="300" placeholder="SKU, enlace interno o contacto"></div>
+ <div class="field"><label for="supplyConditions">Condiciones privadas</label><textarea id="supplyConditions" rows="3" maxlength="3000" placeholder="Mínimos, plazos, despacho, reserva y condiciones acordadas"></textarea></div>
+ <div class="actions"><button class="primary" id="saveSupplyBtn" type="button">Guardar abastecimiento</button><button class="secondary" id="clearSupplyBtn" type="button">Limpiar formulario</button></div>
+ <p class="msg" id="supplySaveMessage" role="status"></p>
+ <h2 style="margin-top:20px">Registros de abastecimiento</h2>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Producto</th><th>Proveedor</th><th>Costo privado</th><th>Estado</th><th>Entrega</th><th>Acción</th></tr></thead><tbody id="supplyRows"><tr><td colspan="6" class="empty">Iniciá sesión como administración para consultar los datos privados.</td></tr></tbody></table></div>
+</section>
+
 <section class="card" style="margin-top:15px" id="claimCodesCard">
  <h2>Códigos privados para vincular comercios</h2>
  <p class="sub">Emití un código únicamente después de verificar al titular del comercio. Cada emisión reemplaza cualquier código anterior y el nuevo se muestra una sola vez.</p>
@@ -338,6 +363,95 @@ async function loadCommissionReconciliation(){
  $("commissionMessage").textContent=d.fee_marketplace_nota||"";
  $("commissionRows").innerHTML=(d.operaciones||[]).map(x=>"<tr><td>#"+safe(x.numero_pedido||"—")+"</td><td>"+date(x.fecha)+"</td><td>"+ars(x.comision)+" ("+safe(x.porcentaje)+"%)<br><span class='muted'>Base: "+ars(x.base)+"</span></td><td><span class='pill'>"+safe(x.estado_comision||"—")+"</span></td><td>"+safe(x.estado_pago||"Sin pago")+"</td><td>"+(x.fee_mp_reportado!==null&&x.fee_mp_reportado!==undefined?ars(x.fee_mp_reportado):"—")+"</td></tr>").join("")||"<tr><td colspan='6' class='empty'>Todavía no hay comisiones.</td></tr>";
 }
+
+let supplyProducts=[];
+let supplierBusinesses=[];
+let supplyRows=[];
+function resetSupplyForm(){
+ $("supplyProduct").value="";
+ $("supplyProvider").value="";
+ $("supplyCost").value="";
+ $("supplyCurrency").value="ARS";
+ $("supplyStatus").value="por_confirmar";
+ $("supplyDelivery").value="por_acordar";
+ $("supplyShipping").value="";
+ $("supplyShippingCurrency").value="";
+ $("supplyReference").value="";
+ $("supplyConditions").value="";
+ $("supplySaveMessage").textContent="";
+}
+function renderSupplyRows(){
+ const providerName=id=>supplierBusinesses.find(x=>x.id===id)?.nombre||"Sin asignar";
+ $("supplyRows").innerHTML=supplyRows.map(x=>"<tr><td>"+safe(x.producto_nombre)+"</td><td>"+safe(providerName(x.proveedor_comercio_id))+"</td><td>"+safe(x.moneda_costo||"")+" "+number(x.costo_compra)+"</td><td><span class='pill'>"+safe(x.estado_disponibilidad)+"</span></td><td>"+safe(x.modalidad_entrega)+"</td><td><button class='secondary' type='button' data-edit-supply='"+safe(x.producto_id)+"'>Editar</button></td></tr>").join("")||"<tr><td colspan='6' class='empty'>Todavía no hay registros privados de abastecimiento.</td></tr>";
+}
+async function loadSupplyModule(){
+ const card=$("supplierInventoryCard");
+ if(!PREVIEW_MODE){card.classList.add("hidden");return;}
+ const {data:{session}}=await client.auth.getSession();
+ if(!session||String(session.user.email||"").toLowerCase()!==ADMIN_EMAIL){
+  setMessage("supplyModuleMessage","Para consultar o modificar costos privados, tocá “Cerrar sesión” y luego ingresá con la cuenta administradora del entorno de pruebas.","error");
+  return;
+ }
+ setMessage("supplyModuleMessage","Conectado al entorno de pruebas. Los cambios afectan únicamente resenas-testing.","ok");
+ const [productsResult,rowsResult,providersResult]=await Promise.all([
+  client.from("productos").select("id,nombre,precio,moneda").eq("tipo","producto").order("nombre"),
+  client.rpc("admin_listar_abastecimiento_producto",{p_producto_id:null}),
+  client.rpc("listar_comercios_proveedores_pruebas")
+ ]);
+ if(productsResult.error){setMessage("supplyModuleMessage","No se pudieron cargar los productos de prueba: "+productsResult.error.message,"error");return;}
+ if(rowsResult.error){setMessage("supplyModuleMessage","No se pudieron consultar los datos privados. Verificá sesión de administración y RPC de staging: "+rowsResult.error.message,"error");return;}
+ if(providersResult.error){setMessage("supplyModuleMessage","No se pudieron cargar los comercios proveedores de prueba: "+providersResult.error.message,"error");return;}
+ supplyProducts=productsResult.data||[];
+ supplierBusinesses=Array.isArray(providersResult.data)?providersResult.data:[];
+ supplyRows=Array.isArray(rowsResult.data)?rowsResult.data:[];
+ $("supplyProduct").innerHTML="<option value=''>Seleccioná un producto físico…</option>"+supplyProducts.map(p=>"<option value='"+safe(p.id)+"'>"+safe(p.nombre)+" — "+safe(p.moneda||"ARS")+" "+number(p.precio)+"</option>").join("");
+ $("supplyProvider").innerHTML="<option value=''>Sin asignar todavía</option>"+supplierBusinesses.map(x=>"<option value='"+safe(x.id)+"'>"+safe(x.nombre)+"</option>").join("");
+ renderSupplyRows();
+}
+$("supplyProduct").addEventListener("change",()=>{
+ const row=supplyRows.find(x=>x.producto_id===$("supplyProduct").value);
+ if(!row){$("supplyProvider").value="";$("supplyCost").value="";$("supplyCurrency").value="ARS";$("supplyStatus").value="por_confirmar";$("supplyDelivery").value="por_acordar";$("supplyShipping").value="";$("supplyShippingCurrency").value="";$("supplyReference").value="";$("supplyConditions").value="";return;}
+ $("supplyProvider").value=row.proveedor_comercio_id||"";
+ $("supplyCost").value=row.costo_compra??"";
+ $("supplyCurrency").value=row.moneda_costo||"ARS";
+ $("supplyStatus").value=row.estado_disponibilidad||"por_confirmar";
+ $("supplyDelivery").value=row.modalidad_entrega||"por_acordar";
+ $("supplyShipping").value=row.costo_envio_estimado??"";
+ $("supplyShippingCurrency").value=row.moneda_envio||"";
+ $("supplyReference").value=row.referencia_proveedor||"";
+ $("supplyConditions").value=row.condiciones_privadas||"";
+});
+$("supplyRows").addEventListener("click",event=>{
+ const button=event.target.closest("[data-edit-supply]");
+ if(button)$("supplyProduct").value=button.dataset.editSupply,$("supplyProduct").dispatchEvent(new Event("change"));
+});
+$("clearSupplyBtn").addEventListener("click",resetSupplyForm);
+$("saveSupplyBtn").addEventListener("click",async()=>{
+ const productId=$("supplyProduct").value;
+ const cost=Number($("supplyCost").value);
+ const shippingText=$("supplyShipping").value.trim();
+ if(!productId||!Number.isFinite(cost)||cost<=0){setMessage("supplySaveMessage","Elegí un producto y cargá un costo de compra mayor que cero.","error");return;}
+ if(shippingText!==""&&(!$("supplyShippingCurrency").value||!Number.isFinite(Number(shippingText))||Number(shippingText)<0)){setMessage("supplySaveMessage","Revisá el costo y la moneda del envío.","error");return;}
+ const button=$("saveSupplyBtn");button.disabled=true;button.textContent="Guardando…";
+ const payload={
+  p_producto_id:productId,
+  p_proveedor_comercio_id:$("supplyProvider").value||null,
+  p_costo_compra:cost,
+  p_moneda_costo:$("supplyCurrency").value,
+  p_estado_disponibilidad:$("supplyStatus").value,
+  p_modalidad_entrega:$("supplyDelivery").value,
+  p_costo_envio_estimado:shippingText===""?null:Number(shippingText),
+  p_moneda_envio:shippingText===""?null:$("supplyShippingCurrency").value,
+  p_referencia_proveedor:$("supplyReference").value.trim()||null,
+  p_condiciones_privadas:$("supplyConditions").value.trim()||null
+ };
+ const {error}=await client.rpc("admin_guardar_abastecimiento_producto",payload);
+ button.disabled=false;button.textContent="Guardar abastecimiento";
+ if(error){setMessage("supplySaveMessage","No se guardó: "+error.message,"error");return;}
+ setMessage("supplySaveMessage","Abastecimiento guardado solo en el entorno de pruebas.","ok");
+ await loadSupplyModule();
+});
+
 async function loadDashboard(){
  if(PREVIEW_MODE){
   $("signedInAs").textContent="Sesión de prueba aislada — "+ADMIN_EMAIL;
@@ -358,7 +472,8 @@ async function loadDashboard(){
    {numero_pedido:103,fecha:"2026-12-03",comision:12,porcentaje:2,base:600,estado_comision:"pendiente",estado_pago:"pendiente",fee_mp_reportado:"12"}
   ].map(x=>"<tr><td>#"+x.numero_pedido+"</td><td>"+date(x.fecha)+"</td><td>"+ars(x.comision)+" ("+x.porcentaje+"%)<br><span class='muted'>Base: "+ars(x.base)+"</span></td><td><span class='pill'>"+x.estado_comision+"</span></td><td>"+x.estado_pago+"</td><td>"+(x.fee_mp_reportado?ars(x.fee_mp_reportado):"—")+"</td></tr>").join("");
   await loadCommerceManagement();
-  $("dashboardMessage").textContent="Vista previa aislada: conciliación de muestra y códigos ficticios. No consulta ni modifica datos reales.";
+  await loadSupplyModule();
+  $("dashboardMessage").textContent="Vista previa aislada: resumen y códigos de muestra. El módulo de abastecimiento, si iniciás sesión como administración, consulta y modifica únicamente el proyecto de pruebas.";
   return;
  }
  $("dashboardMessage").textContent="Cargando información…";
