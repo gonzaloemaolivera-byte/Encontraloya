@@ -18,7 +18,7 @@ function request(body: unknown, headers: Record<string, string> = {}) {
 }
 
 function dependencies(
-  rpcResult = { data: { ok: true, solicitud_id: "demo-id", token_chat: "demo-token" }, error: null as { message?: string } | null },
+  rpcResult: { data: any; error: { message?: string } | null } = { data: { ok: true, solicitud_id: "demo-id", token_chat: "demo-token" }, error: null },
   onRpc: (args: Record<string, unknown>) => void = () => {},
 ) {
   let rpcCalls = 0;
