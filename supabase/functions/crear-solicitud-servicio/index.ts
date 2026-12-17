@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+import { trustedClientIp } from "../_shared/trusted-client-ip.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,9 +14,7 @@ function reply(status: number, body: Record<string, unknown>) {
 }
 
 async function fingerprint(req: Request, secret: string): Promise<string | null> {
-  const raw = req.headers.get("cf-connecting-ip")
-    || req.headers.get("x-real-ip")
-    || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const raw = trustedClientIp(req);
   if (!raw) return null;
   const key = await crypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret),
