@@ -1,0 +1,47 @@
+name: Chat service RPC security tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/20261206210000_restringir_chat_cliente_a_token.sql"
+      - "supabase/tests/fixtures/chat-servicios.sql"
+      - "supabase/tests/verificar-chat-servicios.sql"
+      - ".github/workflows/chat-servicios-security.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: encontrarlo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d encontrarlo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: encontrarlo_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar esquema aislado de chat
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/chat-servicios.sql
+      - name: Aplicar migración candidata
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261206210000_restringir_chat_cliente_a_token.sql
+      - name: Ejecutar pruebas de autorización
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/verificar-chat-servicios.sql

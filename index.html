@@ -778,6 +778,9 @@ const headers = {
   "Content-Type": "application/json"
 };
 
+// Las RPC públicas del cliente usan la clave publicable como apikey.
+// No enviamos esa clave como Bearer: no es un JWT de sesión.
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&":"&amp;",
@@ -2123,14 +2126,26 @@ document.getElementById("serviceReviewBox").addEventListener("submit",async even
 });
 
 async function loadCustomerServiceChat() {
- const job=window.__eyService;if(!job?.id||!job?.token)return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
- const data=await response.json().catch(()=>[]);
- if(!response.ok){document.getElementById("serviceCustomerChatStatus").textContent="No pudimos cargar la conversación.";return;}
- document.getElementById("serviceCustomerMessages").innerHTML=(Array.isArray(data)?data:[]).map(m=>`<p><strong>${escapeHTML(m.emisor==="prestador"?"Profesional":"Vos")}:</strong> ${escapeHTML(m.contenido)} <small>${escapeHTML(new Date(m.creado_at).toLocaleString("es-AR"))}</small></p>`).join("")||"Todavía no hay mensajes.";
- const stateResponse=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_estado_solicitud_cliente`,{method:"POST",headers,body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
- const s=await stateResponse.json().catch(()=>null);
- if(!stateResponse.ok||!s)return;
+ const status=document.getElementById("serviceCustomerChatStatus");
+ const job=window.__eyService;
+ if(!job?.id||!job?.token){status.textContent="Faltan el número de solicitud o el código de conversación.";return;}
+ status.textContent="Cargando conversación…";
+ let s=null;
+ try {
+  const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/listar_mensajes_servicio`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
+  const raw=await response.text();
+  let data=[];try{data=raw?JSON.parse(raw):[];}catch(_){}
+  if(!response.ok){status.textContent="No pudimos cargar la conversación. Intentá nuevamente en unos minutos.";return;}
+  document.getElementById("serviceCustomerMessages").innerHTML=(Array.isArray(data)?data:[]).map(m=>`<p><strong>${escapeHTML(m.emisor==="prestador"?"Profesional":"Vos")}:</strong> ${escapeHTML(m.contenido)} <small>${escapeHTML(new Date(m.creado_at).toLocaleString("es-AR"))}</small></p>`).join("")||"Todavía no hay mensajes.";
+  const stateResponse=await fetch(`${SUPABASE_URL}/rest/v1/rpc/obtener_estado_solicitud_cliente`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_solicitud_id:job.id,p_token:job.token})});
+  const stateRaw=await stateResponse.text();
+  try{s=stateRaw?JSON.parse(stateRaw):null;}catch(_){}
+  if(!stateResponse.ok||!s){status.textContent="No pudimos actualizar el estado de tu solicitud. Intentá nuevamente.";return;}
+  status.textContent="";
+ } catch(error) {
+  status.textContent="No pudimos conectar con el chat. Revisá tu conexión e intentá nuevamente.";
+  return;
+ }
  const labels={pendiente:"Solicitud enviada",negociando:"Acordando precio",aceptado:"Servicio aceptado",en_camino:"Profesional en camino",llego_destino:"El profesional llegó",trabajando:"Trabajo en curso",trabajo_terminado:"Trabajo terminado: falta confirmar pago",esperando_pago:"Esperando confirmación del prestador",completado:"Trabajo terminado y pago confirmado",cancelado:"Solicitud cancelada",en_revision:"Solicitud en revisión"};
  document.getElementById("serviceCustomerJobState").textContent=(labels[s.estado]||s.estado)+(s.importe_acordado!==null?" · Precio: "+money(s.importe_acordado,"ARS"):"");
  document.getElementById("acceptServicePrice").disabled=!!s.precio_aceptado||s.precio_propuesto_prestador===null||["cancelado","en_revision","completado"].includes(s.estado);
@@ -2164,7 +2179,7 @@ document.getElementById("serviceResumeForm").addEventListener("submit",e=>{
 
 document.getElementById("serviceCustomerChatForm").addEventListener("submit",async e=>{
  e.preventDefault();const job=window.__eyService;const input=document.getElementById("serviceCustomerMessage");if(!job?.token||!input.value.trim())return;
- const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/enviar_mensaje_servicio`,{method:"POST",headers,body:JSON.stringify({p_token:job.token,p_contenido:input.value.trim()})});
+ const response=await fetch(`${SUPABASE_URL}/rest/v1/rpc/enviar_mensaje_servicio`,{method:"POST",headers:{apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_token:job.token,p_contenido:input.value.trim()})});
  if(!response.ok){document.getElementById("serviceCustomerChatStatus").textContent="No se pudo enviar el mensaje.";return;}input.value="";await loadCustomerServiceChat();
 });
 document.getElementById("acceptServicePrice").addEventListener("click",async()=>{
