@@ -1,0 +1,42 @@
+name: Validación segura del checkout
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/functions/crear-pedido/**"
+      - "supabase/functions/mp-create-preference/**"
+      - "supabase/functions/mp-payment-webhook/**"
+      - "supabase/migrations/**"
+      - "docs/revision-segura-mercado-pago.md"
+      - ".github/workflows/validacion-checkout.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checkout-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno-check:
+    name: Verificar TypeScript de funciones de pago
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Instalar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Comprobar crear-pedido
+        run: deno check --no-lock supabase/functions/crear-pedido/index.ts
+
+      - name: Comprobar mp-create-preference
+        run: deno check --no-lock supabase/functions/mp-create-preference/index.ts
+
+      - name: Comprobar mp-payment-webhook
+        run: deno check --no-lock supabase/functions/mp-payment-webhook/index.ts
