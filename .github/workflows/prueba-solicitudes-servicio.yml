@@ -1,0 +1,72 @@
+name: Pruebas de protección de solicitudes de servicio
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "supabase/config.toml"
+      - "supabase/functions/crear-solicitud-servicio/**"
+      - "supabase/functions/_shared/trusted-client-ip*"
+      - "supabase/migrations/*proteger_solicitudes_servicio_por_huella.sql"
+      - ".github/workflows/prueba-solicitudes-servicio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Verificar tipos de la Edge Function
+        run: deno check supabase/functions/crear-solicitud-servicio/index.ts
+
+      - name: Probar selección segura de IP
+        run: deno test supabase/functions/_shared/trusted-client-ip_test.ts
+
+      - name: Probar handler HTTP con dependencias simuladas
+        run: deno test supabase/functions/crear-solicitud-servicio/handler_test.ts
+
+      - name: Verificar que la función pública no exija JWT
+        run: |
+          python3 - <<'PY'
+          import tomllib
+          with open("supabase/config.toml", "rb") as f:
+              config = tomllib.load(f)
+          assert config["functions"]["crear-solicitud-servicio"]["verify_jwt"] is False
+          print("La función pública está configurada con verify_jwt = false.")
+          PY
+
+      - name: Verificar aislamiento del preview y ausencia de secretos
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          assert 'window.location.hostname.startsWith("deploy-preview-")' in html
+          assert 'https://mqmiugdofxibkxrhbtdg.supabase.co' in html
+          assert 'https://egvchkzktjaitskcqlnr.supabase.co' in html
+          assert "SUPABASE_SERVICE_ROLE_KEY" not in html
+          assert "service_role" not in html.lower()
+          print("Preview aislado en Sandbox y sin claves service_role en el frontend.")
+          PY
+
+      - name: Verificar sintaxis JavaScript del frontend
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if not scripts:
+              raise SystemExit("No se encontraron scripts inline en index.html")
+          Path("/tmp/index-inline.js").write_text("\n".join(scripts))
+          PY
+          node --check /tmp/index-inline.js
