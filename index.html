@@ -749,7 +749,7 @@ footer strong{color:white}
 "use strict";
 
 // Clave publicable: puede utilizarse en el navegador.
-// Nunca colocar aquí una clave secret o service_role.
+// Nunca colocar aquí una clave secreta del servidor.
 // Los deploy previews usan el proyecto sandbox; el sitio público usa producción.
 const PREVIEW_MODE = window.location.hostname.startsWith("deploy-preview-");
 const SUPABASE_URL = PREVIEW_MODE
