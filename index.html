@@ -560,6 +560,7 @@ footer strong{color:white}
   <form id="serviceRequestForm">
     <input type="hidden" id="servicePublicationId">
     <div class="form-grid">
+      <div class="field" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label for="serviceWebsite">Dejá este campo vacío</label><input id="serviceWebsite" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <div class="field"><label for="serviceClientName">Tu nombre *</label><input id="serviceClientName" required maxlength="120"></div>
       <div class="field"><label for="serviceClientPhone">Tu teléfono *</label><input id="serviceClientPhone" required maxlength="30" inputmode="tel"></div>
       <div class="field full"><label for="serviceClientEmail">Correo (opcional)</label><input id="serviceClientEmail" type="email" maxlength="160"></div>
@@ -2013,9 +2014,10 @@ document.getElementById("serviceRequestForm").addEventListener("submit", async e
   submit.disabled = true;
   message.textContent = "Enviando solicitud…";
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/crear_solicitud_servicio_v2`, {
+    const response = await fetch(SUPABASE_URL + "/functions/v1/crear-solicitud-servicio", {
       method:"POST", headers,
       body:JSON.stringify({
+        website:document.getElementById("serviceWebsite").value,
         p_publicacion_id:document.getElementById("servicePublicationId").value,
         p_cliente_nombre:document.getElementById("serviceClientName").value.trim(),
         p_cliente_telefono:document.getElementById("serviceClientPhone").value.trim(),
@@ -2029,6 +2031,10 @@ document.getElementById("serviceRequestForm").addEventListener("submit", async e
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.ok) throw new Error(data.message || data.msg || "No pudimos enviar la solicitud.");
+    if (data.ignored) {
+      message.textContent = "No pudimos validar el envío. Revisá los datos e intentá nuevamente.";
+      return;
+    }
     document.getElementById("serviceCustomerToken").textContent = data.token_chat;
     const confirmationToken = data.token_confirmacion || "";
     document.getElementById("serviceConfirmationToken").textContent = confirmationToken;
