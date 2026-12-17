@@ -1,0 +1,29 @@
+# Verifica sintaxis, tipos y pruebas del endpoint del catálogo.
+name: Verificar asistente-catalogo
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/asistente-catalogo/**"
+      - ".github/workflows/asistente-catalogo-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Verificar tipos y sintaxis
+        run: deno check supabase/functions/asistente-catalogo/index.ts
+
+      - name: Ejecutar pruebas unitarias de sanitización
+        run: deno test supabase/functions/asistente-catalogo/search-utils_test.ts
