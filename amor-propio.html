@@ -76,6 +76,14 @@ footer{text-align:center;padding:20px;color:#8b7e89;font-size:.78rem}
 <div class="panel"><div class="panel-head"><h2>Agendar un turno</h2><span class="pill">Nuevo turno</span></div>
 <form id="appointmentForm">
 <div class="field"><label for="appointmentClient">Clienta *</label><select id="appointmentClient" required><option value="">Seleccioná una clienta</option></select></div>
+<div style="margin:-4px 0 14px"><button type="button" id="toggleNewAppointmentClient" class="primary" style="padding:9px 12px;min-height:40px">＋ Agregar clienta nueva</button></div>
+<div id="newAppointmentClientPanel" class="panel hidden" style="margin:0 0 14px;padding:14px;background:#fffafd">
+ <strong style="color:var(--plum)">Nueva clienta</strong>
+ <div class="field"><label for="newAppointmentClientName">Nombre y apellido *</label><input id="newAppointmentClientName" maxlength="120" placeholder="Ej. María Pérez"></div>
+ <div class="field"><label for="newAppointmentClientPhone">Teléfono / WhatsApp</label><input id="newAppointmentClientPhone" type="tel" maxlength="40" placeholder="Ej. 11 1234 5678"></div>
+ <button type="button" id="saveNewAppointmentClient" class="primary">Guardar y seleccionar</button>
+ <div id="newAppointmentClientMsg" class="msg" role="status"></div>
+</div>
 <div class="field"><label for="appointmentService">Servicio</label><select id="appointmentService"><option value="">Otro / duración de 60 minutos</option></select></div>
 <div class="field"><label for="appointmentDate">Fecha y hora *</label><input id="appointmentDate" type="datetime-local" required></div>
 <div class="field"><label for="appointmentPrice">Precio del turno (ARS) *</label><input id="appointmentPrice" type="number" min="0" step="0.01" required value="0"></div>
@@ -255,6 +263,24 @@ async function loadAppointmentOptions(){
  $("appointmentClient").innerHTML='<option value="">Seleccioná una clienta</option>'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nombre)+'</option>').join("");
  $("appointmentService").innerHTML='<option value="">Otro / duración de 60 minutos</option>'+services.map(x=>'<option value="'+esc(x.id)+'" data-price="'+Number(x.precio||0)+'">'+esc(x.nombre)+' · '+Number(x.duracion_minutos||60)+' min</option>').join("");
 }
+
+$("toggleNewAppointmentClient").addEventListener("click",()=>{$("newAppointmentClientPanel").classList.toggle("hidden");if(!$("newAppointmentClientPanel").classList.contains("hidden"))$("newAppointmentClientName").focus()});
+$("saveNewAppointmentClient").addEventListener("click",async()=>{
+ const btn=$("saveNewAppointmentClient");btn.disabled=true;msg("newAppointmentClientMsg","Guardando clienta…");
+ try{
+  const nombre=$("newAppointmentClientName").value.trim(),telefono=$("newAppointmentClientPhone").value.trim();
+  if(!nombre)throw new Error("Ingresá el nombre y apellido de la clienta.");
+  const created=await api("/rest/v1/ap_clientas",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({comercio_id:COMERCIO,nombre,telefono:telefono||null})});
+  if(!Array.isArray(created)||!created.length||!created[0].id)throw new Error("La clienta se guardó, pero no pudimos obtener su registro para seleccionarla. Actualizá la agenda e intentá nuevamente.");
+  const client=created[0],option=document.createElement("option");option.value=client.id;option.textContent=client.nombre;
+  const select=$("appointmentClient");select.add(option);select.value=client.id;
+  $("newAppointmentClientForm")?.reset();
+  $("newAppointmentClientName").value="";$("newAppointmentClientPhone").value="";
+  msg("newAppointmentClientMsg","Clienta guardada y seleccionada para este turno.","ok");
+  $("newAppointmentClientPanel").classList.add("hidden");
+ }catch(err){msg("newAppointmentClientMsg",err.message,"error")}
+ finally{btn.disabled=false}
+});
 $("appointmentService").addEventListener("change",()=>{const o=$("appointmentService").selectedOptions[0];if(o?.dataset.price!==undefined)$("appointmentPrice").value=o.dataset.price});
 $("appointmentForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveAppointmentBtn");btn.disabled=true;msg("appointmentMsg","Guardando turno…");try{
  const startDate=new Date($("appointmentDate").value);const price=Number($("appointmentPrice").value);const deposit=Number($("appointmentDeposit").value);
