@@ -32,6 +32,9 @@ jobs:
       - name: Probar selección segura de IP
         run: deno test supabase/functions/_shared/trusted-client-ip_test.ts
 
+      - name: Probar handler HTTP con dependencias simuladas
+        run: deno test supabase/functions/crear-solicitud-servicio/handler_test.ts
+
       - name: Verificar que la función pública no exija JWT
         run: |
           python3 - <<'PY'
