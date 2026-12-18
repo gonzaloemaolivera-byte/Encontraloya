@@ -286,15 +286,30 @@ $("saveNewAppointmentClient").addEventListener("click",async()=>{
  finally{btn.disabled=false}
 });
 $("appointmentService").addEventListener("change",()=>{const o=$("appointmentService").selectedOptions[0];if(o?.dataset.price!==undefined)$("appointmentPrice").value=o.dataset.price});
-$("appointmentForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("saveAppointmentBtn");btn.disabled=true;msg("appointmentMsg","Guardando turno…");try{
- const startDate=new Date($("appointmentDate").value);const price=Number($("appointmentPrice").value);const deposit=Number($("appointmentDeposit").value);
- if(!Number.isFinite(startDate.getTime()))throw new Error("Elegí una fecha y hora válidas.");
- if(startDate.getTime()<Date.now()-60000)throw new Error("La fecha del turno no puede estar en el pasado.");
- if(!Number.isFinite(price)||price<0||!Number.isFinite(deposit)||deposit<0||deposit>price)throw new Error("Revisá el precio y la seña.");
- const payload={p_comercio_id:COMERCIO,p_clienta_id:$("appointmentClient").value,p_servicio_id:$("appointmentService").value||null,p_inicio:startDate.toISOString(),p_precio:price,p_sena:deposit,p_medio_pago_sena:$("appointmentPayment").value,p_notas:$("appointmentNotes").value.trim()||null};
- await api("/rest/v1/rpc/ap_registrar_turno",{method:"POST",body:JSON.stringify(payload)});
- $("appointmentForm").reset();$("appointmentPrice").value="0";msg("appointmentMsg","Turno guardado. Quedó pendiente de confirmación.","ok");await loadAgenda();await loadDashboard();
- }catch(err){msg("appointmentMsg",err.message,"error")}finally{btn.disabled=false}});
+async function saveAppointment(e){
+ if(e)e.preventDefault();
+ const form=$("appointmentForm"),btn=$("saveAppointmentBtn");
+ if(btn.disabled)return;
+ if(!form.reportValidity()){msg("appointmentMsg","Revisá los campos obligatorios antes de guardar.","error");return}
+ btn.disabled=true;msg("appointmentMsg","Guardando turno…");
+ try{
+  const clientId=$("appointmentClient").value;
+  if(!clientId)throw new Error("Seleccioná una clienta para el turno.");
+  const startDate=new Date($("appointmentDate").value),price=Number($("appointmentPrice").value),deposit=Number($("appointmentDeposit").value);
+  if(!Number.isFinite(startDate.getTime()))throw new Error("Elegí una fecha y hora válidas.");
+  if(startDate.getTime()<Date.now()-60000)throw new Error("La fecha del turno no puede estar en el pasado.");
+  if(!Number.isFinite(price)||price<0||!Number.isFinite(deposit)||deposit<0||deposit>price)throw new Error("Revisá el precio y la seña.");
+  const payload={p_comercio_id:COMERCIO,p_clienta_id:clientId,p_servicio_id:$("appointmentService").value||null,p_inicio:startDate.toISOString(),p_precio:price,p_sena:deposit,p_medio_pago_sena:$("appointmentPayment").value,p_notas:$("appointmentNotes").value.trim()||null};
+  await api("/rest/v1/rpc/ap_registrar_turno",{method:"POST",body:JSON.stringify(payload)});
+  form.reset();$("appointmentPrice").value="0";
+  msg("appointmentMsg","¡Turno guardado correctamente! Quedó pendiente de confirmación.","ok");
+  try{await Promise.all([loadAgenda(),loadDashboard()])}
+  catch(refreshError){msg("appointmentMsg","El turno sí quedó guardado. La agenda no pudo actualizarse automáticamente; actualizá la pantalla para verlo.","ok")}
+ }catch(err){msg("appointmentMsg","No se pudo guardar el turno: "+(err.message||"Revisá la conexión e intentá nuevamente."),"error")}
+ finally{btn.disabled=false}
+}
+$("appointmentForm").addEventListener("submit",saveAppointment);
+$("saveAppointmentBtn").addEventListener("click",e=>{e.preventDefault();saveAppointment(e)});
 async function loadSchedule(){
  const rows=await api("/rest/v1/ap_horarios_atencion?select=dia_semana,habilitado,hora_inicio,hora_fin,pausa_inicio,pausa_fin&comercio_id=eq."+COMERCIO);
  rows.forEach(x=>{const i=Number(x.dia_semana);if(i<0||i>6)return;$("scheduleEnabled"+i).checked=!!x.habilitado;$("scheduleStart"+i).value=x.hora_inicio||"09:00";$("scheduleEnd"+i).value=x.hora_fin||"18:00";$("scheduleBreakStart"+i).value=x.pausa_inicio||"";$("scheduleBreakEnd"+i).value=x.pausa_fin||""});
