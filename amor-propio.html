@@ -297,7 +297,7 @@ async function saveAppointment(e){
   if(!clientId)throw new Error("Seleccioná una clienta para el turno.");
   const startDate=new Date($("appointmentDate").value),price=Number($("appointmentPrice").value),deposit=Number($("appointmentDeposit").value);
   if(!Number.isFinite(startDate.getTime()))throw new Error("Elegí una fecha y hora válidas.");
-  if(startDate.getTime()<Date.now()-60000)throw new Error("La fecha del turno no puede estar en el pasado.");
+  // Se permiten fechas pasadas para cargar el historial y comparar períodos del negocio.
   if(!Number.isFinite(price)||price<0||!Number.isFinite(deposit)||deposit<0||deposit>price)throw new Error("Revisá el precio y la seña.");
   const payload={p_comercio_id:COMERCIO,p_clienta_id:clientId,p_servicio_id:$("appointmentService").value||null,p_inicio:startDate.toISOString(),p_precio:price,p_sena:deposit,p_medio_pago_sena:$("appointmentPayment").value,p_notas:$("appointmentNotes").value.trim()||null};
   await api("/rest/v1/rpc/ap_registrar_turno",{method:"POST",body:JSON.stringify(payload)});
@@ -366,7 +366,7 @@ async function loadAgenda(){
  await loadBlocks();
  await loadReminders();
  await loadAppointmentOptions();
- const rows=await api("/rest/v1/ap_agenda_detalle?select=id,fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&fecha_inicio=gte."+encodeURIComponent(new Date(new Date().setHours(0,0,0,0)).toISOString())+"&order=fecha_inicio.asc&limit=100");
+ const rows=await api("/rest/v1/ap_agenda_detalle?select=id,fecha_inicio,fecha_fin,estado,precio,sena,saldo_pendiente,clienta_nombre,clienta_telefono,servicio_nombre&comercio_id=eq."+COMERCIO+"&order=fecha_inicio.desc&limit=500");
  if(!rows.length){$("agendaContent").className="empty";$("agendaContent").textContent="Todavía no hay turnos cargados.";return}
  $("agendaContent").className="tablewrap";$("agendaContent").innerHTML="<table><thead><tr><th>Horario</th><th>Clienta</th><th>Servicio</th><th>Estado</th><th>Saldo</th><th>Acciones</th></tr></thead><tbody>"+rows.map(x=>"<tr><td>"+new Date(x.fecha_inicio).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})+"</td><td>"+esc(x.clienta_nombre||"—")+"</td><td>"+esc(x.servicio_nombre||"—")+"</td><td>"+esc(x.estado||"—")+"</td><td>"+money(x.saldo_pendiente)+"</td><td>"+(["pendiente","confirmado"].includes(x.estado)?"<button type=\"button\" data-reschedule=\""+esc(x.id)+"\">Reprogramar</button> <button type=\"button\" data-cancel=\""+esc(x.id)+"\">Cancelar</button>":"—")+"</td></tr>").join("")+"</tbody></table>";
 }
